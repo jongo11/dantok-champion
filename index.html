@@ -686,7 +686,7 @@ const SND=(()=>{
   return Object.assign(S,{init,startMusic,stopMusic,duck,set,isOn:()=>on});
 })();
 function Game(seedKey,onEnd){
-  const R=rng(hash(seedKey)),RU=rng(hash(seedKey+'|up')),RB=rng(hash(seedKey+'|boss'));
+  const R=rng(hash(seedKey)),RU=Math.random/* v25: 카드(첫 무기·레벨업)는 판마다 진짜 랜덤 */,RB=rng(hash(seedKey+'|boss'));
   const P={muz:0,walk:0,moving:false,hitF:0,x:W/2,y:H/2,r:11,hp:3,maxhp:3,inv:0,fire:0,dash:0,dashCd:0,dx:0,dy:-1,face:-Math.PI/2,lvl:1,xp:0};
   const L={};for(const u of [...WEAP,...PASS,...EVO])L[u.id]=0;
   const S={t:0,score:0,kills:0,combo:0,comboT:0,best:0,spawn:2.2,shake:0,flash:0,over:false,cd:2.4,id:0,msg:'',msgT:0,pick:null,pickTitle:'',first:1,
