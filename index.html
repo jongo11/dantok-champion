@@ -1112,13 +1112,19 @@ async function loadRank(){
 (async()=>{
   if(!window.supabase||!CFG.SUPABASE_URL||CFG.SUPABASE_URL.startsWith('%')){RK.state='off';drawRank();return}
   RK.sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
-  const set=sess=>{const u=sess&&sess.user;const was=RK.uid;RK.uid=u?u.id:null;RK.nick=u?kakaoName(u):'';drawLogin();drawRank();if(RK.uid&&RK.uid!==was){PROF.synced=false;profLoad()}};
+  const set=sess=>{const u=sess&&sess.user;const was=RK.uid;RK.uid=u?u.id:null;RK.nick=u?kakaoName(u):'';drawLogin();drawRank();if(RK.uid&&RK.uid!==was){PROF.synced=false;profLoad();syncLocal()}};
   const {data}=await RK.sb.auth.getSession();set(data.session);
   RK.sb.auth.onAuthStateChange((_e,sess)=>set(sess));
   loadRank();
   RK.sb.channel('scores').on('postgres_changes',{event:'*',schema:'public',table:'scores'},()=>loadRank()).subscribe();
   setInterval(()=>{if(!document.hidden)loadRank()},30000);
 })();
+/* v23: 이 기기에만 남은 오늘 기록·최고점을 로그인하면 서버 랭킹에도 올림 (더 높을 때만 바뀜) */
+async function syncLocal(){if(!RK.sb||!RK.uid||RK.syncedLocal===RK.uid)return;RK.syncedLocal=RK.uid;
+  try{const d=today(),day=store.get('bday-'+d,null),best=store.get('bbest',0);
+    if(day&&day.score>0){const r=await saveRank({mode:'daily',date:d,retry:false},{score:day.score,time:day.time||0,kills:day.kills||0,bosses:day.bosses||0});if(!r.ok)console.error('syncLocal day',r)}
+    if(best>0){const r=await saveRank({mode:'practice',date:d,retry:false},{score:best,time:0,kills:0,bosses:0});if(!r.ok)console.error('syncLocal best',r)}
+  }catch(e){console.error('syncLocal',e)}}
 async function kakaoLogin(){if(!RK.sb)return;await RK.sb.auth.signInWithOAuth({provider:'kakao',options:{redirectTo:location.origin+location.pathname,scopes:'profile_nickname profile_image'}})}
 async function logout(){if(RK.sb)await RK.sb.auth.signOut()}
 function drawLogin(){
