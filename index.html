@@ -692,7 +692,7 @@ const SND=(()=>{
   let ac=null,master=null,sfxG=null,musG=null,on=store.get('snd',true),mus=null,lastT={};
   function init(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=on?1:0;master.connect(ac.destination);
     const comp=ac.createDynamicsCompressor();comp.connect(master);sfxG=ac.createGain();sfxG.gain.value=.5;sfxG.connect(comp);musG=ac.createGain();musG.gain.value=.24;musG.connect(comp)}catch(e){ac=null}}
-    if(ac&&ac.state==='suspended')ac.resume()}
+    if(ac&&ac.state==='suspended')ac.resume();bgmUnlock()}
   ['pointerdown','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,init,{capture:true,passive:true}));
   document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else ac.resume()});
   const ok=(k,gap)=>{if(!ac||!on)return false;const n=ac.currentTime;if(gap&&lastT[k]&&n-lastT[k]<gap)return false;lastT[k]=n;return true};
@@ -732,7 +732,15 @@ const SND=(()=>{
     norm:{bpm:104,tonic:57,secs:[['I',PA,null,4],['A',PA,MA,8],['B',PB,MB,8],['A',PA,MA,8],['C',PC,MC,8],['R',PB,null,4]],keys:[0,3,-2]},
     boss:{bpm:132,tonic:52,secs:[['X',PX,null,8],['Y',PA,MA,8],['X',PX,null,8],['Z',PC,MC,8]],keys:[0,1,-1]}
   };
+  /* v41: 배경음악은 퍼블릭 도메인(무료) 오케스트라 음원 파일로 재생. 파일을 못 불러오면 합성 음악으로 대신함
+     곡: FreePD.com 퍼블릭 도메인 — Video Game Blockbuster, Heroic Adventure, Epic Blockbuster 2(Rafael Krux), Epic Boss Battle */
+  const BGM={norm:['bgm/n1.mp3','bgm/n2.mp3','bgm/n3.mp3'],boss:['bgm/boss.mp3']},bgmIdx={norm:Math.floor(Math.random()*3),boss:0};let bgmEl=null,bgmKind=null,bgmFail=false,bgmOk=false;
+  function bgmMake(){if(bgmEl||bgmFail||!ac)return;try{bgmEl=new Audio();bgmEl.preload='auto';const src=ac.createMediaElementSource(bgmEl),g=ac.createGain();g.gain.value=1.7;src.connect(g);g.connect(musG);
+    bgmEl.addEventListener('ended',()=>{if(bgmKind)bgmNext(bgmKind)});bgmEl.addEventListener('error',()=>{if(bgmFail)return;bgmFail=true;const k=bgmKind;bgmKind=null;if(k)startMusic(k)})}catch(e){bgmFail=true;bgmEl=null}}
+  function bgmUnlock(){if(bgmOk||!ac)return;bgmMake();if(!bgmEl)return;bgmOk=true;if(!bgmEl.src)bgmEl.src=BGM.norm[bgmIdx.norm%3];const p=bgmEl.play();if(p&&p.then)p.then(()=>{if(!bgmKind)bgmEl.pause()}).catch(()=>{bgmOk=false})}
+  function bgmNext(kind){const L=BGM[kind],u=L[bgmIdx[kind]++%L.length];if(!bgmEl.src.endsWith(u))bgmEl.src=u;try{bgmEl.currentTime=0}catch(e){}const p=bgmEl.play();if(p&&p.catch)p.catch(()=>{})}
   function startMusic(kind){stopMusic();if(!ac)init();if(!ac)return;
+    bgmMake();if(bgmEl&&!bgmFail){bgmKind=kind;bgmNext(kind);return}
     const sg=SONGS[kind]||SONGS.norm,st=60/sg.bpm/4,boss=kind==='boss',cyc=sg.secs.reduce((a,x)=>a+x[3],0);let i=0,next=ac.currentTime+.06;
     const env=(g,t,a,d,v,r)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,t+Math.max(a,d-r));g.gain.linearRampToValueAtTime(.0001,t+d)};
     const voice=(f,dur,at,o)=>{const t=ac.currentTime+at,g=ac.createGain(),fl=ac.createBiquadFilter();fl.type=o.ft||'lowpass';fl.frequency.setValueAtTime(o.f0||o.f,t);if(o.f0)fl.frequency.linearRampToValueAtTime(o.f,t+(o.a||.05)+.06);fl.Q.value=o.q||.7;fl.connect(g);g.connect(musG);env(g,t,o.a||.02,dur,o.v*1.35,o.r||.1);
@@ -765,7 +773,7 @@ const SND=(()=>{
     }
     const tick=()=>{if(!ac)return;while(next<ac.currentTime+.25){const at=Math.max(0,next-ac.currentTime);if(on)play(i,at);next+=st;i++}};
     mus={id:setInterval(tick,50),kind};tick()}
-  function stopMusic(){if(mus){clearInterval(mus.id);mus=null}}
+  function stopMusic(){if(mus){clearInterval(mus.id);mus=null}bgmKind=null;if(bgmEl)try{bgmEl.pause()}catch(e){}}
   function duck(v){if(musG&&ac)musG.gain.setTargetAtTime(v?.07:.24,ac.currentTime,.05)}
   function set(v){on=v;store.set('snd',v);if(master&&ac)master.gain.setTargetAtTime(v?1:0,ac.currentTime,.02)}
   return Object.assign(S,{init,startMusic,stopMusic,duck,set,isOn:()=>on});
