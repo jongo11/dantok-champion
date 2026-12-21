@@ -1246,8 +1246,6 @@ function home(){
     <div class="rec"><span>${tr('오늘 내 공식 기록')}</span><span class="num">${rec?fmt(rec.score):tr('아직 없음')}</span></div>
     <div class="rec"><span>${tr('역대 최고점')}</span><span class="num">${best?fmt(best):'-'}</span></div>
     <button class="btn2 shopbtn" id="shopb"><img src="${avURL(PROF.av)}" alt="">${tr('캐릭터 꾸미기')}<span class="goldb" style="font-size:15px"><i class="coin"></i><b data-gold>${fmt(PROF.gold)}</b></span></button>
-    <button class="btn2" id="prac" style="width:100%;margin-top:10px">${tr('연습하기 (매번 새 판)')}</button>
-    <p class="sub">${tr('오늘의 도전은 몇 번이든 할 수 있어요. 가장 높은 점수가 오늘 랭킹에 올라가요.')}</p>
   </section>
   <section class="panel">
     <h2>${tr('조작법')}</h2>
@@ -1267,7 +1265,6 @@ function home(){
   drawRank();
   drawLogin();
   app.querySelector('#daily').onclick=()=>start('daily');
-  app.querySelector('#prac').onclick=()=>start('practice');
   app.querySelector('#shopb').onclick=()=>shop();
   window.scrollTo(0,0);
 }
