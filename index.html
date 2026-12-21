@@ -774,7 +774,7 @@ function Game(seedKey,onEnd){
   }
   function build(){return [...EVO.filter(e=>L[e.id]).map(e=>({id:e.id,name:e.name,lv:0})),...WEAP.filter(w=>L[w.id]>0).map(w=>({id:w.id,name:w.name,lv:L[w.id]}))]}
   const boltC=()=>L.thunder?{shots:3,dm:3,pierce:2,rate:.2,chain:1}:L.bolt?{shots:[0,1,2,2,3,4][L.bolt],dm:[0,1,1,1,1.5,2][L.bolt],pierce:[0,0,0,1,1,2][L.bolt],rate:[0,.34,.3,.28,.26,.22][L.bolt]}:null;
-  const orbC=()=>L.firestorm?{n:6,rad:115,spd:4.2,dm:3,col:'#ff7a1a'}:L.orbit?{n:[0,1,2,3,4,5][L.orbit],rad:[0,62,72,84,96,112][L.orbit],spd:[0,3,3.1,3.2,3.4,3.6][L.orbit],dm:[0,1,1,1.5,1.5,2][L.orbit],col:'#4ff0ff'}:null;
+  const orbC=()=>L.firestorm?{n:6,rad:150,spd:5.6,dm:3,col:'#ff7a1a'}:L.orbit?{n:[0,1,2,3,4,5][L.orbit],rad:[0,80,95,110,128,150][L.orbit],spd:[0,4.2,4.5,4.8,5.2,5.8][L.orbit],dm:[0,1,1,1.5,1.5,2][L.orbit],col:'#4ff0ff'}:null;
   const auraC=()=>L.firestorm?{rad:130,dm:2.5}:L.aura?{rad:[0,56,68,80,94,110][L.aura],dm:[0,1,1,1.25,1.5,2][L.aura]}:null;
   const zapC=()=>L.zap?{cd:[0,1.6,1.4,1.2,1,.8][L.zap],n:[0,1,2,3,4,5][L.zap],dm:[0,2,2,2.5,3,3][L.zap]}:null;
   const boomC=()=>L.frostdisc?{n:4,dm:5,cd:1,all:1,slow:1,big:1,sz:20,rng:.65}:L.boomer?{n:[0,1,2,2,3,4][L.boomer],dm:[0,2,2,3,3,4][L.boomer],cd:[0,1.6,1.5,1.3,1.2,1][L.boomer],sz:[0,10,12,14,16,18][L.boomer],rng:[0,.45,.5,.55,.6,.65][L.boomer]}:null;
