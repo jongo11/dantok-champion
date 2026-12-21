@@ -14,6 +14,7 @@
 body{margin:0;color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-tap-highlight-color:transparent;
 background:radial-gradient(120% 60% at 50% 0%,#3a1f73 0%,transparent 60%),radial-gradient(80% 50% at 50% 100%,#2a0f45 0%,transparent 70%),var(--bg)}
 main{max-width:560px;margin:0 auto;padding:0 14px 40px}
+html.playing,html.playing body{overflow:hidden;overscroll-behavior:none;touch-action:none;height:100%}
 main.play{position:fixed;inset:0;padding:0;margin:0;max-width:none;display:flex;flex-direction:column;align-items:center;background:#0b0618;overflow:hidden}
 main.play .bar2{width:100%;margin:0;padding:4px 8px;min-height:42px;background:#1a1033;box-shadow:0 2px 0 #2a1b52;flex:none}
 main.play .wrap{margin:auto}
@@ -1290,6 +1291,16 @@ function start(mode){
   const key=mode==='daily'?'bd-'+d:'bp-'+Math.random();
   const n=dailyN(d);play({mode,date:d,key,retry:false,att:n+1});
 }
+/* v30: 확대·축소 막기(두 손가락, 두 번 탭, Ctrl+휠, Ctrl +/-) */
+(()=>{const no=e=>e.preventDefault();
+  document.addEventListener('gesturestart',no,{passive:false});document.addEventListener('gesturechange',no,{passive:false});
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+  document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+  let lt=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lt<320&&document.documentElement.classList.contains('playing')&&!(e.target.closest&&e.target.closest('button,.pick,a,input')))e.preventDefault();lt=t},{passive:false});
+  document.addEventListener('dblclick',no,{passive:false});
+  window.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{passive:false});
+  window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','_','0'].includes(e.key))e.preventDefault()});
+})();
 function play(run){
   app.className='play';
   const label=run.mode==='daily'?tr('오늘의 도전'):tr('연습');
@@ -1300,13 +1311,16 @@ function play(run){
   const buf=document.createElement('canvas');buf.width=W;buf.height=H;const bc2=buf.getContext('2d');bc2.imageSmoothingEnabled=false;
   const wrap=app.querySelector('#wrap'),cv=app.querySelector('#cv'),c=cv.getContext('2d'),dashb=document.createElement('i'),b2=app.querySelector('#b2');
   let scale=1,ctl=store.get('ctl','float');if(ctl==='fixed')ctl='fixedL';if(!['float','fixedL','fixedR','follow'].includes(ctl))ctl='float';const FX=()=>ctl==='fixedR'?W-72:72,FY=()=>H-128;
+  let lastAW=0,lastAH=0;
   function fit(){
     const aw=window.innerWidth,ah=window.innerHeight-b2.offsetHeight;
+    /* v30: 주소창이 나타나고 사라질 때(가로폭 그대로, 높이만 조금 변함)는 화면 크기를 바꾸지 않음 */
+    if(lastAW&&aw===lastAW&&Math.abs(ah-lastAH)<160)return;lastAW=aw;lastAH=ah;
     let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}w=Math.floor(w);h=Math.floor(h);
     wrap.style.width=w+'px';wrap.style.height=h+'px';
     const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);scale=cv.width/W;
   }
-  fit();window.addEventListener('resize',fit);
+  fit();window.addEventListener('resize',fit);document.documentElement.classList.add('playing');window.scrollTo(0,0);
   const keys={},inp={x:0,y:0,dash:false};let joy=null,paused=false,pickEl=null,alive=true;
   const game=Game(run.key,res=>{if(alive){cleanup();results(run,res)}});
   const kd=e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
@@ -1363,7 +1377,7 @@ function play(run){
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  function cleanup(){alive=false;SND.stopMusic();window.removeEventListener('resize',fit);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);document.removeEventListener('visibilitychange',vis);window.removeEventListener('blur',vis);stopLoop=null}
+  function cleanup(){alive=false;document.documentElement.classList.remove('playing');SND.stopMusic();window.removeEventListener('resize',fit);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);document.removeEventListener('visibilitychange',vis);window.removeEventListener('blur',vis);stopLoop=null}
   stopLoop=cleanup;
   const pausb=app.querySelector('#pausb');function setPause(v){if(pickEl||game.S.over)v=false;paused=v;pausb.textContent=v?'▶':'II';SND.duck(v||!!pickEl);if(!v){last=performance.now();acc=0}}pausb.onclick=()=>{setPause(!paused);pausb.blur()};
   const ctlb=app.querySelector('#ctlb'),CTL=['float','fixedL','fixedR','follow'],CTLN={float:tr('자유'),fixedL:tr('왼쪽'),fixedR:tr('오른쪽'),follow:tr('따라가기')};const ctlL=()=>{ctlb.textContent=tr('조작')+': '+CTLN[ctl]};ctlL();ctlb.onclick=()=>{ctl=CTL[(CTL.indexOf(ctl)+1)%CTL.length];store.set('ctl',ctl);joy=null;ctlL();ctlb.blur()};
