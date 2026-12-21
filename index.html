@@ -706,7 +706,7 @@ function drawMob0(c,e,t,px0,py0){
   }
   if(e.slow>0&&e.k!=='slime'){px(c,e.x,e.y-e.r-6,4,'#a5f3fc')}
 }
-let FLOOR_ST=-1,STAGE_I=0;const STN=['초원','황야','어둠의 성','용암 동굴','박쥐 동굴'],MIDN=['거대 슬라임','거대 박쥐','해골 기사단장','거대 골렘','거대 유령'];
+let FLOOR_ST=-1,STAGE_I=0,MUS_ST=0;const STN=['초원','황야','어둠의 성','용암 동굴','박쥐 동굴'],MIDN=['거대 슬라임','거대 박쥐','해골 기사단장','거대 골렘','거대 유령'];
 /* v45: 스테이지 바닥 고품질 도트 — 노이즈·디더링·보로노이 */
 function fNoise(seed){const r=rng(seed),p=new Uint16Array(512),v=new Float32Array(256);for(let i=0;i<256;i++){p[i]=i;v[i]=r()}for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1)),t=p[i];p[i]=p[j];p[j]=t}for(let i=0;i<256;i++)p[i+256]=p[i];
   const g=(x,y)=>v[p[p[x&255]+(y&255)]],sm=t=>t*t*(3-2*t);
@@ -922,11 +922,11 @@ const SND=(()=>{
   };
   /* v41: 배경음악은 퍼블릭 도메인(무료) 오케스트라 음원 파일로 재생. 파일을 못 불러오면 합성 음악으로 대신함
      곡: FreePD.com 퍼블릭 도메인 — Video Game Blockbuster, Heroic Adventure, Epic Blockbuster 2(Rafael Krux), Epic Boss Battle */
-  const BGM={norm:['bgm/l1.mp3','bgm/l2.mp3','bgm/l3.mp3'],boss:['bgm/lboss.mp3']},bgmIdx={norm:Math.floor(Math.random()*3),boss:0};let bgmEl=null,bgmKind=null,bgmFail=false,bgmOk=false;
+  const BGM={norm:['bgm/s1.mp3','bgm/s2.mp3','bgm/s3.mp3','bgm/s4.mp3','bgm/s5.mp3'],boss:['bgm/sboss.mp3']},bgmIdx={norm:Math.floor(Math.random()*3),boss:0};let bgmEl=null,bgmKind=null,bgmFail=false,bgmOk=false;
   function bgmMake(){if(bgmEl||bgmFail||!ac)return;try{bgmEl=new Audio();bgmEl.preload='auto';const src=ac.createMediaElementSource(bgmEl),g=ac.createGain();g.gain.value=1.7;src.connect(g);g.connect(musG);
     bgmEl.addEventListener('ended',()=>{if(bgmKind)bgmNext(bgmKind)});bgmEl.addEventListener('error',()=>{if(bgmFail)return;bgmFail=true;const k=bgmKind;bgmKind=null;if(k)startMusic(k)})}catch(e){bgmFail=true;bgmEl=null}}
-  function bgmUnlock(){if(bgmOk||!ac)return;bgmMake();if(!bgmEl)return;bgmOk=true;if(!bgmEl.src)bgmEl.src=BGM.norm[bgmIdx.norm%3];const p=bgmEl.play();if(p&&p.then)p.then(()=>{if(!bgmKind)bgmEl.pause()}).catch(()=>{bgmOk=false})}
-  function bgmNext(kind){const L=BGM[kind],u=L[bgmIdx[kind]++%L.length];if(!bgmEl.src.endsWith(u))bgmEl.src=u;try{bgmEl.currentTime=0}catch(e){}const p=bgmEl.play();if(p&&p.catch)p.catch(()=>{})}
+  function bgmUnlock(){if(bgmOk||!ac)return;bgmMake();if(!bgmEl)return;bgmOk=true;if(!bgmEl.src)bgmEl.src=BGM.norm[0];const p=bgmEl.play();if(p&&p.then)p.then(()=>{if(!bgmKind)bgmEl.pause()}).catch(()=>{bgmOk=false})}
+  function bgmNext(kind){const L=BGM[kind],u=kind==='norm'?L[MUS_ST%L.length]:L[bgmIdx[kind]++%L.length];/* v46: 스테이지별 곡 */if(!bgmEl.src.endsWith(u))bgmEl.src=u;try{bgmEl.currentTime=0}catch(e){}const p=bgmEl.play();if(p&&p.catch)p.catch(()=>{})}
   function startMusic(kind){stopMusic();if(!ac)init();if(!ac)return;
     bgmMake();if(bgmEl&&!bgmFail){bgmKind=kind;bgmNext(kind);return}
     const sg=SONGS[kind]||SONGS.norm,st=60/sg.bpm/4,boss=kind==='boss',cyc=sg.secs.reduce((a,x)=>a+x[3],0);let i=0,next=ac.currentTime+.06;
@@ -1017,7 +1017,7 @@ function Game(seedKey,onEnd){
     if(txt.length<50&&(d>=2||e.k==='boss'))txt.push({x:e.x+(Math.random()*10-5),y:e.y-e.r,v:Math.round(d),l:.55,big:e.k==='boss'});
     if(e.hp<=0){e.dead=true;if(e.k!=='boss')SND.kill(e.k==='tank');S.kills++;S.combo++;S.comboT=2.2;S.comboPop=.12;{const SPx=sprites(),im={slime:SPx.slime,dasher:SPx.bat0,tank:SPx.golem,spitter:SPx.eye,splitter:SPx.split,knight:SPx.skel,ghost:SPx.ghost,bomber:SPx.bomb,summoner:SPx.shaman}[e.k]||(e.bk===0?SPx.king:e.bk===1?SPx.mino:e.bk===3?SPx.titan:e.bk===4?SPx.bq0:SPx.wiz);if(deaths.length<40)deaths.push({x:e.x,y:e.y,img:im.w,sc:e.k==='boss'?(e.bk===0?3:2):1,flip:P.x<e.x,l:.2})}if(e.k==='tank')S.hs=Math.max(S.hs,.05);S.best=Math.max(S.best,S.combo);
       if(e.k==='boss'){
-        SND.bossDie();SND.startMusic('norm');S.bossKills++;S.score+=1500*S.bossN*mult();S.boss=null;S.shake=.7;S.flash=.4;S.hs=.3;S.msg=e.name+tr(' 처치! 보물상자 획득');S.msgT=2.2;
+        SND.bossDie();SND.stopMusic();S.bossKills++;S.score+=1500*S.bossN*mult();S.boss=null;S.shake=.7;S.flash=.4;S.hs=.3;S.msg=e.name+tr(' 처치! 보물상자 획득');S.msgT=2.2;
         burst(e.x,e.y,'#ffcc33',50);burst(e.x,e.y,'#ff4fa3',30);
         for(let j=0;j<24;j++){const a=j/24*TAU,dd=20+Math.random()*50;gems.push({x:e.x+Math.cos(a)*dd,y:e.y+Math.sin(a)*dd,l:20,big:j%4===0})}
         chests.push({x:Math.max(20,Math.min(W-20,e.x)),y:Math.max(60,Math.min(H-20,e.y)),t:0,vac:1});
@@ -1087,7 +1087,7 @@ function Game(seedKey,onEnd){
   function nearest(x,y,max,skip){let b=null,bd=(max||1e4)**2;for(const e of en){if(!alive(e)||e===skip)continue;const d=(e.x-x)**2+(e.y-y)**2;if(d<bd){bd=d;b=e}}return b}
   function step(dt,inp){
     if(S.pick)return;
-    if(S.cd>0){const c0=Math.ceil(S.cd/.8);S.cd-=dt;const c1=Math.ceil(S.cd/.8);if(c0!==c1||S.cdB===undefined){S.cdB=1;if(c1>0)SND.count(false);else{SND.count(true);SND.startMusic('norm')}}return}
+    if(S.cd>0){const c0=Math.ceil(S.cd/.8);S.cd-=dt;const c1=Math.ceil(S.cd/.8);if(c0!==c1||S.cdB===undefined){S.cdB=1;if(c1>0)SND.count(false);else{SND.count(true);MUS_ST=S.stage%5;SND.startMusic('norm')}}return}
     if(S.pick)return;
     if(S.hs>0){S.hs-=dt;return}
     if(S.over){for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}return}
@@ -1099,7 +1099,7 @@ function Game(seedKey,onEnd){
     if(S.msgT>0)S.msgT-=dt;if(S.flash>0)S.flash-=dt;
     S.fxT=(S.fxT||0)-dt;if(S.fxT<=0&&parts.length<380){S.fxT=.05;for(const [id,arrs,rgb] of FXT){if(!L[id])continue;const A=arrs[Math.floor(Math.random()*arrs.length)];if(!A.length)continue;const o=A[Math.floor(Math.random()*A.length)];if(typeof o.x!=='number')continue;const y=typeof o.y==='number'?o.y:P.y+(Math.random()-.5)*200;parts.push({x:o.x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*10,vx:(Math.random()-.5)*50,vy:-30-Math.random()*40,l:.35,col:Math.random()<.4?'#fff':'rgb('+rgb+')',s:2})}
       if(L.firestorm){const oc=orbC();if(oc){const k=Math.floor(Math.random()*oc.n),a=S.orbA+k/oc.n*TAU;parts.push({x:P.x+Math.cos(a)*oc.rad,y:P.y+Math.sin(a)*oc.rad,vx:(Math.random()-.5)*40,vy:-50,l:.35,col:Math.random()<.5?'#ffd23f':'#ff6a1c',s:2})}}}
-    if(S.clear>0){S.clear-=dt;if(S.clear<=0){S.stage++;S.flash=.6;S.shake=.2;S.msg=tr('스테이지 ')+(S.stage+1)+' · '+tr(STN[S.stage%5]);S.msgT=2.4;for(const g of gems)g.vac=1}}
+    if(S.clear>0){S.clear-=dt;if(S.clear<=0){S.stage++;MUS_ST=S.stage%5;SND.startMusic('norm');S.flash=.6;S.shake=.2;S.msg=tr('스테이지 ')+(S.stage+1)+' · '+tr(STN[S.stage%5]);S.msgT=2.4;for(const g of gems)g.vac=1}}
     let mx=inp.x,my=inp.y;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
     if(ml>.1){P.dx=mx/Math.max(ml,.01);P.dy=my/Math.max(ml,.01)}
     if(inp.dash&&P.dashCd<=0){SND.dash();S.shake=Math.max(S.shake,.08);P.dash=.17;P.dashCd=1.1*Math.pow(.8,L.dashcd);P.inv=Math.max(P.inv,.3);burst(P.x,P.y,'#fff',8)}
