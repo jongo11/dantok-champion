@@ -922,7 +922,7 @@ const SND=(()=>{
   };
   /* v41: 배경음악은 퍼블릭 도메인(무료) 오케스트라 음원 파일로 재생. 파일을 못 불러오면 합성 음악으로 대신함
      곡: FreePD.com 퍼블릭 도메인 — Video Game Blockbuster, Heroic Adventure, Epic Blockbuster 2(Rafael Krux), Epic Boss Battle */
-  const BGM={norm:['bgm/s1.mp3','bgm/s2.mp3','bgm/s3.mp3','bgm/s4.mp3','bgm/s5.mp3'],boss:['bgm/sboss.mp3']},bgmIdx={norm:Math.floor(Math.random()*3),boss:0};let bgmEl=null,bgmKind=null,bgmFail=false,bgmOk=false;
+  const BGM={norm:['bgm/t1.mp3','bgm/t2.mp3','bgm/t3.mp3','bgm/t4.mp3','bgm/t5.mp3'],boss:['bgm/tboss.mp3']}/* v47: Komiku 'It's time for adventure!' (CC0) */,bgmIdx={norm:Math.floor(Math.random()*3),boss:0};let bgmEl=null,bgmKind=null,bgmFail=false,bgmOk=false;
   function bgmMake(){if(bgmEl||bgmFail||!ac)return;try{bgmEl=new Audio();bgmEl.preload='auto';const src=ac.createMediaElementSource(bgmEl),g=ac.createGain();g.gain.value=1.7;src.connect(g);g.connect(musG);
     bgmEl.addEventListener('ended',()=>{if(bgmKind)bgmNext(bgmKind)});bgmEl.addEventListener('error',()=>{if(bgmFail)return;bgmFail=true;const k=bgmKind;bgmKind=null;if(k)startMusic(k)})}catch(e){bgmFail=true;bgmEl=null}}
   function bgmUnlock(){if(bgmOk||!ac)return;bgmMake();if(!bgmEl)return;bgmOk=true;if(!bgmEl.src)bgmEl.src=BGM.norm[0];const p=bgmEl.play();if(p&&p.then)p.then(()=>{if(!bgmKind)bgmEl.pause()}).catch(()=>{bgmOk=false})}
