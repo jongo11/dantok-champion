@@ -547,13 +547,24 @@ function WS(kind,a,b){const key=kind+'|'+a+'|'+(b||'');if(WSC[key])return WSC[ke
   const im=pixelize(dr,w,h);return WSC[key]=im}
 function drawRot(c,img,x,y,a,al){const st=Math.PI/8;c.save();c.translate(Math.round(x),Math.round(y));c.rotate(Math.round(a/st)*st);if(al!=null)c.globalAlpha=al;c.drawImage(img,-Math.round(img.width/2),-Math.round(img.height/2));c.restore()}
 function whiteOf(cv){const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const c=o.getContext('2d');c.drawImage(cv,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#fff';c.fillRect(0,0,o.width,o.height);return o}
+/* v35: 2.5D 방향 그림 — 옆모습(얼굴을 진행 방향으로 옮김), 뒷모습(얼굴을 지움) */
+function dirRows(rows,o,mode){return rows.map((row,y)=>{if(y<o.r[0]||y>o.r[1])return row;const a=row.split(''),L=a.indexOf('k'),R=a.lastIndexOf('k');if(L<0||R-L<2)return row;
+  const isF=ch=>ch!=='.'&&!o.keep.includes(ch);
+  if(mode==='back'){for(let x=L+1;x<R;x++)if(isF(a[x]))a[x]=o.f;return a.join('')}
+  const b=a.slice(),fe=[];for(let x=L+1;x<R;x++)if(isF(a[x])){fe.push([x,a[x]]);b[x]=o.f}
+  for(const [x,ch] of fe){const nx=x+o.s;if(nx<R)b[nx]=ch}return b.join('')})}
+const MOBDIR={slime:['slime',null,{f:'g',keep:'gG',r:[9,16],s:3}],king:['slime',{g:'#2fcf76',G:'#137a44'},{f:'g',keep:'gG',r:[9,16],s:3}],ice:['slime',{g:'#a5f3fc',G:'#4fb3d9'},{f:'g',keep:'gG',r:[9,16],s:3}],split:['slime',{g:'#c084fc',G:'#7e22ce',w:'#f5d0fe'},{f:'g',keep:'gG',r:[9,16],s:3}],
+  bat0:['bat0',null,{f:'r',keep:'r',r:[4,4],s:1}],bat1:['bat1',null,{f:'r',keep:'r',r:[4,4],s:1}],golem:['golem',null,{f:'p',keep:'pP',r:[3,7],s:2}],eye:['eye',null,{f:'n',keep:'nN',r:[3,7],s:2}],
+  skel:['skel',null,{f:'S',keep:'Ss',r:[3,6],s:1}],ghost:['ghost',null,{f:'w',keep:'w',r:[3,6],s:1}],bomb:['bomb',{e:'#3a3550',w:'#8b84b0'},{f:'e',keep:'e',r:[5,6],s:1}],
+  wiz:['wiz',null,{f:'d',keep:'dD',r:[5,7],s:1}],shaman:['wiz',{d:'#3ddc84',D:'#1f9e5a',m:'#ffe14f'},{f:'d',keep:'dD',r:[5,7],s:1}],mino:['mino',null,{f:'r',keep:'rR',r:[5,9],s:2}]};
+function mobDirs(SP){SP.d1={...SP};SP.d2={...SP};for(const k in MOBDIR){const [b,pal,o]=MOBDIR[k],rows=SPRDEF[b];for(const [m,key] of [['side','d1'],['back','d2']]){const rr=dirRows(rows,o,m);rr.hi=rows.hi;const n=mkSpr(rr,pal);SP[key][k]={n,w:whiteOf(n)}}}}
 function sprites(){if(SP)return SP;SP={};for(const k in SPRDEF){const n=mkSpr(SPRDEF[k]);SP[k]={n,w:whiteOf(n)}}
   const king=mkSpr(SPRDEF.slime,{g:'#2fcf76',G:'#137a44'});SP.king={n:king,w:whiteOf(king)};
   const gem2=mkSpr(SPRDEF.gem,{c:'#ff7ac8',C:'#c2308a'});SP.gem2={n:gem2,w:gem2};
   const ice=mkSpr(SPRDEF.slime,{g:'#a5f3fc',G:'#4fb3d9'});SP.ice={n:ice,w:ice};
   const sp=mkSpr(SPRDEF.slime,{g:'#c084fc',G:'#7e22ce',w:'#f5d0fe'});SP.split={n:sp,w:whiteOf(sp)};
   const sh=mkSpr(SPRDEF.wiz,{d:'#3ddc84',D:'#1f9e5a',m:'#ffe14f'});SP.shaman={n:sh,w:whiteOf(sh)};
-  const bo=mkSpr(SPRDEF.bomb,{e:'#3a3550',w:'#8b84b0'});SP.bomb={n:bo,w:whiteOf(bo)};return SP}
+  const bo=mkSpr(SPRDEF.bomb,{e:'#3a3550',w:'#8b84b0'});SP.bomb={n:bo,w:whiteOf(bo)};mobDirs(SP);return SP}
 /* 월드 좌표(360x540)에 그리기. 스프라이트는 2배 정밀 도트라 1픽셀 = 화면 1칸 */
 function dspr(c,img,x,y,sc,flip,alpha){sc=sc||1;const w=img.width*sc,h=img.height*sc,X=Math.round((x-w/2)),Y=Math.round((y-h/2));
   if(alpha!=null)c.globalAlpha=alpha;
@@ -563,8 +574,8 @@ function shadow(c,x,y,w){c.fillStyle='rgba(5,0,20,.45)';const X=Math.round((x-w/
 function px(c,x,y,s,col){c.fillStyle=col;const X=Math.round(x-s/2),Y=Math.round(y-s/2);if(s>=6){c.fillRect(X+1,Y,s-2,s);c.fillRect(X,Y+1,s,s-2);if(s>=8&&typeof col==='string'&&col[0]==='#'){c.fillStyle='rgba(255,255,255,.55)';c.fillRect(X+2,Y+2,2,1);c.fillRect(X+2,Y+3,1,1)}}else c.fillRect(X,Y,s,s)}
 function pring(c,x,y,r,col,w){c.strokeStyle=col;c.lineWidth=w||4;c.beginPath();const n=Math.max(24,Math.round(r/1.5));for(let i=0;i<=n;i++){const a=i/n*TAU;c.lineTo(Math.round((x+Math.cos(a)*r)),Math.round((y+Math.sin(a)*r)))}c.stroke()}
 function hpbar(c,e){c.fillStyle='#1a1033';c.fillRect(Math.round(e.x-14),Math.round(e.y-e.r-12),28,4);c.fillStyle='#ff4f6d';c.fillRect(Math.round(e.x-14),Math.round(e.y-e.r-12),Math.round(28*Math.max(0,e.hp)/e.max),4)}
-function drawMob(c,e,t,px0){
-  const S2=sprites(),fl=e.flash>.02;
+function drawMob(c,e,t,px0,py0){
+  const S0=sprites(),fl=e.flash>.02,mdx=px0-e.x,mdy=(py0==null?e.y:py0)-e.y,md=Math.abs(mdy)>Math.abs(mdx)*1.25?(mdy<0?2:0):1,S2=md===1?S0.d1:md===2?S0.d2:S0;
   const sel=v=>fl?v.w:v.n;
   if(e.k==='slime'){const bob=Math.sin(t*10+e.id)>0?2:0;shadow(c,e.x,e.y+e.r-2,22);dspr(c,sel(e.slow>0?S2.ice:S2.slime),e.x,e.y-bob,1,px0<e.x)}
   else if(e.k==='dasher'){shadow(c,e.x,e.y+e.r+2,16);const f=Math.floor(t*10+e.id)%2;const img=(e.state==='aim'&&Math.floor(t*20)%2)?S2.bat0.w:sel(f?S2.bat1:S2.bat0);dspr(c,img,e.x,e.y,1,px0<e.x)}
@@ -980,7 +991,7 @@ function Game(seedKey,onEnd){
     for(const m of mines){drawRot(c,WS('mine'),m.x,m.y,0);px(c,m.x,m.y,4,m.arm>0||Math.floor(S.t*6)%2?'#ff4f6d':'#ffcc33');c.fillStyle='rgba(255,255,255,.8)';c.fillRect(Math.round(m.x)-2,Math.round(m.y)-2,1,1)}
     for(const ch of chests){const bob=Math.floor(ch.t*4)%2*2;c.fillStyle='rgba(255,204,51,'+(.2+.12*Math.sin(ch.t*6))+')';c.fillRect(Math.round(ch.x)-20,Math.round(ch.y)-20,40,40);dspr(c,SPx.chest.n,ch.x,ch.y-bob,1)}
     for(const g of gems){if(g.l<2&&Math.floor(g.l*8)%2)continue;dspr(c,(g.big?SPx.gem2:SPx.gem).n,g.x,g.y+(Math.floor(S.t*4+g.x)%2?0:2),1)}
-    for(const e of en)drawMob(c,e,S.t,P.x);
+    for(const e of en)drawMob(c,e,S.t,P.x,P.y);
     for(const d of deaths){const k=1-d.l/.2;c.globalAlpha=1-k;dspr(c,d.img,d.x,d.y-k*6,d.sc*(1+k*.5),d.flip);c.globalAlpha=1}
     for(const b of eb){px(c,b.x,b.y,10,'#ff4fa3');px(c,b.x,b.y,4,'#fff')}
     for(const b of bul){const col=b.drone?'#7dd3fc':b.chain?'#a5f3fc':'#fff3a0';px(c,b.x-b.vx*.016,b.y-b.vy*.016,2,'rgba(255,243,160,.35)');px(c,b.x-b.vx*.009,b.y-b.vy*.009,3,'rgba(255,243,160,.6)');drawRot(c,WS('orb',b.dm>1?8:6,col),b.x,b.y,0)}
@@ -994,8 +1005,8 @@ function Game(seedKey,onEnd){
       c.fillStyle='rgba(230,220,255,'+Math.min(1,z.l*5)+')';let x=z.x;for(let y=z.y-150;y<z.y;y+=10){x+=Math.random()<.5?-4:4;c.fillRect(Math.round(x)-2,Math.round(y),4,10)}c.fillStyle='rgba(196,181,253,'+Math.min(1,z.l*3)+')';c.fillRect(Math.round(z.x)-12,Math.round(z.y)-12,24,24)}
     for(const b of blasts){const k=1-b.l/.3;c.fillStyle='rgba('+(b.col||'255,159,28')+','+(.5*(1-k))+')';c.beginPath();c.arc(Math.round(b.x),Math.round(b.y),b.r*(.4+.6*k),0,TAU);c.fill();pring(c,b.x,b.y,b.r*(.4+.6*k),'rgba(255,240,180,'+(1-k)+')',4)}
     // 플레이어
-    const flip=Math.cos(P.face)<0,fr=P.moving&&Math.floor(P.walk*10)%2?HS()[1]:HS()[0];
-    for(const tr of trail){c.globalAlpha=tr.l*2.5;dspr(c,HS()[0].w,tr.x,tr.y,1,tr.flip);c.globalAlpha=1}
+    if(P.moving){P.hd=Math.abs(P.dy)>Math.abs(P.dx)*1.25?(P.dy<0?2:0):1;P.hf=P.dx<0}const hd=P.hd|0,flip=hd===1&&!!P.hf,fr=P.moving&&Math.floor(P.walk*10)%2?HS(null,hd)[1]:HS(null,hd)[0];
+    for(const tr of trail){c.globalAlpha=tr.l*2.5;dspr(c,HS(null,hd)[0].w,tr.x,tr.y,1,tr.flip);c.globalAlpha=1}
     if(!S.over&&!(P.inv>0&&P.dash<=0&&Math.floor(P.inv*14)%2)){
       shadow(c,P.x,P.y+12,22);dspr(c,P.hitF>0?fr.w:fr.n,P.x,P.y-(P.moving&&Math.floor(P.walk*10)%2?2:0),1,flip);
       if(P.muz>0){px(c,P.x+Math.cos(P.face)*18,P.y+Math.sin(P.face)*18,P.muz>.03?10:6,'#fff')}
@@ -1096,14 +1107,22 @@ function avOwnedNorm(list){const out=new Set();for(const k of (list||[])){const 
   if(a==='helm'&&OLDMAP.helm[b])out.add('c.helm.'+b);else if(a==='cape')out.add('c.back.'+b);else if(a==='body'&&OLDMAP.body[b])out.add('c.body.'+OLDMAP.body[b]);else if(a==='eye')out.add('c.eye.'+b);else out.add(k)}return [...out]}
 function avPal(av){const h=AV_COLORS[av.c_helm],t=AV_COLORS[av.c_top],b=AV_COLORS[av.c_back],d=AV_COLORS[av.c_body],e=AV_COLORS[av.c_eye];
   return {1:h[0],2:h[1],3:t[0],4:t[1],5:e[0],6:b[0],7:b[1],8:d[1],9:d[0],o:'#ffa53a',N:'#7a3a0a'}}
-function avRows(av,frame,only){const rows=Array(14).fill('.'.repeat(14));
+const AV_LEGS_S=[["....k88k88k...","....kkk.kkk..."],[".....k8888k...",".....kkkkk...."]];
+const AV_BACKV={cape:{"8":".66k666666k66.","9":"67k66666666k76","10":"67k66666666k76","11":".6k67777776k6."},scarf:{"8":"...k666666k...","9":"......67......","10":"......6......."},jetpack:{"8":"....kSSSSk....","9":"....kSyySk....","10":"....kSSSSk....","11":"....ko..ok...."}};
+function avDirLayer(layer,dir,s,rowMin,keep){if(!layer)return {};const cnt={};for(const r in layer)for(const ch of layer[r])if(ch!=='.'&&ch!=='k')cnt[ch]=(cnt[ch]||0)+1;
+  const f=Object.keys(cnt).filter(c=>keep.includes(c)).sort((a,b)=>cnt[b]-cnt[a])[0]||keep[0];
+  const out={};for(const r in layer)out[r]=+r<rowMin?layer[r]:dirRows([layer[r]],{f,keep,r:[0,0],s},dir===1?'side':'back')[0];return out}
+function avRows(av,frame,only,dir){const rows=Array(14).fill('.'.repeat(14));
   const put=(m)=>{for(const r in m){const s=m[r];let cur=rows[r].split('');for(let x=0;x<14;x++)if(s[x]!=='.')cur[x]=s[x];rows[r]=cur.join('')}};
-  const legs={12:AV_LEGS[frame][0],13:AV_LEGS[frame][1]};
+  const LG=dir===1?AV_LEGS_S:AV_LEGS,legs={12:LG[frame][0],13:LG[frame][1]};
   if(only){if(only==='body'){put(AV_LAYERS.body[av.body]);put(legs)}else put(AV_LAYERS[only][av[only]]);return rows}
+  if(dir){const HL=avDirLayer(AV_LAYERS.helm[av.helm],dir,2,4,'12o'),BL=avDirLayer(AV_LAYERS.body[av.body],dir,1,9,'89fk'),bk=AV_LAYERS.back[av.back]||{};
+    if(dir===1){const half={};for(const r in bk)half[r]=bk[r].slice(0,7)+'.......';put(half);put(BL);put(legs);put(HL);put(AV_LAYERS.top[av.top]);return rows}
+    put(BL);put(legs);put(AV_BACKV[av.back]||bk);put(HL);put(AV_LAYERS.top[av.top]);return rows}
   put(AV_LAYERS.back[av.back]);put(AV_LAYERS.body[av.body]);put(legs);put(AV_LAYERS.helm[av.helm]);put(AV_LAYERS.top[av.top]);return rows}
 const AV_CACHE={};
-function heroSprites(av){av=avNorm(av);const key=JSON.stringify(av);if(AV_CACHE[key])return AV_CACHE[key];
-  const pal=avPal(av);const out=[0,1].map(f=>{const n=mkSpr(avRows(av,f),pal);return{n,w:whiteOf(n)}});AV_CACHE[key]=out;return out}
+function heroSprites(av,d){av=avNorm(av);d=d|0;const key=JSON.stringify(av)+d;if(AV_CACHE[key])return AV_CACHE[key];
+  const pal=avPal(av);const out=[0,1].map(f=>{const n=mkSpr(avRows(av,f,null,d),pal);return{n,w:whiteOf(n)}});AV_CACHE[key]=out;return out}
 const AVURL={};
 function avURL(av,only){av=avNorm(av);const k=JSON.stringify(av)+(only||'');if(AVURL[k])return AVURL[k];
   let rows=avRows(av,0,only);if(only){let y0=rows.findIndex(r=>/[^.]/.test(r)),y1=13-[...rows].reverse().findIndex(r=>/[^.]/.test(r));if(y0<0){y0=0;y1=0}rows=rows.slice(y0,y1+1);let x0=14,x1=0;rows.forEach(r=>{for(let x=0;x<14;x++)if(r[x]!=='.'){x0=Math.min(x0,x);x1=Math.max(x1,x)}});if(x0>x1){x0=0;x1=0}rows=rows.map(r=>r.slice(x0,x1+1));const m=Math.max(rows.length,rows[0].length);const pad=n=>Math.floor((m-n)/2);rows=[...Array(pad(rows.length)).fill('.'.repeat(rows[0].length)),...rows];rows=rows.map(r=>'.'.repeat(pad(r.length))+r)}
@@ -1117,7 +1136,7 @@ const PROF={gold:0,owned:[],av:{...AV_DEF},synced:false,
   async save(){this.local();try{await profSave({gold:this.gold,owned:this.owned,av:this.av})}catch(e){}}
 };
 PROF.load();
-const HS=av=>heroSprites(av||PROF.av);
+const HS=(av,d)=>heroSprites(av||PROF.av,d);
 const goldFor=(run,res)=>Math.max(1,Math.floor(res.score/(run.mode==='daily'&&!run.retry?100:200)));
 
 /* ---------- 랭킹 (Supabase + 카카오 로그인) ---------- */
@@ -1243,7 +1262,7 @@ function titleAnim(cv){
     if(!FLOOR||FLOOR.width!==W||FLOOR.height!==H)FLOOR=makeFloor();
     b.setTransform(1,0,0,1,0,0);b.imageSmoothingEnabled=false;b.drawImage(FLOOR,0,0,W,H);
     const cx=W/2,cy=H*.4,SPx=sprites();
-    for(const m of mobs){const a=m.a+t*.25,x=cx+Math.cos(a)*m.d,y=cy+Math.sin(a)*m.d*.8;drawMob(b,{k:m.k,x,y,r:TYPES[m.k].r,hp:5,max:7,flash:0,id:m.id,state:'walk',slow:0},t,cx)}
+    for(const m of mobs){const a=m.a+t*.25,x=cx+Math.cos(a)*m.d,y=cy+Math.sin(a)*m.d*.8;drawMob(b,{k:m.k,x,y,r:TYPES[m.k].r,hp:5,max:7,flash:0,id:m.id,state:'walk',slow:0},t,cx,cy)}
     for(let k=0;k<3;k++){const a=t*3.4+k/3*TAU;px(b,cx+Math.cos(a)*36,cy+Math.sin(a)*36,10,'#1a1033');px(b,cx+Math.cos(a)*36,cy+Math.sin(a)*36,6,'#4ff0ff')}
     shadow(b,cx,cy+24,40);dspr(b,(Math.floor(t*4)%2?HS()[1]:HS()[0]).n,cx,cy,2,Math.sin(t*.7)<0);
     c.imageSmoothingEnabled=false;const s=Math.max(cv.width/buf.width,cv.height/buf.height);c.setTransform(1,0,0,1,0,0);c.drawImage(buf,(cv.width-buf.width*s)/2,(cv.height-buf.height*s)/2,buf.width*s,buf.height*s);
