@@ -575,9 +575,9 @@ function drawMob(c,e,t,px0){
   else if(e.k==='summoner'){shadow(c,e.x,e.y+e.r-2,22);dspr(c,sel(S2.shaman),e.x,e.y+(Math.floor(t*3+e.id)%2?2:0),1.1,px0<e.x);if(e.timer<.8)pring(c,e.x,e.y,18+e.timer*20,'rgba(61,220,132,.8)',3);hpbar(c,e)}
   else{ // 보스
     const glow=.25+.15*Math.sin(t*6);c.fillStyle='rgba(255,79,163,'+glow+')';
-    if(e.bk===0){shadow(c,e.x,e.y+e.r-4,60);const sq=Math.sin(t*5)>0?2:0;dspr(c,sel(S2.king),e.x,e.y-sq,3,px0<e.x);dspr(c,S2.crown.n,e.x,e.y-e.r-10-sq,2)}
-    else if(e.bk===1){shadow(c,e.x,e.y+e.r-2,52);const img=(e.state==='aim'&&Math.floor(t*20)%2)?S2.mino.w:sel(S2.mino);dspr(c,img,e.x,e.y,2,px0<e.x)}
-    else{dspr(c,sel(S2.wiz),e.x,e.y,2,px0<e.x,e.fade!=null?Math.max(.15,e.fade):1);px(c,e.x+(px0<e.x?-26:26),e.y-8+Math.round(Math.sin(t*4)*2)*2,8,'#4ff0ff')}
+    if(e.bk===0){shadow(c,e.x,e.y+e.r-4,44);const sq=Math.sin(t*5)>0?2:0;dspr(c,sel(S2.king),e.x,e.y-sq,2,px0<e.x);dspr(c,S2.crown.n,e.x,e.y-e.r-8-sq,1.5)}
+    else if(e.bk===1){shadow(c,e.x,e.y+e.r-2,40);const img=(e.state==='aim'&&Math.floor(t*20)%2)?S2.mino.w:sel(S2.mino);dspr(c,img,e.x,e.y,1.5,px0<e.x)}
+    else{dspr(c,sel(S2.wiz),e.x,e.y,1.5,px0<e.x,e.fade!=null?Math.max(.15,e.fade):1);px(c,e.x+(px0<e.x?-20:20),e.y-8+Math.round(Math.sin(t*4)*2)*2,8,'#4ff0ff')}
   }
   if(e.slow>0&&e.k!=='slime'){px(c,e.x,e.y-e.r-6,4,'#a5f3fc')}
 }
@@ -606,7 +606,7 @@ let FLOOR=null;
 /* ---------- 게임 ---------- */
 const TYPES={slime:{r:11,hp:1,pts:10},dasher:{r:10,hp:2,pts:20},tank:{r:18,hp:9,pts:60},spitter:{r:12,hp:3,pts:30},splitter:{r:15,hp:6,pts:40},knight:{r:13,hp:14,pts:70},ghost:{r:11,hp:5,pts:50},bomber:{r:11,hp:4,pts:45},summoner:{r:13,hp:16,pts:90}};
 const MOB_NAME={splitter:'분열 슬라임',knight:'갑옷 해골',ghost:'유령',bomber:'폭탄병',summoner:'소환 주술사'};
-const BOSSES=[{name:tr('슬라임 킹'),r:34,hp:170},{name:tr('돌격 대장'),r:28,hp:210},{name:tr('그림자 마법사'),r:24,hp:190}];
+const BOSSES=[{name:tr('슬라임 킹'),r:24,hp:170},{name:tr('돌격 대장'),r:22,hp:210},{name:tr('그림자 마법사'),r:18,hp:190}];
 const SND=(()=>{
   let ac=null,master=null,sfxG=null,musG=null,on=store.get('snd',true),mus=null,lastT={};
   function init(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=on?1:0;master.connect(ac.destination);
@@ -694,7 +694,7 @@ function Game(seedKey,onEnd){
   const L={};for(const u of [...WEAP,...PASS,...EVO])L[u.id]=0;
   const S={t:0,score:0,kills:0,combo:0,comboT:0,best:0,spawn:2.2,shake:0,flash:0,over:false,cd:2.4,id:0,msg:'',msgT:0,pick:null,pickTitle:'',first:1,
     orbA:0,zapT:1.6,auraT:0,auraP:0,boomT:1,frostT:2,mineT:1,misT:1.2,hs:0,hurtF:0,comboPop:0,seen:{},dustT:0,lasT:1,droneT:.5,poiT:1.5,torT:1.2,shuT:1,arrT:1.2,hamT:1.5,vorT:2,nextBoss:50,warn:0,boss:null,bossN:0,bossKills:0};
-  const deaths=[],trail=[],rays=[];const en=[],bul=[],eb=[],gems=[],parts=[],zaps=[],booms=[],novas=[],mines=[],miss=[],blasts=[],txt=[],chests=[],beams=[],pools=[],tors=[],stars=[],arrows=[],wells=[];
+  const deaths=[],trail=[],rays=[],quakes=[];const en=[],bul=[],eb=[],gems=[],parts=[],zaps=[],booms=[],novas=[],mines=[],miss=[],blasts=[],txt=[],chests=[],beams=[],pools=[],tors=[],stars=[],arrows=[],wells=[];
   /* v22: 시작할 때 첫 무기를 3장 중에서 고름 (오늘의 도전은 모두 같은 3장) */
   {const pool=[...WEAP];S.pick=[];while(S.pick.length<3)S.pick.push(pool.splice(Math.floor(RU()*pool.length),1)[0].id);S.pickTitle=tr('첫 무기!')}
   const need=()=>4+P.lvl*3;
@@ -810,7 +810,7 @@ function Game(seedKey,onEnd){
     if(S.warn>0){S.warn-=dt;if(S.warn<=0){spawnBoss();SND.boss();SND.startMusic('boss');S.nextBoss+=60;S.shake=.5;S.flash=.15}}
     const bc=boltC();
     if(bc){P.fire-=dt;if(P.fire<=0){const tg=nearest(P.x,P.y);if(tg){const a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face=a;
-      for(let s=0;s<bc.shots;s++){const b=a+(s-(bc.shots-1)/2)*.17;bul.push({x:P.x,y:P.y,vx:Math.cos(b)*440,vy:Math.sin(b)*440,l:1.2,dm:bc.dm,pierce:bc.pierce,hit:[],chain:bc.chain})}
+      for(let s=0;s<bc.shots;s++){const b=a+(s-(bc.shots-1)/2)*.17;bul.push({x:P.x,y:P.y,vx:Math.cos(b)*290,vy:Math.sin(b)*290,l:1.7,dm:bc.dm,pierce:bc.pierce,hit:[],chain:bc.chain})}
       P.fire=bc.rate;P.muz=.06}}}
     else{const tg=nearest(P.x,P.y);if(tg)P.face=Math.atan2(tg.y-P.y,tg.x-P.x)}
     for(let i=bul.length-1;i>=0;i--){const b=bul[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=dt;let gone=false;
@@ -844,7 +844,7 @@ function Game(seedKey,onEnd){
     for(let i=miss.length-1;i>=0;i--){const m=miss[i];m.l-=dt;
       if(!m.tg||m.tg.dead)m.tg=nearest(m.x,m.y);
       if(m.tg){const want=Math.atan2(m.tg.y-m.y,m.tg.x-m.x);let d=want-m.a;d=Math.atan2(Math.sin(d),Math.cos(d));m.a+=Math.max(-7*dt,Math.min(7*dt,d))}
-      m.x+=Math.cos(m.a)*270*dt;m.y+=Math.sin(m.a)*270*dt;
+      m.x+=Math.cos(m.a)*195*dt;m.y+=Math.sin(m.a)*195*dt;
       if(Math.random()<.6&&parts.length<400)parts.push({x:m.x,y:m.y,vx:0,vy:0,l:.25,col:'#ff9f1c'});
       const hit=en.some(e=>!e.dead&&(e.x-m.x)**2+(e.y-m.y)**2<(e.r+5)**2);
       if(hit||m.l<=0){miss.splice(i,1);boom(m.x,m.y,m.rad,m.dm)}}
@@ -855,7 +855,7 @@ function Game(seedKey,onEnd){
     for(let i=beams.length-1;i>=0;i--){beams[i].l-=dt;if(beams[i].l<=0)beams.splice(i,1)}
     // 드론
     const dc=droneC();
-    if(dc){S.droneT-=dt;if(S.droneT<=0){S.droneT=dc.rate;for(let k=0;k<dc.n;k++){const a=S.t*1.6+k/dc.n*TAU,x=P.x+Math.cos(a)*30,y=P.y+Math.sin(a)*30-6,tg=nearest(x,y);if(tg){const b=Math.atan2(tg.y-y,tg.x-x);bul.push({x,y,vx:Math.cos(b)*480,vy:Math.sin(b)*480,l:1,dm:dc.dm,pierce:0,hit:[],drone:1})}}}}
+    if(dc){S.droneT-=dt;if(S.droneT<=0){S.droneT=dc.rate;for(let k=0;k<dc.n;k++){const a=S.t*1.6+k/dc.n*TAU,x=P.x+Math.cos(a)*30,y=P.y+Math.sin(a)*30-6,tg=nearest(x,y);if(tg){const b=Math.atan2(tg.y-y,tg.x-x);bul.push({x,y,vx:Math.cos(b)*320,vy:Math.sin(b)*320,l:1.4,dm:dc.dm,pierce:0,hit:[],drone:1})}}}}
     // 독 늪
     const pc=poiC();
     if(pc){S.poiT-=dt;if(S.poiT<=0){S.poiT=pc.cd;const tl=en.filter(alive).filter(e=>Math.hypot(e.x-P.x,e.y-P.y)<240).sort(()=>Math.random()-.5);for(let k=0;k<pc.n;k++){const tg=tl[k];if(!tg&&k)break;pools.push({x:tg?tg.x:P.x,y:tg?tg.y:P.y,r:pc.rad,dm:pc.dm,l:3,tick:0})}}}
@@ -870,7 +870,7 @@ function Game(seedKey,onEnd){
       if(o.l<=0)tors.splice(i,1)}
     // 수리검
     const shc=shuC();
-    if(shc){S.shuT-=dt;if(S.shuT<=0){S.shuT=shc.cd;for(let k=0;k<shc.n;k++){const a=S.t*2.3+k/shc.n*TAU;stars.push({x:P.x,y:P.y,vx:Math.cos(a)*260,vy:Math.sin(a)*260,l:2.5,dm:shc.dm,sz:shc.sz,hit:{},rot:0})}}}
+    if(shc){S.shuT-=dt;if(S.shuT<=0){S.shuT=shc.cd;for(let k=0;k<shc.n;k++){const a=S.t*2.3+k/shc.n*TAU;stars.push({x:P.x,y:P.y,vx:Math.cos(a)*185,vy:Math.sin(a)*185,l:3.3,dm:shc.dm,sz:shc.sz,hit:{},rot:0})}}}
     for(let i=stars.length-1;i>=0;i--){const o=stars[i];o.l-=dt;o.rot+=dt*18;o.x+=o.vx*dt;o.y+=o.vy*dt;
       if(o.x<6||o.x>W-6){o.vx*=-1;o.x=Math.max(6,Math.min(W-6,o.x))}if(o.y<44||o.y>H-6){o.vy*=-1;o.y=Math.max(44,Math.min(H-6,o.y))}
       for(const e of en)if(!e.dead&&(e.x-o.x)**2+(e.y-o.y)**2<(e.r+o.sz)**2&&hitCd(o,e,.3))dmg(e,o.dm);
@@ -882,7 +882,13 @@ function Game(seedKey,onEnd){
     for(let i=arrows.length-1;i>=0;i--){const o=arrows[i];o.t-=dt;if(o.t<=0){arrows.splice(i,1);boom(o.x,o.y,o.rad,o.dm,'251,191,36')}}
     // 대지 망치
     const hc=hamC();
-    if(hc){S.hamT-=dt;if(S.hamT<=0){S.hamT=hc.cd;for(const e of en){if(e.dead)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<hc.rad+e.r){dmg(e,hc.dm);if(e.k!=='boss'&&d>0){e.x+=(e.x-P.x)/d*28;e.y+=(e.y-P.y)/d*28}}}blasts.push({x:P.x,y:P.y,r:hc.rad,l:.3,col:'217,119,6'});S.shake=Math.max(S.shake,.18)}}
+    if(hc){S.hamT-=dt;if(S.hamT<=0){S.hamT=hc.cd;quakes.push({x:P.x,y:P.y,R:hc.rad,dm:hc.dm,t:0,n:0,seed:Math.random()*99});SND.boom&&SND.boom(true);S.shake=Math.max(S.shake,.22)}}
+    /* v27: 지진 — 땅이 갈라지며 3번 흔들려 주변에 피해 + 잠깐 느려짐 */
+    for(let i=quakes.length-1;i>=0;i--){const q=quakes[i];q.t+=dt;
+      while(q.n<3&&q.t>=q.n*.18){const rr=q.R*(.45+.275*q.n);for(const e of en){if(e.dead)continue;const d=Math.hypot(e.x-q.x,e.y-q.y);if(d<rr+e.r){dmg(e,q.dm*(q.n===0?.55:.4));e.slow=Math.max(e.slow||0,.7);if(e.k!=='boss'&&d>0){e.x+=(e.x-q.x)/d*8;e.y+=(e.y-q.y)/d*8}}}
+        for(let k=0;k<12&&parts.length<400;k++){const a=Math.random()*TAU,r0=rr*Math.sqrt(Math.random());parts.push({x:q.x+Math.cos(a)*r0,y:q.y+Math.sin(a)*r0,vx:Math.cos(a)*25,vy:-30-Math.random()*50,l:.45,col:Math.random()<.5?'#a16207':'#8b7d6b',s:3})}
+        S.shake=Math.max(S.shake,.15);q.n++}
+      if(q.t>.95)quakes.splice(i,1)}
     // 중력 구슬
     const vc=vorC();
     if(vc){S.vorT-=dt;if(S.vorT<=0){S.vorT=vc.cd;const tg=nearest(P.x,P.y,260);wells.push({x:tg?tg.x:P.x+Math.cos(P.face)*90,y:tg?tg.y:P.y+Math.sin(P.face)*90,rad:vc.rad,dm:vc.dm,l:1.8})}}
@@ -955,6 +961,10 @@ function Game(seedKey,onEnd){
     if(!FLOOR||FLOOR.width!==W||FLOOR.height!==H)FLOOR=makeFloor();c.drawImage(FLOOR,0,0,W,H);
     const ac=auraC();
     if(ac){const p=.5+.5*Math.sin(S.auraP*6);c.fillStyle='rgba(255,'+(L.firestorm?80:130)+',30,'+(.14+.08*p)+')';c.beginPath();c.arc(Math.round(P.x),Math.round(P.y),ac.rad,0,TAU);c.fill();pring(c,P.x,P.y,ac.rad,'rgba(255,170,40,.85)',4);const fn=Math.max(10,Math.round(ac.rad/5));for(let i=0;i<fn;i++){const a=i/fn*TAU+S.auraP*1.5,fl=Math.sin(S.t*17+i*2.3),hx=P.x+Math.cos(a)*ac.rad,hy=P.y+Math.sin(a)*ac.rad;px(c,hx,hy-2-(fl>0?2:0),3,'#ff6a1c');px(c,hx,hy-1,2,'#ffd23f');if(fl>.6)px(c,hx,hy-6,1,'#fff3a0')}}
+    for(const q of quakes){const al=Math.max(0,1-q.t/.95),rr=q.R*Math.min(1,.45+q.t*1.5);c.fillStyle='rgba(70,35,5,'+(.2*al)+')';c.beginPath();c.arc(Math.round(q.x),Math.round(q.y),rr,0,TAU);c.fill();
+      for(let k=0;k<10;k++){let a=k/10*TAU+q.seed,x=q.x,y=q.y;const Lk=rr*(.75+.25*Math.sin(q.seed*3+k));for(let d=0;d<Lk;d+=1){a+=Math.sin(q.seed+k*7+d*.35)*.11;x+=Math.cos(a);y+=Math.sin(a);const w=d<Lk*.4?3:2;c.fillStyle='rgba(255,150,40,'+(.22*al)+')';c.fillRect(Math.round(x)-1,Math.round(y)-1,w+2,w+2);c.fillStyle='rgba(10,4,0,'+al+')';c.fillRect(Math.round(x),Math.round(y),w,w)}}
+      c.fillStyle='rgba(251,191,36,'+(.55*al)+')';for(let k=0;k<10;k++){const a=k/10*TAU+q.seed+.3,d=rr*.35;c.fillRect(Math.round(q.x+Math.cos(a)*d),Math.round(q.y+Math.sin(a)*d),2,1)}
+      for(let n=0;n<q.n;n++){const k=(q.t-n*.18)/.35;if(k>0&&k<1)pring(c,q.x,q.y,q.R*(.45+.275*n)*(.6+.4*k),'rgba(217,119,6,'+(1-k)+')',3)}}
     for(const o of pools){c.fillStyle='rgba(120,200,40,'+Math.min(.4,o.l*.3)+')';c.beginPath();c.arc(o.x,o.y,o.r,0,TAU);c.fill();for(let k=0;k<3;k++){const a=k*2.1+S.t*2;px(c,o.x+Math.cos(a)*o.r*.5,o.y+Math.sin(a)*o.r*.4-((S.t*3+k)%1)*6,4,'#bef264')}}
     for(const o of wells){c.fillStyle='rgba(40,10,90,.55)';c.beginPath();c.arc(o.x,o.y,o.rad*.55,0,TAU);c.fill();for(let k=0;k<16;k++){const a=k/16*TAU-S.t*5,rr=o.rad*((k*.37+S.t*1.5)%1);px(c,o.x+Math.cos(a)*rr,o.y+Math.sin(a)*rr,4,'#c4b5fd')}px(c,o.x,o.y,8,'#0a0018')}
     for(const o of arrows){pring(c,o.x,o.y,o.rad*(1-o.t*.8),'rgba(251,191,36,.85)',2);const yy=o.y-o.t*220;drawRot(c,WS('arrow'),o.x,yy-7,0)}
@@ -967,7 +977,7 @@ function Game(seedKey,onEnd){
     for(const b of eb){px(c,b.x,b.y,10,'#ff4fa3');px(c,b.x,b.y,4,'#fff')}
     for(const b of bul){const col=b.drone?'#7dd3fc':b.chain?'#a5f3fc':'#fff3a0';px(c,b.x-b.vx*.016,b.y-b.vy*.016,2,'rgba(255,243,160,.35)');px(c,b.x-b.vx*.009,b.y-b.vy*.009,3,'rgba(255,243,160,.6)');drawRot(c,WS('orb',b.dm>1?8:6,col),b.x,b.y,0)}
     for(const b of booms)drawRot(c,WS('boom',Math.max(5,Math.round(b.sz*.85)),b.slow?1:0),b.x,b.y,b.rot);
-    for(const o of stars)drawRot(c,WS('star',Math.max(4,Math.round(o.sz))),o.x,o.y,o.rot);
+    for(const o of stars)drawRot(c,WS('star',Math.max(4,Math.round(o.sz))),o.x,o.y,o.rot,.6);
     for(const m of miss){px(c,m.x-Math.cos(m.a)*12,m.y-Math.sin(m.a)*12,2,'rgba(255,200,120,.5)');px(c,m.x-Math.cos(m.a)*9,m.y-Math.sin(m.a)*9,3,'rgba(255,159,28,.7)');drawRot(c,WS('missile'),m.x,m.y,m.a)}
     for(const o of tors){const q=o.sz/18;for(let k=0;k<4;k++){const w=Math.round((14-k*3)*q),yy=o.y-(k*8-8)*q,xx=o.x+Math.round(Math.sin(S.t*14+k))*2;c.fillStyle='rgba(226,232,240,'+Math.min(.85,o.l)+')';c.fillRect(Math.round((xx-w)),Math.round(yy),w*2,4)}if(o.pool)px(c,o.x,o.y+10,6,'#a3e635')}
     for(const o of beams){const k=o.l/.22;c.save();c.translate(Math.round(P.x),Math.round(P.y));c.rotate(o.a);c.fillStyle='rgba(255,94,200,'+(.6*k)+')';c.fillRect(0,-o.w,o.len,o.w*2);c.fillStyle='rgba(255,255,255,'+k+')';c.fillRect(0,-2,o.len,4);c.restore()}
