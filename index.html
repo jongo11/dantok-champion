@@ -703,17 +703,22 @@ function Game(seedKey,onEnd){
   const need=()=>4+P.lvl*3;
   const mult=()=>Math.min(5,1+Math.floor(S.combo/5)*.5);
   const pw=()=>1+.15*L.power;
-  function mk(k,x,y,rr){const T=TYPES[k],hp=Math.ceil((T.hp+(k==='tank'?Math.floor(S.t/50)*3:k==='slime'?Math.floor(S.t/80):k==='spitter'?Math.floor(S.t/70):0))*(1+S.t/150));if(MOB_NAME[k]&&!S.seen[k]){S.seen[k]=1;S.msg=tr('새 몬스터 등장: ')+tr(MOB_NAME[k]);S.msgT=2}en.push({id:S.id++,k,x,y,r:T.r,hp,max:hp,pts:T.pts,flash:0,timer:1+(rr||R)()*1.5,state:'walk',vx:0,vy:0,hitO:-9,slow:0,dead:false})}
+  function mk(k,x,y,rr){const T=TYPES[k],hp=Math.ceil((T.hp+(k==='tank'?Math.floor(S.t/50)*3:k==='slime'?Math.floor(S.t/80):k==='spitter'?Math.floor(S.t/70):0))*(1+S.t/150+Math.max(0,S.t-170)/120));if(MOB_NAME[k]&&!S.seen[k]){S.seen[k]=1;S.msg=tr('새 몬스터 등장: ')+tr(MOB_NAME[k]);S.msgT=2}en.push({id:S.id++,k,x,y,r:T.r,hp,max:hp,pts:T.pts,flash:0,timer:1+(rr||R)()*1.5,state:'walk',vx:0,vy:0,hitO:-9,slow:0,dead:false})}
   function edge(r){const side=Math.floor(r()*4),u=r();return[side===0?u*W:side===1?W+20:side===2?u*W:-20,side===0?-20:side===1?u*H:side===2?H+20:u*H,side]}
   for(let i=0;i<14;i++){const a=i/14*TAU+R()*.2,d=230+R()*60;mk('slime',W/2+Math.cos(a)*d,H/2+Math.sin(a)*d)}
+  const fod=()=>S.t<180?'slime':S.t<270?'dasher':'ghost';/* v32: 분열·소환으로 나오는 졸개도 시간이 지나면 강해짐 */
   function spawn(){
     if(en.length>160)return;
     const t=S.t,r=R();let k='slime';
     const tbl=[[150,.07,'summoner'],[120,.09,'bomber'],[100,.09,'ghost'],[80,.09,'knight'],[60,.1,'splitter'],[45,.1,'spitter'],[30,.1,'tank'],[12,.2,'dasher']];
-    let ac=0;for(const [tt,p,kk] of tbl){if(t>tt){ac+=p;if(r<ac){k=kk;break}}}
+    let ac=0;if(t<150){for(const [tt,p,kk] of tbl){if(t>tt){ac+=p;if(r<ac){k=kk;break}}}}
+    else{/* v32: 2분 30초부터 약한 몬스터는 점점 빠지고 강한 몬스터 위주 */
+      const wt=[['slime',t<180?.6*(180-t)/30:0],['dasher',t<270?.45:0],['tank',t<360?.5:.25],['spitter',.5],['splitter',.6],['knight',.75],['ghost',.6],['bomber',.6],['summoner',.35]];
+      let sum=0;for(const q of wt)sum+=q[1];let v=r*sum;k='knight';for(const q of wt){v-=q[1];if(v<0){k=q[0];break}}}
     const [x,y,side]=edge(R);mk(k,x,y);
-    const extra=1+Math.floor(t/25)+(R()<.5?1:0);
-    for(let j=0;j<extra;j++)mk('slime',x+(side%2?R()*20-10:(j+1)*16*(R()<.5?-1:1)),y+(side%2?(j+1)*16*(R()<.5?-1:1):R()*20-10));
+    const extra=t<150?1+Math.floor(t/25)+(R()<.5?1:0):Math.min(7,2+Math.floor((t-150)/35))+(R()<.5?1:0);
+    const esc=()=>{if(t<180)return 'slime';const pool=t<270?['dasher','dasher','spitter','ghost']:['ghost','bomber','knight','splitter','spitter'];return pool[Math.floor(R()*pool.length)]};
+    for(let j=0;j<extra;j++)mk(esc(),x+(side%2?R()*20-10:(j+1)*16*(R()<.5?-1:1)),y+(side%2?(j+1)*16*(R()<.5?-1:1):R()*20-10));
   }
   function spawnBoss(){
     const bk=S.bossN%3,B=BOSSES[bk],hp=Math.round(B.hp*(1+.8*S.bossN));
@@ -741,7 +746,7 @@ function Game(seedKey,onEnd){
       }
       S.score+=e.pts*mult();
       burst(e.x,e.y,{slime:'#3ddc84',dasher:'#ff4f6d',tank:'#8b5cf6',spitter:'#ff9f1c',splitter:'#c084fc',knight:'#d4dbe8',ghost:'#ffffff',bomber:'#ff4f6d',summoner:'#3ddc84'}[e.k],e.k==='tank'||e.k==='knight'||e.k==='summoner'?22:9);
-      if(e.k==='splitter'&&en.length<170)for(let j=0;j<3;j++){const a=j/3*TAU;mk('slime',e.x+Math.cos(a)*14,e.y+Math.sin(a)*14)}
+      if(e.k==='splitter'&&en.length<170)for(let j=0;j<3;j++){const a=j/3*TAU;mk(fod(),e.x+Math.cos(a)*14,e.y+Math.sin(a)*14)}
       const n=e.k==='tank'?5:e.k==='knight'||e.k==='summoner'?4:e.k==='slime'?1:2;for(let j=0;j<n;j++)gems.push({x:e.x+(j?Math.random()*20-10:0),y:e.y+(j?Math.random()*20-10:0),l:14})}
   }
   function boom(x,y,rad,d,col){for(const e of en)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<rad+e.r)dmg(e,d);blasts.push({x,y,r:rad,l:.3,col});S.shake=Math.max(S.shake,.08)}
@@ -808,7 +813,7 @@ function Game(seedKey,onEnd){
     P.moving=ml>.15;if(P.moving){P.walk+=dt;S.dustT-=dt;if(S.dustT<=0&&parts.length<400){S.dustT=.12;parts.push({x:P.x-P.dx*8,y:P.y+12,vx:-P.dx*20,vy:-10,l:.3,col:'rgba(200,190,240,.6)',s:4})}}
     P.x=Math.max(P.r,Math.min(W-P.r,P.x));P.y=Math.max(P.r+40,Math.min(H-P.r,P.y));
     P.dashCd-=dt;P.inv-=dt;
-    S.spawn-=dt;if(S.spawn<=0){spawn();S.spawn=Math.max(.45,1.1-S.t*.008)*(S.boss?1.7:1)}
+    S.spawn-=dt;if(S.spawn<=0){spawn();S.spawn=Math.max(S.t>170?Math.max(.3,.45-(S.t-170)*.0012):.45,1.1-S.t*.008)*(S.boss?1.7:1)}
     if(!S.boss&&S.warn<=0&&S.t>=S.nextBoss-2.5){S.warn=2.5;SND.warn()}
     if(S.warn>0){S.warn-=dt;if(S.warn<=0){spawnBoss();SND.boss();SND.startMusic('boss');S.nextBoss+=60;S.shake=.5;S.flash=.15}}
     const bc=boltC();
@@ -898,7 +903,7 @@ function Game(seedKey,onEnd){
     for(let i=wells.length-1;i>=0;i--){const o=wells[i];o.l-=dt;
       for(const e of en){if(e.dead||e.k==='boss')continue;const d=Math.hypot(e.x-o.x,e.y-o.y);if(d<o.rad&&d>4){e.x+=(o.x-e.x)/d*130*dt;e.y+=(o.y-e.y)/d*130*dt}}
       if(o.l<=0){wells.splice(i,1);boom(o.x,o.y,o.rad*.6,o.dm,'167,139,250')}}
-    const sc=Math.min(1.35,1+S.t/220);
+    const sc=Math.min(1.35,1+S.t/220)+Math.min(.3,Math.max(0,S.t-170)/600);
     for(const e of en){
       if(e.dead)continue;
       e.flash-=dt;if(e.slow>0)e.slow-=dt;const sl=e.slow>0?.5:1;
@@ -919,7 +924,7 @@ function Game(seedKey,onEnd){
       else if(e.k==='bomber'){if(e.state==='fuse'){e.timer-=dt;if(e.timer<=0){e.dead=true;blasts.push({x:e.x,y:e.y,r:52,l:.35,col:'255,79,109'});burst(e.x,e.y,'#ff9f1c',20);S.shake=Math.max(S.shake,.25);SND.kill(true);if(d<52+P.r)hurt()}continue}
         e.x+=Math.cos(a)*70*sc*sl*dt;e.y+=Math.sin(a)*70*sc*sl*dt;if(d<46){e.state='fuse';e.timer=.75}}
       else if(e.k==='summoner'){const want=d>200?1:d<150?-1:0;e.x+=Math.cos(a)*34*want*sl*dt;e.y+=Math.sin(a)*34*want*sl*dt;e.x=Math.max(16,Math.min(W-16,e.x));e.y=Math.max(60,Math.min(H-16,e.y));
-        e.timer-=dt;if(e.timer<=0){e.timer=4.5;if(en.length<165)for(let j=0;j<3;j++){const b=j/3*TAU+S.t;mk('slime',e.x+Math.cos(b)*24,e.y+Math.sin(b)*24)}burst(e.x,e.y,'#3ddc84',12)}}
+        e.timer-=dt;if(e.timer<=0){e.timer=4.5;if(en.length<165)for(let j=0;j<3;j++){const b=j/3*TAU+S.t;mk(fod(),e.x+Math.cos(b)*24,e.y+Math.sin(b)*24)}burst(e.x,e.y,'#3ddc84',12)}}
       else bossAI(e,a,d,dt,sl);
       if(d<e.r+P.r-3&&!(e.k==='ghost'&&e.ph>0))hurt();
     }
@@ -944,7 +949,7 @@ function Game(seedKey,onEnd){
     if(e.y<60&&e.state==='walk'&&e.bk!==2){e.y+=60*dt;return}
     if(e.bk===0){
       e.x+=Math.cos(a)*28*s2*dt;e.y+=Math.sin(a)*28*s2*dt;
-      if(e.timer<=0){e.timer=3.2;ring(10,120,RB());for(let i=0;i<4;i++){const b=i/4*TAU;mk('slime',e.x+Math.cos(b)*e.r*1.3,e.y+Math.sin(b)*e.r*1.3,RB)}}
+      if(e.timer<=0){e.timer=3.2;ring(10,120,RB());for(let i=0;i<4;i++){const b=i/4*TAU;mk(fod(),e.x+Math.cos(b)*e.r*1.3,e.y+Math.sin(b)*e.r*1.3,RB)}}
     }else if(e.bk===1){
       if(e.state==='walk'){e.x+=Math.cos(a)*38*s2*dt;e.y+=Math.sin(a)*38*s2*dt;if(e.timer<=0){e.state='aim';e.timer=.7}}
       else if(e.state==='aim'){if(e.timer<=0){e.state='go';e.timer=.6;e.vx=Math.cos(a)*290;e.vy=Math.sin(a)*290}}
