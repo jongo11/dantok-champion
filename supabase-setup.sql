@@ -18,7 +18,7 @@ drop policy if exists "내 기록만 추가" on public.scores;
 create policy "내 기록만 추가" on public.scores for insert with check (auth.uid() = user_id);
 drop policy if exists "내 기록만 수정" on public.scores;
 create policy "내 기록만 수정" on public.scores for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-alter publication supabase_realtime add table public.scores;
+do $$ begin alter publication supabase_realtime add table public.scores; exception when others then null; end $$;
 
 -- ===== 프로필 (골드·아바타) : 12-21 추가 =====
 create table if not exists public.profiles (
@@ -36,3 +36,10 @@ drop policy if exists "profiles insert own" on public.profiles;
 create policy "profiles insert own" on public.profiles for insert with check (auth.uid() = user_id);
 drop policy if exists "profiles update own" on public.profiles;
 create policy "profiles update own" on public.profiles for update using (auth.uid() = user_id);
+
+-- 권한 (새 Supabase 프로젝트는 표를 만들어도 앱에서 읽고 쓸 권한이 자동으로 생기지 않아요)
+grant usage on schema public to anon, authenticated;
+grant select on public.scores to anon, authenticated;
+grant insert, update on public.scores to authenticated;
+grant select on public.profiles to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
