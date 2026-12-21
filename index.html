@@ -916,7 +916,11 @@ const SND=(()=>{
   const MA=[[[0,12,6],[6,15,2],[8,19,8]],[[0,20,6],[6,19,2],[8,17,4],[12,15,4]],[[0,15,8],[8,19,8]],[[0,22,12],[12,17,4]],[[0,12,6],[6,15,2],[8,19,6],[14,24,2]],[[0,24,8],[8,22,4],[12,20,4]],[[0,22,6],[6,20,2],[8,19,8]],[[0,23,12],[12,26,4]]];
   const MB=[[[0,17,4],[4,20,4],[8,24,8]],[[0,27,8],[8,24,8]],[[0,20,4],[4,24,4],[8,29,8]],[[0,27,12],[12,26,4]],[[0,29,6],[6,27,2],[8,26,4],[12,24,4]],[[0,24,8],[8,19,8]],[[0,23,4],[4,26,4],[8,31,8]],[[0,26,8],[8,23,8]]];
   const MC=[[[0,24,8],[8,27,8]],[[0,26,8],[8,29,8]],[[0,31,12],[12,29,2],[14,27,2]],[[0,24,16]],[[0,24,4],[4,27,4],[8,32,8]],[[0,31,6],[6,29,2],[8,26,8]],[[0,27,8],[8,31,8]],[[0,35,8],[8,31,4],[12,35,4]]];
-  /* v48: 처음(v14~v36) 칩튠 배경음악으로 복원, 음악 파일 사용 안 함 */let bgmEl=null,bgmKind=null;function bgmUnlock(){}
+  const BGM={norm:['bgm/f1.mp3','bgm/f2.mp3','bgm/f3.mp3','bgm/f4.mp3','bgm/f5.mp3'],boss:['bgm/fboss.mp3']}/* v49: 테일즈위버 로파이 느낌으로 직접 작곡 */,bgmIdx={norm:Math.floor(Math.random()*3),boss:0};let bgmEl=null,bgmKind=null,bgmFail=false,bgmOk=false;
+  function bgmMake(){if(bgmEl||bgmFail||!ac)return;try{bgmEl=new Audio();bgmEl.preload='auto';const src=ac.createMediaElementSource(bgmEl),g=ac.createGain();g.gain.value=1.7;src.connect(g);g.connect(musG);
+    bgmEl.addEventListener('ended',()=>{if(bgmKind)bgmNext(bgmKind)});bgmEl.addEventListener('error',()=>{if(bgmFail)return;bgmFail=true;const k=bgmKind;bgmKind=null;if(k)startMusic(k)})}catch(e){bgmFail=true;bgmEl=null}}
+  function bgmUnlock(){if(bgmOk||!ac)return;bgmMake();if(!bgmEl)return;bgmOk=true;if(!bgmEl.src)bgmEl.src=BGM.norm[0];const p=bgmEl.play();if(p&&p.then)p.then(()=>{if(!bgmKind)bgmEl.pause()}).catch(()=>{bgmOk=false})}
+  function bgmNext(kind){const L=BGM[kind],u=kind==='norm'?L[MUS_ST%L.length]:L[bgmIdx[kind]++%L.length];/* v46: 스테이지별 곡 */if(!bgmEl.src.endsWith(u))bgmEl.src=u;try{bgmEl.currentTime=0}catch(e){}const p=bgmEl.play();if(p&&p.catch)p.catch(()=>{})}
   const SONGS={
     norm:{bpm:152,prog:[[[45,0],[41,1],[48,1],[43,1]],[[38,0],[41,1],[40,1],[45,0]],[[45,0],[43,1],[41,1],[40,1]],[[41,1],[43,1],[45,0],[45,0]]],
       secs:['A','B','C','D'],keys:[0,0,2,2,-2,-2,0,0]},
@@ -925,6 +929,7 @@ const SND=(()=>{
   };
   const RH=[[1,0,0,1,0,0,1,0,1,0,1,0,1,0,0,0],[1,0,1,0,1,0,0,1,0,0,1,0,1,1,0,0],[1,0,0,0,1,0,1,0,1,0,0,1,0,1,0,0],[1,1,0,1,0,0,1,0,1,0,1,1,0,1,0,0],[1,0,0,1,0,1,0,0,1,0,0,1,0,0,1,0]];
   function startMusic(kind){stopMusic();if(!ac)init();if(!ac)return;
+    bgmMake();if(bgmEl&&!bgmFail){bgmKind=kind;bgmNext(kind);return}/* 파일이 없으면 칩튠 */
     const sg=SONGS[kind]||SONGS.norm,st=60/sg.bpm/4;let i=0,next=ac.currentTime+.06,lastNote=0;
     const kick=at=>{const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);g.gain.setValueAtTime(1.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g);g.connect(musG);o.start(t);o.stop(t+.18)};
     const snare=at=>{noise(.13,{ft:'highpass',f:1400,vol:.5,at,dest:musG});tone(190,.07,{type:'triangle',vol:.35,at,dest:musG,to:120})};
