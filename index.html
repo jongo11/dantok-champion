@@ -916,50 +916,46 @@ const SND=(()=>{
   const MA=[[[0,12,6],[6,15,2],[8,19,8]],[[0,20,6],[6,19,2],[8,17,4],[12,15,4]],[[0,15,8],[8,19,8]],[[0,22,12],[12,17,4]],[[0,12,6],[6,15,2],[8,19,6],[14,24,2]],[[0,24,8],[8,22,4],[12,20,4]],[[0,22,6],[6,20,2],[8,19,8]],[[0,23,12],[12,26,4]]];
   const MB=[[[0,17,4],[4,20,4],[8,24,8]],[[0,27,8],[8,24,8]],[[0,20,4],[4,24,4],[8,29,8]],[[0,27,12],[12,26,4]],[[0,29,6],[6,27,2],[8,26,4],[12,24,4]],[[0,24,8],[8,19,8]],[[0,23,4],[4,26,4],[8,31,8]],[[0,26,8],[8,23,8]]];
   const MC=[[[0,24,8],[8,27,8]],[[0,26,8],[8,29,8]],[[0,31,12],[12,29,2],[14,27,2]],[[0,24,16]],[[0,24,4],[4,27,4],[8,32,8]],[[0,31,6],[6,29,2],[8,26,8]],[[0,27,8],[8,31,8]],[[0,35,8],[8,31,4],[12,35,4]]];
+  /* v48: 처음(v14~v36) 칩튠 배경음악으로 복원, 음악 파일 사용 안 함 */let bgmEl=null,bgmKind=null;function bgmUnlock(){}
   const SONGS={
-    norm:{bpm:104,tonic:57,secs:[['I',PA,null,4],['A',PA,MA,8],['B',PB,MB,8],['A',PA,MA,8],['C',PC,MC,8],['R',PB,null,4]],keys:[0,3,-2]},
-    boss:{bpm:132,tonic:52,secs:[['X',PX,null,8],['Y',PA,MA,8],['X',PX,null,8],['Z',PC,MC,8]],keys:[0,1,-1]}
+    norm:{bpm:152,prog:[[[45,0],[41,1],[48,1],[43,1]],[[38,0],[41,1],[40,1],[45,0]],[[45,0],[43,1],[41,1],[40,1]],[[41,1],[43,1],[45,0],[45,0]]],
+      secs:['A','B','C','D'],keys:[0,0,2,2,-2,-2,0,0]},
+    boss:{bpm:174,prog:[[[40,0],[40,0],[36,1],[38,1]],[[40,0],[43,1],[41,1],[39,1]],[[40,0],[41,1],[40,0],[47,1]],[[36,1],[38,1],[40,0],[40,0]]],
+      secs:['D','B','D','E'],keys:[0,0,1,1]}
   };
-  /* v41: 배경음악은 퍼블릭 도메인(무료) 오케스트라 음원 파일로 재생. 파일을 못 불러오면 합성 음악으로 대신함
-     곡: FreePD.com 퍼블릭 도메인 — Video Game Blockbuster, Heroic Adventure, Epic Blockbuster 2(Rafael Krux), Epic Boss Battle */
-  const BGM={norm:['bgm/t1.mp3','bgm/t2.mp3','bgm/t3.mp3','bgm/t4.mp3','bgm/t5.mp3'],boss:['bgm/tboss.mp3']}/* v47: Komiku 'It's time for adventure!' (CC0) */,bgmIdx={norm:Math.floor(Math.random()*3),boss:0};let bgmEl=null,bgmKind=null,bgmFail=false,bgmOk=false;
-  function bgmMake(){if(bgmEl||bgmFail||!ac)return;try{bgmEl=new Audio();bgmEl.preload='auto';const src=ac.createMediaElementSource(bgmEl),g=ac.createGain();g.gain.value=1.7;src.connect(g);g.connect(musG);
-    bgmEl.addEventListener('ended',()=>{if(bgmKind)bgmNext(bgmKind)});bgmEl.addEventListener('error',()=>{if(bgmFail)return;bgmFail=true;const k=bgmKind;bgmKind=null;if(k)startMusic(k)})}catch(e){bgmFail=true;bgmEl=null}}
-  function bgmUnlock(){if(bgmOk||!ac)return;bgmMake();if(!bgmEl)return;bgmOk=true;if(!bgmEl.src)bgmEl.src=BGM.norm[0];const p=bgmEl.play();if(p&&p.then)p.then(()=>{if(!bgmKind)bgmEl.pause()}).catch(()=>{bgmOk=false})}
-  function bgmNext(kind){const L=BGM[kind],u=kind==='norm'?L[MUS_ST%L.length]:L[bgmIdx[kind]++%L.length];/* v46: 스테이지별 곡 */if(!bgmEl.src.endsWith(u))bgmEl.src=u;try{bgmEl.currentTime=0}catch(e){}const p=bgmEl.play();if(p&&p.catch)p.catch(()=>{})}
+  const RH=[[1,0,0,1,0,0,1,0,1,0,1,0,1,0,0,0],[1,0,1,0,1,0,0,1,0,0,1,0,1,1,0,0],[1,0,0,0,1,0,1,0,1,0,0,1,0,1,0,0],[1,1,0,1,0,0,1,0,1,0,1,1,0,1,0,0],[1,0,0,1,0,1,0,0,1,0,0,1,0,0,1,0]];
   function startMusic(kind){stopMusic();if(!ac)init();if(!ac)return;
-    bgmMake();if(bgmEl&&!bgmFail){bgmKind=kind;bgmNext(kind);return}
-    const sg=SONGS[kind]||SONGS.norm,st=60/sg.bpm/4,boss=kind==='boss',cyc=sg.secs.reduce((a,x)=>a+x[3],0);let i=0,next=ac.currentTime+.06;
-    const env=(g,t,a,d,v,r)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,t+Math.max(a,d-r));g.gain.linearRampToValueAtTime(.0001,t+d)};
-    const voice=(f,dur,at,o)=>{const t=ac.currentTime+at,g=ac.createGain(),fl=ac.createBiquadFilter();fl.type=o.ft||'lowpass';fl.frequency.setValueAtTime(o.f0||o.f,t);if(o.f0)fl.frequency.linearRampToValueAtTime(o.f,t+(o.a||.05)+.06);fl.Q.value=o.q||.7;fl.connect(g);g.connect(musG);env(g,t,o.a||.02,dur,o.v*1.35,o.r||.1);
-      for(const dt of (o.det||[0])){const os=ac.createOscillator();os.type=o.type||'sawtooth';os.frequency.value=f;os.detune.value=dt;
-        if(o.vib){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.2;lg.gain.value=o.vib;l.connect(lg);lg.connect(os.detune);l.start(t);l.stop(t+dur+.05)}
-        os.connect(fl);os.start(t);os.stop(t+dur+.05)}};
-    const brass=(n,dur,at,v)=>voice(NOTE(n),dur,at,{v:v||.1,f0:450,f:2400,a:.06,r:.14,det:[-7,7],vib:dur>.5?10:0});
-    const pad=(ns,dur,at,v)=>{for(const n of ns)voice(NOTE(n),dur,at,{v:v||.03,f:1000,a:.35,r:.45,det:[-9,9]})};
-    const choir=(ns,dur,at,v)=>{for(const n of ns)voice(NOTE(n),dur,at,{type:'triangle',ft:'bandpass',f:850,q:1.1,v:v||.08,a:.5,r:.5,det:[-12,0,12],vib:7})};
-    const low=(n,dur,at,v)=>voice(NOTE(n),dur,at,{v:v||.11,f:650,a:.01,r:.07,det:[-5,5]});
-    const bell=(n,at,v)=>{voice(NOTE(n),.7,at,{type:'sine',v:v||.04,f:9000,a:.004,r:.65});voice(NOTE(n+19),.35,at,{type:'sine',v:(v||.04)*.35,f:9000,a:.004,r:.3})};
-    const timp=(n,at,v)=>{const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(NOTE(n)*1.6,t);o.frequency.exponentialRampToValueAtTime(NOTE(n),t+.07);g.gain.setValueAtTime(v||.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(musG);o.start(t);o.stop(t+.95);noise(.09,{ft:'lowpass',f:380,vol:.45*(v||.8),at,dest:musG})};
-    const snare=(at,v)=>noise(.1,{ft:'highpass',f:1800,vol:v||.25,at,dest:musG});
-    const crash=at=>noise(1.6,{ft:'highpass',f:3000,vol:.18,at,dest:musG});
-    const SN=boss?[1,0,1,1,0,0,1,0,1,0,1,1,0,0,1,1]:[1,0,0,0,0,0,1,1,1,0,0,0,0,0,1,0];
+    const sg=SONGS[kind]||SONGS.norm,st=60/sg.bpm/4;let i=0,next=ac.currentTime+.06,lastNote=0;
+    const kick=at=>{const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);g.gain.setValueAtTime(1.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g);g.connect(musG);o.start(t);o.stop(t+.18)};
+    const snare=at=>{noise(.13,{ft:'highpass',f:1400,vol:.5,at,dest:musG});tone(190,.07,{type:'triangle',vol:.35,at,dest:musG,to:120})};
+    const hat=(at,open)=>noise(open?.12:.03,{ft:'highpass',f:7500,vol:open?.14:.1,at,dest:musG});
+    const crash=at=>noise(.9,{ft:'highpass',f:3500,vol:.22,at,dest:musG});
     function play(i,at){
-      const bar=i>>4,s=i&15,cb=bar%cyc,key=sg.keys[Math.floor(bar/cyc)%sg.keys.length];let k=0,acc=0;while(cb>=acc+sg.secs[k][3]){acc+=sg.secs[k][3];k++}
-      const [nm,prog,mel,len]=sg.secs[k],bIn=cb-acc,[r0,maj]=prog[bIn%prog.length],T=sg.tonic+key,root=T+r0,ch=maj?[0,4,7]:[0,3,7],last=bIn===len-1,full=nm==='C'||nm==='Z',soft=nm==='I'||nm==='R';
-      if(s===0){pad(ch.map(x=>root+12+x),st*16,at,soft?.026:.03);if(full||nm==='R'||nm==='Y')choir(ch.map(x=>root+24+x),st*16,at,full?.075:.055);if(bIn===0&&!soft)crash(at)}
-      if(boss||full){if(s%2===0)low(root-12+(s%8===6?7:0),st*1.6,at,.09)}else if(!soft){if(s===0||s===8)low(root-12,st*7,at,.1)}else if(s===0)low(root-12,st*15,at,.07);
-      if(s===0)timp(root-12,at,soft?.45:.8);
-      if((boss&&s===8)||(!boss&&s===10&&bIn%2))timp(root-5,at,.5);
-      if(last&&s>=12)timp(root-12,at,.35+.1*(s-12));
-      if(!soft&&SN[s])snare(at,s%4===0?.26:.15);
-      if(last&&!soft&&s>=8&&s%2)snare(at,.2);
-      if(mel){for(const [ss,n,l] of mel[bIn%mel.length])if(ss===s){brass(T+n,st*l*.95,at,full?.11:.09);if(full||boss)brass(T+n-12,st*l*.95,at,.05)}}
-      else if(nm==='X'&&(s===0||s===3||s===6||(bIn%2&&s===12)))brass(root+12+ch[(s/3|0)%3],st*2,at,.08);
-      if(full&&s%4===2)bell(root+36+ch[(s>>2)%3],at,.03);
-      if(nm==='B'&&s%2===0)voice(NOTE(root+24+ch[(s>>1)%3]+((s>>3)%2?12:0)),st*1.5,at,{v:.028,f:2600,a:.01,r:.08});
+      const bar=i>>4,s=i&15,secLen=8,cyc=sg.secs.length*secLen,sec=sg.secs[Math.floor(bar/secLen)%sg.secs.length],bIn=bar%secLen;
+      const key=sg.keys[Math.floor(bar/cyc)%sg.keys.length],prog=sg.prog[Math.floor(bar/secLen)%sg.prog.length],[root0,maj]=prog[bIn%4],root=root0+key;
+      const ch=maj?[0,4,7]:[0,3,7],fill=bIn===secLen-1&&s>=8;
+      const R=rng(hash(kind+'|'+bar));
+      // 드럼
+      if(fill){if(s%2===0||s>=12)snare(at);if(s===8)kick(at)}
+      else if(sec==='C'){if(s===0||s===10)kick(at);if(s===8)snare(at);if(s%4===2)hat(at)}
+      else if(sec==='D'||sec==='E'){if(s%4===0)kick(at);if(s===4||s===12)snare(at);if(sec==='E'&&(s===14||s===7))snare(at);hat(at,s%4===2)}
+      else{if(s===0||s===8||(s===10&&bIn%2)||(sec==='B'&&s===6))kick(at);if(s===4||s===12)snare(at);if(s%2===0||sec==='B')hat(at,s===14)}
+      if(s===0&&bIn===0)crash(at);
+      // 베이스
+      const bv={type:'triangle',vol:.7,at,dest:musG};
+      if(sec==='C'){if(s===0)tone(NOTE(root),st*14,bv);if(s===8&&bIn%2)tone(NOTE(root+7),st*7,bv)}
+      else if(sec==='D'||sec==='E'){if(s%2===0)tone(NOTE(root+(s%8===6?12:0)),st*1.6,bv);if(sec==='E'&&s%4===3)tone(NOTE(root+12),st*.8,{...bv,vol:.4})}
+      else if(s%2===0)tone(NOTE(root+((s>>1)%2?12:0)),st*1.7,bv);
+      // 아르페지오
+      if((sec==='A'||sec==='D'||sec==='C')&&!(sec==='C'&&s%2)){const n=root+24+ch[s%3]+(s%6>=3?12:0);tone(NOTE(n),st*(sec==='C'?3:.9),{type:'square',vol:sec==='C'?.07:.06,at,dest:musG})}
+      // 멜로디 (마디마다 리듬·음 진행이 바뀜, 4마디 단위로 동기 반복)
+      if(sec==='B'||sec==='D'||sec==='E'){const rh=RH[(Math.floor(bar/4)+(sec==='D'?2:0))%RH.length];
+        if(rh[s]){const Rm=rng(hash(kind+'|m|'+(bar%4)+'|'+Math.floor(bar/8)+'|'+s));const pool=[...ch.map(x=>x+12),...ch.map(x=>x+24),14];
+          let n=root+pool[Math.floor(Rm()*pool.length)];if(Math.abs(n-lastNote)>9&&lastNote)n=n>lastNote?n-12:n+12;lastNote=n;
+          const up=sec==='D'||sec==='E'?12:0,len=rh[s+1]?st*.9:st*1.8;
+          tone(NOTE(n+up),len,{type:'square',vol:.13,at,dest:musG});if(sec!=='B')tone(NOTE(n+up+12),len,{type:'triangle',vol:.06,at,dest:musG})}}
     }
-    const tick=()=>{if(!ac)return;while(next<ac.currentTime+.25){const at=Math.max(0,next-ac.currentTime);if(on)play(i,at);next+=st;i++}};
+    const tick=()=>{if(!ac)return;while(next<ac.currentTime+.2){const at=Math.max(0,next-ac.currentTime);if(on)play(i,at);next+=st;i++}};
     mus={id:setInterval(tick,50),kind};tick()}
   function stopMusic(){if(mus){clearInterval(mus.id);mus=null}bgmKind=null;if(bgmEl)try{bgmEl.pause()}catch(e){}}
   function duck(v){if(musG&&ac)musG.gain.setTargetAtTime(v?.07:.24,ac.currentTime,.05)}
