@@ -771,7 +771,7 @@ function Game(seedKey,onEnd){
   const pw=()=>1+.15*L.power;
   function mk(k,x,y,rr){const T=TYPES[k],hp=Math.ceil((T.hp+(k==='tank'?Math.floor(S.t/50)*3:k==='slime'?Math.floor(S.t/80):k==='spitter'?Math.floor(S.t/70):0))*(1+S.t/150+Math.max(0,S.t-170)/120));if(MOB_NAME[k]&&!S.seen[k]){S.seen[k]=1;S.msg=tr('새 몬스터 등장: ')+tr(MOB_NAME[k]);S.msgT=2}en.push({id:S.id++,k,x,y,r:T.r,hp,max:hp,pts:T.pts,flash:0,timer:1+(rr||R)()*1.5,state:'walk',vx:0,vy:0,hitO:-9,slow:0,dead:false})}
   function edge(r){const side=Math.floor(r()*4),u=r();return[side===0?u*W:side===1?W+20:side===2?u*W:-20,side===0?-20:side===1?u*H:side===2?H+20:u*H,side]}
-  for(let i=0;i<14;i++){const a=i/14*TAU+R()*.2,d=230+R()*60;mk('slime',W/2+Math.cos(a)*d,H/2+Math.sin(a)*d)}
+  for(let i=0;i<10;i++){const a=i/10*TAU+R()*.2,d=230+R()*60;mk('slime',W/2+Math.cos(a)*d,H/2+Math.sin(a)*d)}
   const fod=()=>S.t<180?'slime':S.t<270?'dasher':'ghost';/* v32: 분열·소환으로 나오는 졸개도 시간이 지나면 강해짐 */
   function spawn(){
     if(en.length>160)return;
@@ -782,7 +782,7 @@ function Game(seedKey,onEnd){
       const wt=[['slime',t<180?.6*(180-t)/30:0],['dasher',t<270?.45:0],['tank',t<360?.5:.25],['spitter',.5],['splitter',.6],['knight',.75],['ghost',.6],['bomber',.6],['summoner',.35]];
       let sum=0;for(const q of wt)sum+=q[1];let v=r*sum;k='knight';for(const q of wt){v-=q[1];if(v<0){k=q[0];break}}}
     const [x,y,side]=edge(R);mk(k,x,y);
-    const extra=t<150?1+Math.floor(t/25)+(R()<.5?1:0):Math.min(7,2+Math.floor((t-150)/35))+(R()<.5?1:0);
+    const extra=t<150?1+Math.floor(t/(t<120?35:25))+(R()<.5?1:0):Math.min(7,2+Math.floor((t-150)/35))+(R()<.5?1:0);
     const esc=()=>{if(t<180)return 'slime';const pool=t<270?['dasher','dasher','spitter','ghost']:['ghost','bomber','knight','splitter','spitter'];return pool[Math.floor(R()*pool.length)]};
     for(let j=0;j<extra;j++)mk(esc(),x+(side%2?R()*20-10:(j+1)*16*(R()<.5?-1:1)),y+(side%2?(j+1)*16*(R()<.5?-1:1):R()*20-10));
   }
@@ -888,7 +888,7 @@ function Game(seedKey,onEnd){
     P.moving=ml>.15;if(P.moving){P.walk+=dt;S.dustT-=dt;if(S.dustT<=0&&parts.length<400){S.dustT=.12;parts.push({x:P.x-P.dx*8,y:P.y+12,vx:-P.dx*20,vy:-10,l:.3,col:'rgba(200,190,240,.6)',s:4})}}
     P.x=Math.max(P.r,Math.min(W-P.r,P.x));P.y=Math.max(P.r+40,Math.min(H-P.r,P.y));
     P.dashCd-=dt;P.inv-=dt;
-    S.spawn-=dt;if(S.spawn<=0){spawn();S.spawn=Math.max(S.t>170?Math.max(.3,.45-(S.t-170)*.0012):.45,1.1-S.t*.008)*(S.boss?1.7:1)}
+    S.spawn-=dt;if(S.spawn<=0){spawn();S.spawn=Math.max(S.t>170?Math.max(.3,.45-(S.t-170)*.0012):.45,1.1-S.t*.008)*(S.boss?1.7:1)*(S.t<120?1.25:1)/* v39: 2분 전까지 출현 간격 25% 여유 */}
     if(!S.boss&&S.warn<=0&&S.t>=S.nextBoss-2.5){S.warn=2.5;SND.warn()}
     if(S.warn>0){S.warn-=dt;if(S.warn<=0){spawnBoss();SND.boss();SND.startMusic('boss');S.nextBoss+=60;S.shake=.5;S.flash=.15}}
     const bc=boltC();
@@ -1197,10 +1197,8 @@ const AV_SHAPES={
   top:[['plume',0],['none',0],['antenna',300],['flower',300],['cat',500],['mohawk',500],['bunny',600],['star',700],['horns',800],['propeller',900],['halo',1200],['crown',2000],['ribbon',300],['sprout',200]],
   back:[['cape',0],['none',0],['scarf',400],['bat',1200],['wings',1500],['jetpack',1800]],
   body:[['plate',0],['hoodie',400],['sailor',500],['robe',700],['tux',800],['tiger',900],['overall',400],['dress',600],['hanbok',900]]};
-/* v38: 꾸미기 가격 3배 */
-for(const k in AV_SHAPES)AV_SHAPES[k].forEach(x=>{x[1]*=3});
 const AV_CSLOT=['helm','top','back','body','eye'];
-const AV_CPRICE=c=>c==='gold'||c==='white'||c==='black'?1200:450;
+const AV_CPRICE=c=>c==='gold'||c==='white'||c==='black'?400:150;
 const AV_CDEF={helm:'silver',top:'red',back:'red',body:'cyan',eye:'cyan'};
 const AV_DEF={helm:'knight',top:'plume',back:'cape',body:'plate',c_helm:'silver',c_top:'red',c_back:'red',c_body:'cyan',c_eye:'cyan'};
 const AV_NAME={helm:'머리',top:'머리 장식',back:'등',body:'옷',eye:'눈빛',
