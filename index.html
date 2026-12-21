@@ -1197,8 +1197,10 @@ const AV_SHAPES={
   top:[['plume',0],['none',0],['antenna',300],['flower',300],['cat',500],['mohawk',500],['bunny',600],['star',700],['horns',800],['propeller',900],['halo',1200],['crown',2000],['ribbon',300],['sprout',200]],
   back:[['cape',0],['none',0],['scarf',400],['bat',1200],['wings',1500],['jetpack',1800]],
   body:[['plate',0],['hoodie',400],['sailor',500],['robe',700],['tux',800],['tiger',900],['overall',400],['dress',600],['hanbok',900]]};
+/* v38: 꾸미기 가격 3배 */
+for(const k in AV_SHAPES)AV_SHAPES[k].forEach(x=>{x[1]*=3});
 const AV_CSLOT=['helm','top','back','body','eye'];
-const AV_CPRICE=c=>c==='gold'||c==='white'||c==='black'?400:150;
+const AV_CPRICE=c=>c==='gold'||c==='white'||c==='black'?1200:450;
 const AV_CDEF={helm:'silver',top:'red',back:'red',body:'cyan',eye:'cyan'};
 const AV_DEF={helm:'knight',top:'plume',back:'cape',body:'plate',c_helm:'silver',c_top:'red',c_back:'red',c_body:'cyan',c_eye:'cyan'};
 const AV_NAME={helm:'머리',top:'머리 장식',back:'등',body:'옷',eye:'눈빛',
