@@ -14,7 +14,11 @@
 body{margin:0;color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-tap-highlight-color:transparent;
 background:radial-gradient(120% 60% at 50% 0%,#3a1f73 0%,transparent 60%),radial-gradient(80% 50% at 50% 100%,#2a0f45 0%,transparent 70%),var(--bg)}
 main{max-width:560px;margin:0 auto;padding:0 14px 40px}
-main.play{padding:8px;max-width:none}
+main.play{position:fixed;inset:0;padding:0;margin:0;max-width:none;display:flex;flex-direction:column;align-items:center;background:#0b0618;overflow:hidden}
+main.play .bar2{width:100%;margin:0;padding:4px 8px;min-height:42px;background:#1a1033;box-shadow:0 2px 0 #2a1b52;flex:none}
+main.play .wrap{margin:auto}
+main.play .wrap canvas{border:0;border-radius:0;box-shadow:none}
+main.play .pick{border-radius:0}
 h1,h2,h3,.num{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
 .logo{font-size:clamp(50px,15vw,76px);color:var(--gold);text-align:center;letter-spacing:1px;
 text-shadow:0 3px 0 #c27a00,0 6px 0 var(--edge),0 0 34px rgba(255,204,51,.55);-webkit-text-stroke:2px var(--edge);paint-order:stroke fill}
@@ -278,7 +282,7 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const mmss=s=>Math.floor(s/60)+':'+pad2(Math.floor(s%60));
 const TIERS=[[40000,tr('챔피언')],[20000,tr('다이아')],[10000,tr('골드')],[4000,tr('실버')],[0,tr('브론즈')]];
 const tier=t=>TIERS.find(x=>t>=x[0])[1];
-const W=360,H=540,TAU=Math.PI*2;
+let W=360,H=540;const TAU=Math.PI*2;
 
 /* ---------- 무기·강화·조합 ---------- */
 const WEAP=[
@@ -935,7 +939,7 @@ function Game(seedKey,onEnd){
     const SPx=sprites();
     c.save();
     if(S.shake>0)c.translate(Math.round((Math.random()-.5)*16*S.shake)*2,Math.round((Math.random()-.5)*16*S.shake)*2);
-    if(!FLOOR)FLOOR=makeFloor();c.drawImage(FLOOR,0,0,W,H);
+    if(!FLOOR||FLOOR.width!==W||FLOOR.height!==H)FLOOR=makeFloor();c.drawImage(FLOOR,0,0,W,H);
     const ac=auraC();
     if(ac){const p=.5+.5*Math.sin(S.auraP*6);c.fillStyle='rgba(255,'+(L.firestorm?80:130)+',30,'+(.14+.08*p)+')';c.beginPath();c.arc(Math.round(P.x),Math.round(P.y),ac.rad,0,TAU);c.fill();pring(c,P.x,P.y,ac.rad,'rgba(255,170,40,.85)',4);const fn=Math.max(10,Math.round(ac.rad/5));for(let i=0;i<fn;i++){const a=i/fn*TAU+S.auraP*1.5,fl=Math.sin(S.t*17+i*2.3),hx=P.x+Math.cos(a)*ac.rad,hy=P.y+Math.sin(a)*ac.rad;px(c,hx,hy-2-(fl>0?2:0),3,'#ff6a1c');px(c,hx,hy-1,2,'#ffd23f');if(fl>.6)px(c,hx,hy-6,1,'#fff3a0')}}
     for(const o of pools){c.fillStyle='rgba(120,200,40,'+Math.min(.4,o.l*.3)+')';c.beginPath();c.arc(o.x,o.y,o.r,0,TAU);c.fill();for(let k=0;k<3;k++){const a=k*2.1+S.t*2;px(c,o.x+Math.cos(a)*o.r*.5,o.y+Math.sin(a)*o.r*.4-((S.t*3+k)%1)*6,4,'#bef264')}}
@@ -1198,7 +1202,7 @@ function titleAnim(cv){
   function fr(now){if(!alive)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
     const w=cv.clientWidth,h=cv.clientHeight;if(!w){requestAnimationFrame(fr);return}
     if(cv.width!==Math.round(w)||cv.height!==Math.round(h)){cv.width=Math.round(w);cv.height=Math.round(h)}
-    if(!FLOOR)FLOOR=makeFloor();
+    if(!FLOOR||FLOOR.width!==W||FLOOR.height!==H)FLOOR=makeFloor();
     b.setTransform(1,0,0,1,0,0);b.imageSmoothingEnabled=false;b.drawImage(FLOOR,0,0,W,H);
     const cx=W/2,cy=H*.4,SPx=sprites();
     for(const m of mobs){const a=m.a+t*.25,x=cx+Math.cos(a)*m.d,y=cy+Math.sin(a)*m.d*.8;drawMob(b,{k:m.k,x,y,r:TYPES[m.k].r,hp:5,max:7,flash:0,id:m.id,state:'walk',slow:0},t,cx)}
@@ -1262,13 +1266,15 @@ function play(run){
   const label=run.mode==='daily'?tr('오늘의 도전'):tr('연습');
   app.innerHTML=`<div class="bar2" id="b2"><span>${esc(label)}</span><span style="display:flex;gap:6px"><button class="btn2 pausb" id="pausb" aria-label="${tr('일시정지')}">II</button><button class="btn2" id="sndb" style="min-height:34px;padding:2px 10px;font-size:13px" aria-label="${tr('소리 켜기/끄기')}"></button><button class="btn2" id="quit" style="min-height:34px;padding:2px 12px;font-size:13px">${tr('그만하기')}</button></span></div>
   <div class="wrap" id="wrap"><canvas id="cv" aria-label="${tr('게임 화면')}"></canvas></div>`;
+  {/* v19: 화면 비율에 맞춰 게임 월드 크기를 정해 꽉 채움 */const bh=app.querySelector('#b2').offsetHeight||42,asp=window.innerWidth/Math.max(200,window.innerHeight-bh);
+    if(asp<1){W=360;H=Math.min(800,Math.round(360/asp))}else{H=440;W=Math.min(1200,Math.round(440*asp))}if(H<440){H=440;W=Math.round(440*asp)}}
   const buf=document.createElement('canvas');buf.width=W;buf.height=H;const bc2=buf.getContext('2d');bc2.imageSmoothingEnabled=false;
   const wrap=app.querySelector('#wrap'),cv=app.querySelector('#cv'),c=cv.getContext('2d'),dashb=document.createElement('i'),b2=app.querySelector('#b2');
   let scale=1;
   function fit(){
-    const aw=Math.min(window.innerWidth-16,900),ah=window.innerHeight-62;
-    let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}
-    wrap.style.width=w+'px';wrap.style.height=h+'px';b2.style.width=w+'px';
+    const aw=window.innerWidth,ah=window.innerHeight-b2.offsetHeight;
+    let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}w=Math.floor(w);h=Math.floor(h);
+    wrap.style.width=w+'px';wrap.style.height=h+'px';
     const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);scale=cv.width/W;
   }
   fit();window.addEventListener('resize',fit);
@@ -1281,7 +1287,7 @@ function play(run){
   window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);
   const toWorld=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
   wrap.addEventListener('pointerdown',e=>{if(e.target===dashb||pickEl)return;e.preventDefault();if(paused){setPause(false);return}const[x,y]=toWorld(e);joy={id:e.pointerId,ox:x,oy:y,vx:0,vy:0};try{wrap.setPointerCapture(e.pointerId)}catch(_){}});
-  wrap.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;const[x,y]=toWorld(e);let dx=(x-joy.ox)/38,dy=(y-joy.oy)/38;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}joy.vx=dx;joy.vy=dy});
+  wrap.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;const[x,y]=toWorld(e);let dx=x-joy.ox,dy=y-joy.oy;const l=Math.hypot(dx,dy);if(l<4){joy.vx=0;joy.vy=0;return}dx/=l;dy/=l;if(l>40){joy.ox=x-dx*40;joy.oy=y-dy*40}joy.vx=dx;joy.vy=dy});
   const up=e=>{if(joy&&e.pointerId===joy.id)joy=null};
   wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);
   dashb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();inp.dash=true});
