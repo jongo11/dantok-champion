@@ -6,7 +6,7 @@ const ANI = { idle: Array.from({ length: 15 }, (_, i) => 'c' + String(i).padStar
 const TINT = { steel: '#a9c4ea', blue: '#3f78dc', crimson: '#cc2f3e', shadow: '#5a4a90', gold: '#eba72c' };
 const DYE = { red: '#ff3a3a', navy: '#3568d8', green: '#3fa850', royal: '#9a4ae8', night: '#4a4468', white: '#f4f0e4' };
 const at = (L, k) => L[Math.max(0, Math.min(L.length - 1, Math.floor(k)))], loopAt = (L, k) => L[Math.floor(k) % L.length];
-// 30콤보 강화 평타: [자세, 칼자국]
+// 강화 2단계부터 쓰는 평타: [자세, 칼자국]
 ANI.atkUp = [['f07', 'f07'], ['f09', 'f09'], ['f21', 'f10'], ['f21', 'f12'], ['f21', 'f14'], ['f21', 'f16'], ['f21', 'f18']];
 ANI.heavyUp = [['g05'], ['g06', 'g06'], ['g20', 'g08'], ['g20', 'g10'], ['g20', 'g12'], ['g20', 'g14'], ['g20', 'g17'], ['g20', 'g19'], ['g21', 'g21']];
 async function mkKnight() {
@@ -27,4 +27,4 @@ function knight(l, n, x, y, dir, o = {}) {
   if (S2[5] && l.shield !== 'wood') shield(); raw('c', DYE[l.cape] && [3, DYE[l.cape]]); raw('b', TINT[l.armor] && [2, TINT[l.armor]]); if (S2[5] && l.shield === 'wood') shield(); weapon(); helm(); if (!S2[5]) shield();
 }
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다
-const slash = (n, x, y, dir = 1) => { const r = KX[n]; if (r) spr('x_' + n, x + dir * (r[4] - 318) * .2, y + (r[5] - 303) * .2, { flip: dir < 0 }); };
+const slash = (n, x, y, tint) => { const r = KX[n]; if (r) spr('x_' + n, x + (r[4] - 318) * .2, y + (r[5] - 303) * .2, tint ? { d: [3, tint] } : {}); };
