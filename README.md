@@ -25,7 +25,7 @@ PC에서는 F로 막고 J로 때린다. 기사 GIF를 바꿀 때는 아래 순�
 
 ```
 mkdir -p /tmp/frames
-python3 tools/1-cut-background.py art/knight-moves.gif art/knight-hurt.gif art/knight-idle.gif /tmp/frames
+python3 tools/1-cut-background.py art/knight-moves.gif art/knight-hurt.gif art/knight-idle.gif art/knight-walk.gif /tmp/frames
 python3 tools/2-split-parts.py /tmp/frames art
 python3 build.py
 ```
