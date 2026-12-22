@@ -18,13 +18,13 @@ const drawFloats = () => { for (const f of F) { const k = Math.min(1, f.t / .14)
 // 휘두른 자국: 흰 초승달
 function arc(x, y, r, a0, a1, w, c, a) { const n = 12; for (let i = 0; i < n; i++) { const q = i / n, p = (i + 1) / n, z0 = mix(a0, a1, q) * RAD, z1 = mix(a0, a1, p) * RAD, w0 = w * Math.sin(q ** 1.5 * 2.7) * .9, w1 = w * Math.sin(p ** 1.5 * 2.7) * .9; poly4([x + Math.cos(z0) * r, y + Math.sin(z0) * r, x + Math.cos(z1) * r, y + Math.sin(z1) * r, x + Math.cos(z1) * (r - w1), y + Math.sin(z1) * (r - w1), x + Math.cos(z0) * (r - w0), y + Math.sin(z0) * (r - w0)], c, a * (.35 + .65 * p)); } }
 const IDLE = { arm: 52, wa: -40 };
-const FAST = [1.15, 1.1]; // 공격 동작을 재생하는 빠르기: 보통 공격, 세 번째 강한 공격
+const FAST = [.85, .82]; // 공격 동작을 재생하는 빠르기: 보통 공격, 세 번째 강한 공격
 // 공격 동작: L=장면, T=장면이 끝나는 시각, hit=맞는 시각, next=다음 공격이 이어지는 시각, end=끝, guard=막기로 끊을 수 있는 시각, pow=세기, add=적이 더 비틀거리는 시간
-const T1 = [.018, .045, .085, .125, .165, .21], T2 = [.04, .085, .125, .165, .21], HIT = { hit: .055, next: .17, end: .27, guard: .09, pow: 1, add: 0 }, BIG = { hit: .1, next: .285, end: .47, guard: .14, pow: 2.1, add: .12, big: 1 };
+const T1 = [.018, .045, .085, .125, .165, .21], T2 = [.04, .085, .125, .165, .21], HIT = { hit: .055, next: .17, end: .27, guard: .09, pow: 1, add: 0 }, BIG = { hit: .1, next: .285, end: .47, guard: .14, pow: 2.1, add: .16, big: 1 };
 const MOVES = [
   [{ ...HIT, T: T1, L: ANI.atk }, { ...HIT, T: T2, L: ANI.atk.slice(1) }, { ...BIG, T: [.025, .05, .075, .1, .135, .17, .205, .245, .285, .325, .365, .41], L: ANI.heavy }],
   [{ ...HIT, T: T1, L: ANI.atkUp }, { ...HIT, T: T2, L: ANI.atkUp.slice(1) }, { ...BIG, T: [.04, .1, .135, .17, .205, .265, .325, .39], L: ANI.heavyUp }],
-  [{ ...HIT, T: T1, L: ANI.one }, { ...HIT, T: T2, L: ANI.two }, { hit: .3, next: .5, end: .68, guard: .34, pow: 2.6, add: .32, big: 2, T: [.04, .09, .14, .19, .24, .29, .325, .36, .41, .46, .52, .59], L: ANI.final }]
+  [{ ...HIT, T: T1, L: ANI.one }, { hit: .09, next: .205, end: .3, guard: .12, pow: 1, add: .05, T: [.03, .06, .088, .115, .145, .175, .205, .25], L: ANI.two }, { hit: .3, next: .5, end: .68, guard: .34, pow: 2.6, add: .43, big: 2, T: [.04, .09, .14, .19, .24, .29, .325, .36, .41, .46, .52, .59], L: ANI.final }]
 ];
 const UP = 10, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a', '#ff4a34'], [1.9, '#ffd23f', '#ffb81a']]; // 10콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
 const PERF = .13, BLOCK = .32, LATE = .07; // 완벽하게 막는 시간, 그냥 막는 시간, 살짝 늦어도 봐주는 시간
@@ -57,7 +57,7 @@ class Fight {
   }
   pow() { return 13; }
   hurt(d) { const e = this.e; this.bump(); e.hp -= d; if (e.hp <= 0) this.kill(); }
-  counter() { this.late = null; const e = this.e, x = this.ex - 8, y = this.gy - 22 * this.f.k; this.perf++; this.add(80); if (!SAVE.red) { SAVE.red = 1; keep(); } const d = Math.round(this.pow() * 2.4); this.hurt(d); FXS.stop = .16; FXS.shake = 9; FXS.ch = 3; FXS.zm = 1.08; wave(x, y, 1.2); flash('#fff0d0', .5); SND.fx('heavy'); SND.fx('parry'); buzz(50); debris(x, y, 22, ['#ff5a3a', '#ffd23f', '#ffffff'], 170); sparks(x, y, 18, ['#ff8a5a', '#ffffff']); float('반격!', x, y - 34, 30, '#ff8a5a'); float(d, x + 6, y - 14, 34, '#ffd23f'); if (e.hp > 0) this.stun(1.5); }
+  counter() { this.late = null; const e = this.e, x = this.ex - 8, y = this.gy - 22 * this.f.k; this.perf++; this.add(80); if (!SAVE.red) { SAVE.red = 1; keep(); } const d = Math.round(this.pow() * 2.4); this.hurt(d); FXS.stop = .16; FXS.shake = 9; FXS.ch = 3; FXS.zm = 1.08; wave(x, y, 1.2); flash('#fff0d0', .5); SND.fx('heavy'); SND.fx('parry'); buzz(50); debris(x, y, 22, ['#ff5a3a', '#ffd23f', '#ffffff'], 170); sparks(x, y, 18, ['#ff8a5a', '#ffffff']); float('반격!', x, y - 34, 30, '#ff8a5a'); float(d, x + 6, y - 14, 34, '#ffd23f'); if (e.hp > 0) this.stun(2); }
   stun(t) { const e = this.e; e.k = 'stun'; e.t = 0; e.stunT = t; this.h.n = 0; e.glint = 0; }
   kill() { const e = this.e, x = this.ex, y = this.gy - 18 * this.f.k, b = this.f.boss; e.k = 'dead'; e.t = 0; e.f = .2; this.kills++; this.add(100 + this.w * 10 + (b ? 400 : 0)); const c = (b ? 25 : 4) + Math.ceil(this.w * .8); this.coin += c; FXS.stop = b ? .3 : .17; FXS.slow = b ? .7 : .25; FXS.shake = b ? 13 : 8; FXS.ch = 4; FXS.zm = 1.1; wave(x, y, 1.4, 230); if (b) wave(x, y, 1, 130); flash('#ffffff', .42); SND.fx('kill'); buzz(b ? [60, 30, 90] : 45); debris(x, y, b ? 60 : 28, [this.f.c[0], this.f.c[1], '#ffffff', '#ffd23f'], 190); for (let i = 0; i < Math.min(16, 3 + c / 3); i++) part({ x, y, vx: rn(-70, 40), vy: rn(-190, -90), g: 330, img: 'coin', k: 1, l: rn(.7, 1.1), fl: this.gy + rn(-2, 10) }); SND.fx('coin', .25); if (b && this.hp < 5 && this.w % 10 === 0) { this.hp++; float('체력 회복', this.hx, this.gy - 44, 20, '#ff8a9a'); } if (this.tut) { this.tut = 0; SAVE.tut = 1; keep(); this.banner = { s: '이제 실전이에요!', t: 0, c: '#ffd23f' }; } }
   cur() { return this.e.pat && this.e.pat[this.e.si]; }
@@ -67,7 +67,7 @@ class Fight {
     if (!a.r && on) { const p = this.gT <= this.prf || this.lateT > 0; e.good += p ? 1 : 0; this.gCd = 0; h.push = a.h ? 7 : 4; h.k = 'par'; h.t = 0; h.par = this.gT <= this.prf || this.lateT > 0; this.guard = 0;
       if (p) { this.perf++; this.add(30); FXS.stop = a.h ? .14 : .1; FXS.shake = a.h ? 7 : 4; FXS.ch = 2.6; FXS.zm = 1.045; wave(x, y, .9); flash('#ffffff', .22); SND.fx('parry'); buzz(25); sparks(x, y, 18, ['#ffffff', '#ffe08a', '#8fe8ff'], 220); part({ x, y, img: 'ring', k: .15, gr: 3.4, l: .2, ad: 1 }); float('완벽!', x - 14, y - 37, 26, '#7fe8ff'); }
       else { this.add(10); FXS.stop = .05; FXS.shake = 3; SND.fx('block'); buzz(12); sparks(x, y, 7, ['#ffffff', '#ffe08a'], 120); dust(this.hx, this.gy, 4); float('막음', x - 14, y - 36, 19, '#ffffff'); }
-      if (last) { this.stun(e.good === e.pat.filter(q => !q.f).length ? 1.45 : .82); e.kb = p ? 7 : 3; } else { e.k = 'rec'; e.t = 0; } return;
+      if (last) { this.stun(e.good === e.pat.filter(q => !q.f).length ? 2.02 : 1.12); e.kb = p ? 7 : 3; } else { e.k = 'rec'; e.t = 0; } return;
     }
     this.hp--; this.combo = 0; h.k = 'hurt'; h.t = 0; h.ouch = 0; h.f = .05; this.guard = 0; h.push = 3; FXS.stop = .12; FXS.shake = 10; FXS.ch = 3; flash('#ff2a2a', .42); SND.fx('hurt'); buzz([40, 20, 40]); debris(this.hx, y, 12, ['#ff5a5a', '#ffffff', '#8e9bb0'], 110); float(a.r && this.guard ? '막을 수 없어요!' : '-1', this.hx, y - 36, 24, '#ff5a5a'); if (a.r && !SAVE.red) this.redTip = 3; e.k = last ? 'gap' : 'rec'; e.t = last ? -.35 : -.12; e.poke = 0;
     if (this.hp <= 0) { this.dead = 1; h.t = 0; FXS.slow = 1.1; FXS.stop = .28; wave(this.hx, y, 1.4, 160); SND.stop(); SND.fx('heavy'); SND.fx('over', .5); }
