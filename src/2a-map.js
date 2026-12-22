@@ -6,6 +6,7 @@ const BW = 288, BH = 380, FH = 200, STG = [
   { n: '얼어붙은 관문', sky: ['#1c2740', '#334a6c', '#6684a2', '#b6cad6'], orb: [150, 88, 14, '#f4faff'], mt: ['#7f9ab3', '#56708e'], fort: '#38506e', lit: '#ffd08a', wall: '#6d7c90', floor: '#a3b0bf', moss: '#dfeaf4', cloth: '#34527e', wood: '#4c4550', haze: '#c4d6e2', snow: 1 },
   { n: '마왕의 성', sky: ['#160c12', '#32131a', '#6e1f1c', '#c4492a'], orb: [70, 88, 26, '#ff8a4a'], mt: ['#5a1e20', '#36151b'], fort: '#1e0e14', lit: '#ff6a2a', wall: '#5d4a4e', floor: '#7d686a', moss: '#3a2228', cloth: '#6f1620', wood: '#33262a', haze: '#a03a28', lava: 1 },
   { n: '첫 화면', sky: ['#14172a', '#1f2036', '#35293f', '#5a3a40'], orb: [20, 60, 1, '#ffdca0'], mt: [], fort: '#1a1826', lit: '#ffb45a', wall: '#646c72', floor: '#8b887e', moss: '#5b7034', cloth: '#a02a26', wood: '#6b4c34', haze: '#4a3848' }];
+ax = 1; ay += ah + 1; ah = 0; // 맵 다섯 장이 한 줄에 딱 들어가도록 새 줄에서 시작한다
 STG.forEach((s, si) => {
   let q = 4242 + si * 991; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647, ri = (a, b) => a + rnd() * (b - a);
   const C = {}, col = h => C[h] || (C[h] = rgb(h).map(v => v * 255)), BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], by = (x, y) => BAY[(y & 3) * 4 + (x & 3)] / 16 - .47;
