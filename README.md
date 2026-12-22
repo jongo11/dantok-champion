@@ -20,7 +20,9 @@
 
 서버는 Supabase의 `profiles` 표를 쓰고, 이 게임의 기록은 `avatar.mg`에 들어간다. 표를 만드는 문장은 `profiles-setup.sql`에 있다. 주간 랭킹은 한국 시간 월요일 0시에 새로 시작한다.
 
-글꼴: Pretendard와 Hahmlet (둘 다 SIL Open Font License, `font/`에 라이선스 파일이 있음)
+글꼴: Pretendard (SIL Open Font License, `font/`에 라이선스 파일이 있음)
+
+화면의 틀, 단추, 아이콘, 제목 글자와 첫 화면의 닌자는 시안 `art/ui-title.png`, `art/ui-fight.png`에서 잘라 `art/ui.webp`에 모은 것이다. 시안을 바꾸면 `python3 tools/4-cut-ui.py art/ui-title.png art/ui-fight.png art`를 실행한다.
 
 PC에서는 F로 막고 J로 때린다. 기사 GIF를 바꿀 때는 아래 순서로 실행한다. 프레임 번호와 투구, 칼, 방패 위치는 두 스크립트 안의 표에 있으므로 새 GIF에 맞게 고쳐야 한다. (`pip install pillow numpy scipy` 필요)
 

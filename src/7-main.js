@@ -1,5 +1,5 @@
 // ===== 시작과 반복 =====
-await Promise.race([Promise.all([document.fonts.load('800 16px Pre', '가'), document.fonts.load('800 16px Ser', '막')]), new Promise(r => setTimeout(r, 4000))]).catch(() => { });
+await Promise.race([document.fonts.load('800 16px Pre', '가'), new Promise(r => setTimeout(r, 4000))]).catch(() => { });
 await mkKnight(); SND.set(SAVE.snd); resize(); scene = new Title(); scene.enter(); let last = 0, lost = false;
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); cv.addEventListener('webglcontextrestored', () => location.reload());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (scene.doGuard && !scene.dead) scene.paused = 1; SND.set(false); } else SND.set(SAVE.snd); });
