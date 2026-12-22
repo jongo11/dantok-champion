@@ -850,7 +850,8 @@ function makeFloor(){
     for(let i=0;i<40;i++){c.fillStyle='rgba(79,240,255,'+(.15+r()*.25)+')';c.fillRect(Math.floor(r()*w),Math.floor(r()*h),1,1)}
   }
   /* 가장자리 어둡게 */
-  {const E=22,gg=(x0,y0,x1,y1)=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(5,0,15,.32)');g.addColorStop(1,'rgba(5,0,15,0)');return g};c.fillStyle=gg(0,0,0,E);c.fillRect(0,0,w,E);c.fillStyle=gg(0,h,0,h-E);c.fillRect(0,h-E,w,E);c.fillStyle=gg(0,0,E,0);c.fillRect(0,0,E,h);c.fillStyle=gg(w,0,w-E,0);c.fillRect(w-E,0,E,h)}
+  {const E=22,gg=(x0,y0,x1,y1)=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(5,0,15,.16)');g.addColorStop(1,'rgba(5,0,15,0)');return g};c.fillStyle=gg(0,0,0,E);c.fillRect(0,0,w,E);c.fillStyle=gg(0,h,0,h-E);c.fillRect(0,h-E,w,E);c.fillStyle=gg(0,0,E,0);c.fillRect(0,0,E,h);c.fillStyle=gg(w,0,w-E,0);c.fillRect(w-E,0,E,h)}
+  /* v52: 바닥 색 밝게·선명하게 */{const id=c.getImageData(0,0,w,h),d=id.data,SA=STAGE_I===3?1.05:1.3,GA=STAGE_I===3?.85:.72;for(let i=0;i<d.length;i+=4){let r=d[i],g=d[i+1],b=d[i+2];const l=(r+g+b)/3;r=l+(r-l)*SA;g=l+(g-l)*SA;b=l+(b-l)*SA;d[i]=255*Math.pow(Math.max(0,Math.min(255,r))/255,GA);d[i+1]=255*Math.pow(Math.max(0,Math.min(255,g))/255,GA);d[i+2]=255*Math.pow(Math.max(0,Math.min(255,b))/255,GA)}c.putImageData(id,0,0)}
   return cv;
 }
 function floorCastle(){
@@ -919,7 +920,7 @@ const SND=(()=>{
   const MA=[[[0,12,6],[6,15,2],[8,19,8]],[[0,20,6],[6,19,2],[8,17,4],[12,15,4]],[[0,15,8],[8,19,8]],[[0,22,12],[12,17,4]],[[0,12,6],[6,15,2],[8,19,6],[14,24,2]],[[0,24,8],[8,22,4],[12,20,4]],[[0,22,6],[6,20,2],[8,19,8]],[[0,23,12],[12,26,4]]];
   const MB=[[[0,17,4],[4,20,4],[8,24,8]],[[0,27,8],[8,24,8]],[[0,20,4],[4,24,4],[8,29,8]],[[0,27,12],[12,26,4]],[[0,29,6],[6,27,2],[8,26,4],[12,24,4]],[[0,24,8],[8,19,8]],[[0,23,4],[4,26,4],[8,31,8]],[[0,26,8],[8,23,8]]];
   const MC=[[[0,24,8],[8,27,8]],[[0,26,8],[8,29,8]],[[0,31,12],[12,29,2],[14,27,2]],[[0,24,16]],[[0,24,4],[4,27,4],[8,32,8]],[[0,31,6],[6,29,2],[8,26,8]],[[0,27,8],[8,31,8]],[[0,35,8],[8,31,4],[12,35,4]]];
-  const BGM={norm:['bgm/f1.mp3','bgm/f2.mp3','bgm/f3.mp3','bgm/f4.mp3','bgm/f5.mp3'],boss:['bgm/fboss.mp3']}/* v49: 테일즈위버 로파이 느낌으로 직접 작곡 */,bgmIdx={norm:Math.floor(Math.random()*3),boss:0};let bgmEl=null,bgmKind=null,bgmFail=false,bgmOk=false;
+  const BGM={norm:['bgm/g1.mp3','bgm/g2.mp3','bgm/g3.mp3','bgm/g4.mp3','bgm/g5.mp3'],boss:['bgm/gboss.mp3']}/* v49: 테일즈위버 로파이 느낌으로 직접 작곡 */,bgmIdx={norm:Math.floor(Math.random()*3),boss:0};let bgmEl=null,bgmKind=null,bgmFail=false,bgmOk=false;
   function bgmMake(){if(bgmEl||bgmFail||!ac)return;try{bgmEl=new Audio();bgmEl.preload='auto';const src=ac.createMediaElementSource(bgmEl),g=ac.createGain();g.gain.value=1.7;src.connect(g);g.connect(musG);
     bgmEl.addEventListener('ended',()=>{if(bgmKind)bgmNext(bgmKind)});bgmEl.addEventListener('error',()=>{if(bgmFail)return;bgmFail=true;const k=bgmKind;bgmKind=null;if(k)startMusic(k)})}catch(e){bgmFail=true;bgmEl=null}}
   function bgmUnlock(){if(bgmOk||!ac)return;bgmMake();if(!bgmEl)return;bgmOk=true;if(!bgmEl.src)bgmEl.src=BGM.norm[0];const p=bgmEl.play();if(p&&p.then)p.then(()=>{if(!bgmKind)bgmEl.pause()}).catch(()=>{bgmOk=false})}
@@ -1687,6 +1688,7 @@ function play(run){
   {/* v19: 화면 비율에 맞춰 게임 월드 크기를 정해 꽉 채움 */const bh=app.querySelector('#b2').offsetHeight||42,asp=window.innerWidth/Math.max(200,window.innerHeight-bh);
     /* v42: PC(가로 화면)도 폰과 같은 세로 비율로 고정 */if(asp<1){W=360;H=Math.min(800,Math.max(560,Math.round(360/asp)))}else{W=360;H=660}}
   const buf=document.createElement('canvas');buf.width=W;buf.height=H;const bc2=buf.getContext('2d');bc2.imageSmoothingEnabled=false;
+  /* v52: 굵은 도트 — 절반 해상도로 줄였다가 그대로 키움, 색은 밝고 선명하게 */const PXF=2,sbuf=document.createElement('canvas');sbuf.width=Math.ceil(W/PXF);sbuf.height=Math.ceil(H/PXF);const sc2=sbuf.getContext('2d');const SFX='filter' in sc2;
   const wrap=app.querySelector('#wrap'),cv=app.querySelector('#cv'),c=cv.getContext('2d'),dashb=document.createElement('i'),b2=app.querySelector('#b2');
   let scale=1,ctl=store.get('ctl','float');if(ctl==='fixed')ctl='fixedL';if(!['float','fixedL','fixedR','follow'].includes(ctl))ctl='float';const FX=()=>ctl==='fixedR'?W-72:72,FY=()=>H-128;
   let lastAW=0,lastAH=0;
@@ -1749,7 +1751,8 @@ function play(run){
     if(paused)acc=0;
     while(acc>=DT){game.step(DT,inp);acc-=DT}
     bc2.setTransform(1,0,0,1,0,0);bc2.imageSmoothingEnabled=false;game.drawW(bc2);
-    c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.drawImage(buf,0,0,cv.width,cv.height);
+    sc2.imageSmoothingEnabled=true;sc2.imageSmoothingQuality='medium';if(SFX)sc2.filter='saturate(1.22) brightness(1.07) contrast(1.06)';sc2.drawImage(buf,0,0,sbuf.width,sbuf.height);if(SFX)sc2.filter='none';
+    c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.drawImage(sbuf,0,0,sbuf.width*PXF*scale,sbuf.height*PXF*scale);
     c.setTransform(scale,0,0,scale,0,0);game.drawH(c,joy||((ctl==='fixedL'||ctl==='fixedR')&&!game.S.pick&&!game.S.over?{ox:FX(),oy:FY(),vx:0,vy:0,idle:1}:null));
     if(paused){c.fillStyle='rgba(13,7,32,.75)';c.fillRect(0,0,W,H);c.textAlign='center';c.fillStyle='#ffcc33';c.font='700 32px Galmuri11,monospace';c.fillText(tr('일시정지'),W/2,H/2);c.font='14px Galmuri11,monospace';c.fillStyle='#fff';c.fillText(tr('화면을 누르면 계속'),W/2,H/2+34)}
     dashb.classList.toggle('cool',game.P.dashCd>0);
