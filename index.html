@@ -255,7 +255,9 @@ function knight(l, n, x, y, dir, o = {}) {
   const q = .2, ln = (o.lean || 0) * RAD, cs = Math.cos(ln), sn = Math.sin(ln), sx = o.sx ?? 1, sy = o.sy ?? 1, c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, hop = o.hop || 0, [H, W2, S2] = KF[n];
   const put = (s, X, Y, e = {}) => { const u = (X - 318) * q * sx, v = (Y - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, rot: dir * (ln + (e.rot || 0)) }); }, raw = (k, d) => { const r = KR[n + k]; if (r) put('k_' + n + k, r[4], r[5], d ? { d } : {}); };
   const shield = () => { if (l.shield === 'wood') { raw('s'); return; } if (n !== 'b06') put('s_' + l.shield, S2[0], S2[1], { k: S2[3] / 52, rot: S2[4] * RAD, sx: sx * Math.max(.45, S2[2] / 31) }); };
-  const weapon = () => { if (l.weapon === 'sword') { raw('w'); return; } const [a, b, e, f] = W2, L = Math.hypot(e - a, f - b); put('w_' + l.weapon, a - (e - a) / L * 14, b - (f - b) / L * 14, { k: .86, rot: Math.atan2(f - b, e - a) + Math.PI / 2 }); };
+  const blade = (dx, dy, e) => { if (l.weapon === 'sword') { const r = KR[n + 'w']; if (r) put('k_' + n + 'w', r[4] + dx, r[5] + dy, e); return; } const [a, b, e2, f] = W2, L = Math.hypot(e2 - a, f - b); put('w_' + l.weapon, a - (e2 - a) / L * 14 + dx, b - (f - b) / L * 14 + dy, { k: .86, rot: Math.atan2(f - b, e2 - a) + Math.PI / 2, ...e }); };
+  // o.glow=[색, 강화 단계]: 단계가 오를수록 무기 둘레의 빛이 두껍고 밝아진다
+  const weapon = () => { const G = o.glow; if (G) { const p = .8 + .2 * Math.sin(time * 9); for (let m = G[1] - 1; m > 0; m--) for (let i = 0; i < 8; i++) blade(Math.cos(i * .785) * m * 2.4, Math.sin(i * .785) * m * 2.4, { c: G[0], f: 1, a: p * (m === 1 ? .8 : .16) }); } blade(0, 0, {}); if (G) blade(0, 0, { c: G[0], f: 1, ad: 1, a: .07 * G[1] }); };
   const helm = () => { if (l.helm === 'iron') { raw('h'); return; } const r = H[0] * RAD, u = 6, v = 76; put('h_' + l.helm, 310 + H[1] + u * Math.cos(r) - v * Math.sin(r), 120 + H[2] + u * Math.sin(r) + v * Math.cos(r), { rot: r }); };
   if (S2[5] && l.shield !== 'wood') shield(); raw('c', DYE[l.cape] && [3, DYE[l.cape]]); raw('b', TINT[l.armor] && [l.armor === 'gold' ? 2.4 : 2.2, TINT[l.armor]]); if (S2[5] && l.shield === 'wood') shield(); weapon(); helm(); if (!S2[5]) shield();
 }
@@ -351,7 +353,7 @@ const MOVES = [
   [{ ...HIT, T: T1, L: ANI.atkUp }, { ...HIT, T: T2, L: ANI.atkUp.slice(1) }, { ...BIG, T: [.04, .1, .135, .17, .205, .265, .325, .39], L: ANI.heavyUp }],
   [{ ...HIT, T: T1, L: ANI.one }, { ...HIT, T: T2, L: ANI.two }, { hit: .3, next: .5, end: .68, guard: .34, pow: 2.6, add: .32, big: 2, T: [.04, .09, .14, .19, .24, .29, .325, .36, .41, .46, .52, .59], L: ANI.final }]
 ];
-const UP = 30, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a', '#ff4a34'], [1.9, '#ffd23f', '#ffb81a']]; // 30콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
+const UP = 10, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a', '#ff4a34'], [1.9, '#ffd23f', '#ffb81a']]; // 10콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
 const PERF = .13, BLOCK = .32, LATE = .07; // 완벽하게 막는 시간, 그냥 막는 시간, 살짝 늦어도 봐주는 시간
 // 공격 묶음: w=준비 시간, r=빨간 공격(막지 말고 때려야 함), h=묵직함, f=속임수
 const w_ = (w, o = {}) => ({ w, ...o }), PAT = {
@@ -418,7 +420,7 @@ class Fight {
     if (h.k === 'atk') { const m = this.mv; let i = 0; while (i < m.L.length - 1 && h.t >= m.T[i]) i++; p = m.L[i]; if (Array.isArray(p)) [p, sl] = p; o = { dx: m.big ? 9 * eo(cl((h.t - m.hit + .05) / .06, 0, 1)) * (1 - cl((h.t - m.next - .035) / (m.end - m.next - .035), 0, 1)) : Math.sin(Math.min(1, h.t / .26) * 3.14) * 7 }; }
     if (h.k !== 'atk' && !this.guard && h.k !== 'par' && h.ouch < .62) { p = at(ANI.hurt, h.ouch < .05 ? 0 : 1 + (h.ouch - .05) / .063); }
     if (this.dead) { const k = Math.min(1, Math.max(0, h.t - .16) / .5); p = h.t < .05 ? 'b06' : h.t < .1 ? 'b08' : h.t < .16 ? 'b09' : 'b11'; o = { lean: -58 * eo(k), hop: Math.sin(k * 3.14) * 10 + 6 * k, dx: 26 * k }; }
-    if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && LV[h.up - 1][2]]; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); knight(SAVE.me.look, p, X, y, 1, o);
+    if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && LV[h.up - 1][2]]; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); if (this.lv > 1 && !this.dead) o.glow = [LV[this.lv - 1][1], this.lv]; knight(SAVE.me.look, p, X, y, 1, o);
   }
   foe(x, y) {
     const e = this.e, f = this.f, t = this.tm || 0, a = e.k === 'wind' ? this.cur() : null; let o = { arm: IDLE.arm + Math.sin(t * 3 + 2) * 3, wa: IDLE.wa + Math.sin(t * 3 + 2) * 4, sy: 1 + Math.sin(t * 3 + 2) * .02, hy: Math.sin(t * 3 + 1) * .4 }; const B = { arm: -146, wa: -128, lean: -11 }, E = { arm: 25, wa: 32, lean: 17 };
