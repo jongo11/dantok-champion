@@ -1,9 +1,9 @@
 // ===== 저장, 카카오 로그인, 랭킹 서버 =====
 const CFG = { url: 'https://tdwcracmthlaivhjrzlq.supabase.co', key: 'sb_publishable_IDWcRhV7moRROaSRAvKZNA_z7uOYoLc' };
 const ITEMS = { // [이름, 코인]
-  helm: { t: '투구', i: { iron: ['무쇠 투구', 0], pot: ['냄비 투구', 80], viking: ['바이킹 투구', 200], plume: ['붉은 깃 투구', 350], samurai: ['무사 투구', 600], skull: ['해골 투구', 900], king: ['황금 왕관 투구', 1600], dragon: ['흑룡 투구', 2500] } },
-  armor: { t: '갑옷', i: { leather: ['가죽 갑옷', 0], steel: ['강철 갑옷', 150], blue: ['왕실 갑옷', 300], crimson: ['진홍 갑옷', 500], shadow: ['그림자 갑옷', 900], gold: ['황금 갑옷', 1800] } },
-  cape: { t: '망토', i: { none: ['망토 없음', 0], red: ['붉은 망토', 60], navy: ['남색 망토', 120], green: ['숲의 망토', 180], royal: ['보라 망토', 400], night: ['밤의 망토', 700], white: ['하얀 망토', 1000] } },
+  helm: { t: '투구', i: { iron: ['낡은 기사 투구', 0], pot: ['냄비 투구', 80], viking: ['바이킹 투구', 200], plume: ['붉은 깃 투구', 350], samurai: ['무사 투구', 600], skull: ['해골 투구', 900], king: ['황금 왕관 투구', 1600], dragon: ['흑룡 투구', 2500] } },
+  armor: { t: '갑옷', i: { leather: ['낡은 갑옷', 0], steel: ['강철 갑옷', 150], blue: ['왕실 갑옷', 300], crimson: ['진홍 갑옷', 500], shadow: ['그림자 갑옷', 900], gold: ['황금 갑옷', 1800] } },
+  cape: { t: '망토', i: { none: ['낡은 망토', 0], red: ['붉은 망토', 60], navy: ['남색 망토', 120], green: ['숲의 망토', 180], royal: ['보라 망토', 400], night: ['밤의 망토', 700], white: ['하얀 망토', 1000] } },
   weapon: { t: '무기', i: { sword: ['기사 검', 0], bat: ['가시 방망이', 120], hammer: ['전쟁 망치', 280], axe: ['전투 도끼', 420], katana: ['장도', 700], flame: ['불꽃 검', 1300], beam: ['광선검', 2200] } },
   shield: { t: '방패', i: { wood: ['나무 방패', 0], steel: ['강철 방패', 160], spike: ['가시 방패', 380], lion: ['사자 방패', 750], gold: ['황금 방패', 1500] } }
 };

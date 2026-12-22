@@ -3,7 +3,8 @@ const OUT = [27, 20, 34];
 const mx = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const ramp = h => { const c = rgb(h).map(v => v * 255); return [mx(c, [255, 250, 225], .5), mx(c, [255, 240, 200], .16), c, mx(c, [38, 22, 70], .34), mx(c, [24, 14, 48], .58)]; };
 class Art {
-  constructor(w, h, k = 1) { this.k = k; this.w = Math.ceil(w * k); this.h = Math.ceil(h * k); this.d = new Uint8ClampedArray(this.w * this.h * 4); }
+  constructor(w, h, k = 1) { k *= 2; this.k = k; // 한 칸을 두 배 촘촘하게 찍는다
+    this.w = Math.ceil(w * k); this.h = Math.ceil(h * k); this.d = new Uint8ClampedArray(this.w * this.h * 4); }
   put(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d.set([c[0], c[1], c[2], 255], (y * this.w + x) * 4); }
   fill(x0, y0, x1, y1, f, hex, o = {}) { const k = this.k, R = ramp(hex); for (let y = Math.floor(y0 * k); y <= y1 * k; y++) for (let x = Math.floor(x0 * k); x <= x1 * k; x++) { const n = f((x + .5) / k, (y + .5) / k); if (!n) continue; const l = o.flat ? .5 : n[0] * -.55 + n[1] * -.75; this.put(x, y, R[o.t ?? (l > .62 ? 0 : l > .22 ? 1 : l > -.28 ? 2 : l > -.72 ? 3 : 4)]); } return this; }
   ell(cx, cy, rx, ry, c, o) { return this.fill(cx - rx, cy - ry, cx + rx, cy + ry, (x, y) => { const a = (x - cx) / rx, b = (y - cy) / ry; return a * a + b * b <= 1 ? [a, b] : 0; }, c, o); }
@@ -11,9 +12,11 @@ class Art {
   box(x, y, w, h, c, o) { return this.poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c, o); }
   ln(x0, y0, x1, y1, r, c, o) { const L = Math.hypot(x1 - x0, y1 - y0) || 1; return this.fill(Math.min(x0, x1) - r, Math.min(y0, y1) - r, Math.max(x0, x1) + r, Math.max(y0, y1) + r, (x, y) => { const t = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / L / L)), a = (x - x0 - (x1 - x0) * t) / r, b = (y - y0 - (y1 - y0) * t) / r; return a * a + b * b <= 1 ? [a, b] : 0; }, c, o); }
   done(name, px, py, line = OUT) { // 바깥 테두리를 한 칸 두른다
-    const w = this.w + 2, h = this.h + 2, o = new Uint8ClampedArray(w * h * 4), on = (x, y) => x >= 0 && y >= 0 && x < this.w && y < this.h && this.d[(y * this.w + x) * 4 + 3];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, X = x - 1, Y = y - 1; if (on(X, Y)) o.set(this.d.subarray((Y * this.w + X) * 4, (Y * this.w + X) * 4 + 4), i); else if (line && (on(X - 1, Y) || on(X + 1, Y) || on(X, Y - 1) || on(X, Y + 1))) o.set([...line, 255], i); }
-    addImg(name, w, h, o, px * this.k + 1, py * this.k + 1);
+    const T = 2, w = this.w + T * 2, h = this.h + T * 2, o = new Uint8ClampedArray(w * h * 4), on = (x, y) => x >= 0 && y >= 0 && x < this.w && y < this.h && this.d[(y * this.w + x) * 4 + 3];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, X = x - T, Y = y - T; if (on(X, Y)) o.set(this.d.subarray((Y * this.w + X) * 4, (Y * this.w + X) * 4 + 4), i); else if (line && (on(X - 1, Y) || on(X + 1, Y) || on(X, Y - 1) || on(X, Y + 1) || on(X - 2, Y) || on(X + 2, Y) || on(X, Y - 2) || on(X, Y + 2) || on(X - 1, Y - 1) || on(X + 1, Y - 1) || on(X - 1, Y + 1) || on(X + 1, Y + 1))) o.set([...line, 255], i); }
+    // 윤곽 안쪽에 빛과 그늘을 넣어 입체감을 준다
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (on(x, y)) { const m = !on(x, y + 2) || !on(x + 2, y) ? .68 : !on(x, y + 5) || !on(x + 4, y) ? .84 : !on(x, y - 2) || !on(x - 1, y - 1) ? 1.22 : 1, i = ((y + T) * w + x + T) * 4; if (m !== 1) for (let j = 0; j < 3; j++) o[i + j] = o[i + j] * m + (m > 1 ? 8 : 0); }
+    addImg(name, w, h, o, px * this.k + T, py * this.k + T, .5);
   }
 }
 const mkArt = (name, w, h, px, py, f, k = 1) => { const a = new Art(w, h, k); f(a); a.done(name, px, py); };
@@ -76,34 +79,6 @@ for (const id in FOE) { const f = FOE[id], a = new Art(46, 42, f.k), sh = a.fill
   mkArt('heart', 11, 10, 5.5, 5, a => { a.ell(3.2, 3.2, 3.1, 3.1, '#e8384a').ell(7.8, 3.2, 3.1, 3.1, '#e8384a').poly([[.4, 4.4], [10.6, 4.4], [5.5, 10]], '#d42a40'); a.box(2, 1.8, 2, 1.6, '#ffffff', { t: 0 }); }); mkArt('coin', 9, 9, 4.5, 4.5, a => { a.ell(4.5, 4.5, 4.4, 4.4, '#f2b63c'); a.box(3.8, 2.4, 1.6, 4.4, '#a86a18'); });
   mkArt('ishield', 16, 20, 8, 10, SHD.steel); mkArt('isword', 9, 34, 4.5, 17, WPN.sword[4]); mkArt('chain', 9, 11, 4.5, 5.5, a => { a.ell(4.5, 4, 3.4, 3.8, '#aab6c8'); a.ell(4.5, 4.2, 1.6, 2, BLK, { t: 4 }); a.box(.6, 4.4, 8, 6, '#f2b63c'); }); }
 
-// --- 배경: 가로로 이어지는 288×380 그림. 길의 가운데가 y=190 ---
-const BW = 288, BH = 380, STG = [
-  { n: '초록 들판', g: ['#8fd673', '#7cc763', '#a9e486', '#5fae52'], leaf: ['#3f9a4c', '#2f8248'], tr: '#8a5a35', p: ['#cfc7ab', '#a99f84', '#e2dcc2'], fl: ['#ffffff', '#ff6a5a', '#ffd84a'], rk: '#b39a6a', tint: null },
-  { n: '노을 단풍길', g: ['#d9a75a', '#c9924a', '#ebc077', '#a87238'], leaf: ['#d8622c', '#b8432c'], tr: '#6b4030', p: ['#c4a48e', '#93766a', '#dcc0a6'], fl: ['#fff0c0', '#e0482f', '#f2b63c'], rk: '#9a7a6a', tint: ['#ff7a3a', .1] },
-  { n: '눈 내리는 밤', g: ['#a9bfe0', '#96aed6', '#d3e2f4', '#7d97c6'], leaf: ['#4d6f9e', '#dfeaf8'], tr: '#4a4460', p: ['#8d94b4', '#676c90', '#b6bdd6'], fl: ['#ffffff', '#dfeaf8', '#bcd2f0'], rk: '#6f7698', tint: ['#1a2458', .34], snow: 1 },
-  { n: '마왕의 성', g: ['#4a3a48', '#3f3040', '#5d4855', '#2f2432'], leaf: ['#5b2436', '#3f1a2c'], tr: '#2a2028', p: ['#6d5d68', '#443844', '#85737c'], fl: ['#ff7a2a', '#ffb03a', '#e2481f'], rk: '#57464f', tint: ['#c2280a', .1], lava: 1 }];
-STG.forEach((s, si) => {
-  let q = 77 + si * 991; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647, d = new Uint8ClampedArray(BW * BH * 4), C = {}, col = h => C[h] || (C[h] = rgb(h).map(v => v * 255)), put = (x, y, h) => { x = ((x | 0) % BW + BW) % BW; y |= 0; if (y >= 0 && y < BH) d.set([...col(h), 255], (y * BW + x) * 4); };
-  const mul = (x, y, k) => { x = ((x | 0) % BW + BW) % BW; y |= 0; if (y < 0 || y >= BH) return; const i = (y * BW + x) * 4; for (let j = 0; j < 3; j++) d[i + j] *= k + j * .03; };
-  const stamp = (a, x, y) => { for (let j = -1; j <= a.h; j++) for (let i = -1; i <= a.w; i++) { const on = (u, v) => u >= 0 && v >= 0 && u < a.w && v < a.h && a.d[(v * a.w + u) * 4 + 3]; if (on(i, j)) { const k = (j * a.w + i) * 4, X = (((x + i) | 0) % BW + BW) % BW, Y = (y + j) | 0; if (Y >= 0 && Y < BH) d.set(a.d.subarray(k, k + 4), (Y * BW + X) * 4); } else if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) put(x + i, y + j, mixHex(s.leaf[1], '#1b1422', .62)); } };
-  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) put(x, y, s.g[0]);
-  for (let i = 0; i < 90; i++) { const x = rnd() * BW, y = rnd() * BH, r = 5 + rnd() * 14; for (let b = -r * .4; b < r * .4; b++) for (let a = -r; a < r; a++) if ((a / r) ** 2 + (b / r / .4) ** 2 < 1) put(x + a, y + b, i % 3 ? s.g[1] : s.g[2]); }
-  for (let i = 0; i < 420; i++) { const x = rnd() * BW, y = rnd() * BH, c = rnd() < .5 ? s.g[3] : s.g[2]; put(x, y, c); put(x - 1, y - 1, c); put(x + 1, y - 1, c); put(x, y - 2, c); }
-  const flower = (x, y) => { const c = s.fl[rnd() * 3 | 0]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(x + a, y + b, c); put(x, y, '#f2b63c'); }; for (let i = 0; i < 46; i++) { const y = rnd() * BH; if (Math.abs(y - 194) > 34) flower(rnd() * BW, y); }
-  // 돌길
-  for (let y = 166; y < 222; y++) for (let x = 0; x < BW; x++) { const e = y < 168 + ((x * 7) % 11 < 4 ? 1 : 0) || y > 219 - ((x * 5) % 13 < 5 ? 1 : 0); put(x, y, e ? s.g[3] : s.p[0]); }
-  [169, 182, 196, 209].forEach((y, r) => { const h = 13; let x = r * 9; const x0 = x; while (x < x0 + BW) { let w = 16 + (rnd() * 3 | 0) * 6; if (x0 + BW - x - w < 12) w = x0 + BW - x; for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { const Y = y + b; if (Y > 218) continue; if (b === h - 1 || a === w - 1) put(x + a, Y, s.p[1]); else if (b === 0 || a === 0) put(x + a, Y, s.p[2]); else if (rnd() < .03) put(x + a, Y, s.p[1]); } if (rnd() < .25) { let cx = x + w / 2, cy = y + 2; for (let k = 0; k < 7; k++) { put(cx, cy, s.p[1]); cx += rnd() * 3 - 1.5; cy++; } } if (rnd() < .2) tuftAt(x + 3, y + h - 2); x += w; } });
-  function tuftAt(x, y) { for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [0, -1], [2, -2], [-2, -2]]) put(x + a, y + b, s.g[3]); }
-  const sh = (x, y, rx, ry) => { for (let b = -ry; b <= ry; b++) for (let a = -rx; a <= rx; a++) if ((a / rx) ** 2 + (b / ry) ** 2 < 1) mul(x + a, y + b, .66); };
-  const bush = (x, y, k) => { sh(x + 3, y - 1, 15 * k, 5 * k); const a = new Art(34, 28, k); a.ell(9, 17, 9, 9, s.leaf[0]).ell(25, 17, 9, 9, s.leaf[0]).ell(17, 12, 11, 11, s.leaf[0]).ell(17, 20, 13, 7, s.leaf[1]); for (let i = 0; i < 14; i++) { const u = 5 + rnd() * 24, v = 6 + rnd() * 16; a.ell(u, v, 2, 1.2, s.leaf[i % 2], { t: i % 3 ? 1 : 3 }); } stamp(a, x - 17 * k, y - 27 * k); };
-  const tree = (x, y, k) => { sh(x + 5, y - 1, 18 * k, 6 * k); const a = new Art(48, 66, k); a.poly([[20, 40], [28, 40], [30, 60], [36, 65], [12, 65], [18, 60]], s.tr); if (si === 3) { for (const [u, v] of [[8, 12], [40, 8], [24, 2], [2, 28], [46, 26]]) a.ln(24, 44, u, v, 1.6, s.tr); } else { a.ell(12, 32, 12, 11, s.leaf[1]).ell(36, 32, 12, 11, s.leaf[1]).ell(24, 34, 15, 10, s.leaf[1]).ell(14, 20, 12, 12, s.leaf[0]).ell(34, 20, 12, 12, s.leaf[0]).ell(24, 13, 13, 12, s.leaf[0]); for (let i = 0; i < 26; i++) { const u = 5 + rnd() * 38, v = 5 + rnd() * 32; a.ell(u, v, 2.4, 1.4, s.leaf[0], { t: i % 3 ? 1 : 3 }); } if (s.snow) for (const [u, v, r] of [[14, 11, 9], [34, 11, 9], [24, 4, 10]]) a.ell(u, v, r, 3.4, '#f4f9ff', { t: 0 }); } stamp(a, x - 24 * k, y - 64 * k); };
-  const rock = (x, y, k) => { sh(x + 3, y - 1, 13 * k, 5 * k); const a = new Art(28, 20, k); a.poly([[2, 19], [0, 11], [6, 3], [15, 0], [24, 5], [27, 14], [25, 19]], s.rk); a.poly([[7, 5], [15, 1], [20, 6], [12, 9]], s.rk, { t: 1 }); stamp(a, x - 14 * k, y - 19 * k); };
-  const pillar = (x, y) => { sh(x + 3, y - 1, 12, 5); const a = new Art(20, 60); a.box(3, 6, 14, 50, '#6d5d68'); a.box(0, 0, 20, 7, '#85737c').box(0, 53, 20, 7, '#85737c'); for (const u of [6, 10, 14]) a.box(u, 8, 1, 44, '#443844', { flat: 1, t: 3 }); a.poly([[7, 24], [10, 14], [13, 24], [10, 30]], '#ff7a2a', { t: 1 }); stamp(a, x - 10, y - 59); };
-  for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) tree(i * 32 + (r % 2) * 16 + rnd() * 6, 40 + r * 19 + rnd() * 5, 1); for (let i = 0; i < 7; i++) (si === 3 && i % 2 ? pillar : i % 3 === 2 ? tree : bush)(i * 41 + 16 + rnd() * 8, 148 + rnd() * 8, i % 3 === 2 ? 1.05 : .85); rock(120, 158, .8); rock(250, 160, .7);
-  for (let i = 0; i < 6; i++) (i % 3 === 1 ? rock : bush)(i * 48 + 10 + rnd() * 14, 252 + rnd() * 16, 1.05); for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) bush(i * 32 + (r % 2) * 16, 300 + r * 26, 1.25);
-  if (s.lava) for (let i = 0; i < 26; i++) { let x = rnd() * BW, y = 224 + rnd() * 24; if (i % 2) y = 120 + rnd() * 40; for (let k = 0; k < 12; k++) { put(x, y, '#ff7a2a'); put(x, y + 1, '#c2280a'); x += 1; y += rnd() * 2.4 - 1.2; } }
-  addImg('bg' + si, BW, BH, d);
-});
 // --- 관절 인형: 부품 이름과 자세를 받아 그린다. 각도는 도(0=앞, -90=위) ---
 const RAD = Math.PI / 180;
 function rig(p, x, y, dir, o) {
