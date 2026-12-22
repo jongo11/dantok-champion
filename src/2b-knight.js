@@ -1,34 +1,23 @@
-// ===== 주인공 기사: 그림(art/knight.png)에서 나눈 조각을 포즈별로 겹쳐 그린다 =====
+// ===== 주인공 기사: GIF 두 개에서 뽑은 프레임(art/knight.webp)을 이어서 움직인다 =====
 // 원래 장비는 그림 그대로 쓰고, 꾸미기로 바꾼 부위만 다른 조각으로 갈아 끼운다
-const KN = '%KNIGHT_PNG%', KR = /*%KNIGHT_JSON%*/{};
-const POSE = { // ax=발 중심, h=투구가 옮겨지는 거리, s=방패 [x, y, 크기, 각도], w=칼 손잡이 [x, y, 각도], z=겹치는 순서
-  idle: { ax: 117, h: [0, 0], s: [74, 184, 1, 0], w: [171, 185, -48], z: 'cwbsh' },
-  walk: { ax: 118, h: [7, -1], s: [177, 174, .95, 0], w: [92, 188, 0], z: 'csbwh' },
-  atk: { ax: 108, h: [-1, 2], s: [45, 166, 1, -14], w: [150, 191, 24], z: 'csbwh' },
-  blk: { ax: 118, h: [12, 3], s: [188, 160, 1.3, 0], w: [79, 184, 23], z: 'cbwhs' }
-};
-const TINT = { steel: ['#3c4a66', '#a9bddb', '#ffffff'], blue: ['#142a5c', '#3f74cf', '#bfe0ff'], crimson: ['#4a0e1c', '#c0303c', '#ffb09a'], shadow: ['#17122a', '#4d4472', '#b79cf0'], gold: ['#6b3a10', '#e6a52e', '#fff3b0'] };
-const DYE = { red: '#e02f3a', navy: '#2f5cb8', green: '#3f9a4c', royal: '#8a45d0', night: '#3b3650', white: '#f2eee2' };
+// 조각 이름: 프레임 + b 몸, c 망토, w 칼, h 투구, s 방패 / KF: 프레임별 투구 [회전, x, y], 칼 [날밑, 끝], 방패 [x, y, 반지름, 회전, 뒷면]
+const KN = '%KNIGHT_PNG%', KD = /*%KNIGHT_JSON%*/{}, KR = KD.r, KF = KD.f;
+const ANI = { idle: ['a00', 'a02', 'a04', 'a06', 'a06', 'a04', 'a02'], walk: ['a08', 'a09', 'a10', 'a11', 'a12', 'a11'], atk: ['a16', 'a17', 'a18', 'a19', 'a20', 'a21', 'a22'], guard: 'a27', parry: ['a23', 'a24', 'a25', 'a26', 'a27'], hurt: ['b06', 'b08', 'b09', 'b11', 'b12', 'b13', 'b14', 'b15', 'b16', 'b18'] };
+const TINT = { steel: '#a9c4ea', blue: '#3f78dc', crimson: '#cc2f3e', shadow: '#5a4a90', gold: '#eba72c' };
+const DYE = { red: '#ff3a3a', navy: '#3568d8', green: '#3fa850', royal: '#9a4ae8', night: '#4a4468', white: '#f4f0e4' };
+const at = (L, k) => L[Math.max(0, Math.min(L.length - 1, Math.floor(k)))], loopAt = (L, k) => L[Math.floor(k) % L.length];
 async function mkKnight() {
-  const im = new Image(); im.src = KN; await im.decode(); const c = document.createElement('canvas'), W0 = c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, W0, c.height).data;
-  const cut = (n, name, f) => { const [x, y, w, h] = KR[n], o = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = ((y + j) * W0 + x + i) * 4, d = (j * w + i) * 4; if (!D[s + 3]) continue; let p = [D[s], D[s + 1], D[s + 2]]; if (f) p = f(p, x + i, y + j); o.set([...p, 255], d); } addImg(name, w, h, o, 0, 0, .25); };
-  for (const n in KR) if (!/_[bc]$/.test(n)) cut(n, 'k_' + n); const r = REG.k_idle_h; REG.h_iron = { ...r, px: 124 - KR.idle_h[4], py: 151 - KR.idle_h[5] }; REG.w_sword = { ...REG.k_idle_w }; REG.s_wood = { ...REG.k_idle_s };
-  const three = (a, b, e, l) => l < .5 ? mx(a, b, l * 2) : mx(b, e, l * 2 - 1);
-  for (const p in POSE) {
-    cut(p + '_b', `k_${p}_b_leather`); for (const a in TINT) { const R = TINT[a].map(h => rgb(h).map(v => v * 255)); cut(p + '_b', `k_${p}_b_${a}`, q => { const M = Math.max(...q), m = Math.min(...q); return M < 40 || M - m > 46 ? q : three(...R, Math.min(1, (M - 25) / 215)); }); }
-    cut(p + '_c', `k_${p}_c_none`); for (const a in DYE) { const R = rgb(DYE[a]).map(v => v * 255); cut(p + '_c', `k_${p}_c_${a}`, q => { const l = Math.min(1.25, Math.max(...q) / 185); return l > 1 ? mx(R, [255, 255, 255], (l - 1)) : mx([22, 14, 34], R, l); }); }
-  }
-  for (const a of ['leather', ...Object.keys(TINT)]) { const n = REG['k_blk_b_' + a]; REG['b_' + a] = { ...n, x: n.x + 34, w: 98, h: 60, y: n.y + 2 }; } for (const a of ['none', ...Object.keys(DYE)]) REG['c_' + a] = { ...REG['k_walk_c_' + a] };
+  const im = new Image(); im.src = KN; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  for (const n of Object.keys(KR).sort((a, b) => KR[b][3] - KR[a][3])) { const [x, y, w, h] = KR[n]; addImg('k_' + n, w, h, g.getImageData(x, y, w, h).data, 0, 0, .2); }
+  REG.h_iron = { ...REG.k_a00h, px: 318 - KR.a00h[4], py: 198 - KR.a00h[5] }; REG.w_sword = { ...REG.k_a00w }; REG.s_wood = { ...REG.k_a27s };
+  REG.b_leather = { ...REG.k_a27b }; for (const a in TINT) REG['b_' + a] = { ...REG.k_a27b, d: [2, TINT[a]] }; REG.c_none = { ...REG.k_a16c }; for (const a in DYE) REG['c_' + a] = { ...REG.k_a16c, d: [3, DYE[a]] };
 }
-// l=장비, pose=포즈, (x, y)=발 위치
-function knight(l, pose, x, y, dir, o = {}) {
-  const P = POSE[pose], q = .25, ln = (o.lean || 0) * RAD, cs = Math.cos(ln), sn = Math.sin(ln), sx = o.sx ?? 1, sy = o.sy ?? 1, c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, hop = o.hop || 0;
-  const put = (n, X, Y, e = {}) => { const u = (X - P.ax) * q * sx, v = (Y - 229) * q * sy; spr(n, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, rot: dir * (ln + (e.rot || 0)) }); }, raw = (n, r, dx = 0, dy = 0) => put(n, KR[r][4] + dx, KR[r][5] + dy);
-  const by = o.by || 0, hy = o.hy || 0;
-  for (const z of P.z) {
-    if (z === 'c') raw(`k_${pose}_c_${l.cape}`, pose + '_c', 0, by); else if (z === 'b') raw(`k_${pose}_b_${l.armor}`, pose + '_b');
-    else if (z === 'h') { if (l.helm === 'iron') raw('k_idle_h', 'idle_h', P.h[0], P.h[1] + hy); else put('h_' + l.helm, 122 + P.h[0], 153 + P.h[1] + hy, { k: 1.22, rot: (o.head || 0) * RAD }); }
-    else if (z === 's') { if (l.shield === 'wood') raw(`k_${pose}_s`, pose + '_s', 0, by); else { const [a, b, k, r] = P.s; put('s_' + l.shield, a, b + by, { k, rot: r * RAD }); } }
-    else if (l.weapon === 'sword') raw(`k_${pose}_w`, pose + '_w', 0, by); else { const [a, b, r] = P.w; put('w_' + l.weapon, a, b + by, { k: .86, rot: (r + 90) * RAD }); }
-  }
+// l=장비, n=프레임, (x, y)=발 위치
+function knight(l, n, x, y, dir, o = {}) {
+  const q = .2, ln = (o.lean || 0) * RAD, cs = Math.cos(ln), sn = Math.sin(ln), sx = o.sx ?? 1, sy = o.sy ?? 1, c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, hop = o.hop || 0, [H, W2, S2] = KF[n];
+  const put = (s, X, Y, e = {}) => { const u = (X - 318) * q * sx, v = (Y - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, rot: dir * (ln + (e.rot || 0)) }); }, raw = (k, d) => { const r = KR[n + k]; if (r) put('k_' + n + k, r[4], r[5], d ? { d } : {}); };
+  const shield = () => { if (l.shield === 'wood') { raw('s'); return; } if (n !== 'b06') put('s_' + l.shield, S2[0], S2[1], { k: S2[3] / 47, rot: S2[4] * RAD, sx: sx * Math.max(.45, S2[2] / 31) }); };
+  const weapon = () => { if (l.weapon === 'sword') { raw('w'); return; } const [a, b, e, f] = W2, L = Math.hypot(e - a, f - b); put('w_' + l.weapon, a - (e - a) / L * 14, b - (f - b) / L * 14, { k: .86, rot: Math.atan2(f - b, e - a) + Math.PI / 2 }); };
+  const helm = () => { if (l.helm === 'iron') { raw('h'); return; } const r = H[0] * RAD, u = 6, v = 76; put('h_' + l.helm, 310 + H[1] + u * Math.cos(r) - v * Math.sin(r), 120 + H[2] + u * Math.sin(r) + v * Math.cos(r), { k: 1.13, rot: r }); };
+  if (S2[5] && l.shield !== 'wood') shield(); raw('c', DYE[l.cape] && [3, DYE[l.cape]]); raw('b', TINT[l.armor] && [2, TINT[l.armor]]); if (S2[5] && l.shield === 'wood') shield(); weapon(); helm(); if (!S2[5]) shield();
 }

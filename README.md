@@ -10,7 +10,7 @@
 | --- | --- |
 | `src/1-gl.js` | 그리기 도구, 충격파와 색 번짐 |
 | `src/2-art.js` | 캐릭터, 적, 장비, 배경 그림 |
-| `src/2b-knight.js` | 주인공 기사. `art/knight.png` 조각을 포즈별로 겹쳐 그림 |
+| `src/2b-knight.js` | 주인공 기사. `art/knight.webp` 프레임을 이어서 움직임 |
 | `src/3-sound.js` | 효과음과 배경음악 |
 | `src/4-save.js` | 장비 목록과 가격, 저장, 카카오 로그인, 랭킹 |
 | `src/5-fight.js` | 전투 규칙, 적의 공격, 타격감 |
@@ -21,4 +21,11 @@
 
 글꼴: Pretendard (SIL Open Font License, `font/Pretendard-LICENSE.txt`)
 
-PC에서는 F로 막고 J로 때린다. 기사 그림을 바꿀 때는 `art/knight-source.png`를 바꾸고 `python3 tools/cut-background.py`, `python3 tools/cut-knight.py art` 순서로 실행한다. (조각 위치가 달라지면 `tools/cut-knight.py`의 좌표도 맞춰야 함)
+PC에서는 F로 막고 J로 때린다. 기사 GIF를 바꿀 때는 아래 순서로 실행한다. 프레임 번호와 투구, 칼, 방패 위치는 두 스크립트 안의 표에 있으므로 새 GIF에 맞게 고쳐야 한다. (`pip install pillow numpy scipy` 필요)
+
+```
+mkdir -p /tmp/frames
+python3 tools/1-cut-background.py art/knight-moves.gif art/knight-hurt.gif /tmp/frames
+python3 tools/2-split-parts.py /tmp/frames art
+python3 build.py
+```
