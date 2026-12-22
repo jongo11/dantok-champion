@@ -18,7 +18,8 @@ html.playing,html.playing body{overflow:hidden;overscroll-behavior:none;touch-ac
 main.play{position:fixed;inset:0;padding:0;margin:0;max-width:none;display:flex;flex-direction:column;align-items:center;background:#0b0618;overflow:hidden}
 main.play .bar2{width:100%;margin:0;padding:4px 8px;min-height:42px;background:#1a1033;box-shadow:0 2px 0 #2a1b52;flex:none}
 main.play .wrap{margin:auto}
-main.play .wrap canvas{border:0;border-radius:0;box-shadow:none}
+main.play .wrap canvas{border:0;border-radius:0;box-shadow:none;image-rendering:auto}
+@media (min-aspect-ratio:3/4){main.play{background:radial-gradient(ellipse at 50% 45%,#22154a 0%,#120a28 55%,#07040f 100%)}main.play .wrap{border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #3a2a6e,0 0 0 5px #140c2c,0 0 0 7px #2a1b52,0 18px 50px rgba(0,0,0,.65);margin:auto auto 8px}}
 main.play .pick{border-radius:0}
 h1,h2,h3,.num{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
 .logo{font-size:clamp(50px,15vw,76px);color:var(--gold);text-align:center;letter-spacing:1px;
@@ -612,6 +613,8 @@ function refineSpr(src,hi){const w=src.width,h=src.height,W2=hi?w:w*2,H2=hi?h:h*
     if(v!==K){const up=edge(G2(x,y-1))||edge(G2(x-1,y)),dn=edge(G2(x,y+1))||edge(G2(x+1,y));
       if(dn&&!up){r*=.78;gg*=.78;b*=.82}else if(up&&!dn){r+=(255-r)*.28;gg+=(255-gg)*.28;b+=(255-b)*.28}
       const fy=y/H2,dk=fy>.55?(fy-.55)*.42+(((x+y)&1)&&fy>.5&&fy<.68?.07:0):0;if(dk){r*=1-dk;gg*=1-dk;b*=1-dk*.8}}
+    if(v===K&&(!G2(x-1,y)||!G2(x+1,y)||!G2(x,y-1)||!G2(x,y+1))){let bc=0,best=0;const cn={};for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const u=G2(x+dx,y+dy);if(u&&u!==K){const wv=3-Math.max(Math.abs(dx),Math.abs(dy));cn[u]=(cn[u]||0)+wv;if(cn[u]>best){best=cn[u];bc=u}}}
+      if(bc){r=Math.round(((bc>>16)&255)*.34+10);gg=Math.round(((bc>>8)&255)*.32+6);b=Math.round((bc&255)*.38+22)}}
     const q=(y*W2+x)*4;od[q]=r;od[q+1]=gg;od[q+2]=b;od[q+3]=255}
   c.putImageData(id,0,0);return out}
 /* v18: 벡터 그림을 도트로 — 알파를 잘라 도트화, 1칸 외곽선, 빛·그림자(반투명 빛무리는 뒤에 따로) */
@@ -847,7 +850,7 @@ function makeFloor(){
     for(let i=0;i<40;i++){c.fillStyle='rgba(79,240,255,'+(.15+r()*.25)+')';c.fillRect(Math.floor(r()*w),Math.floor(r()*h),1,1)}
   }
   /* 가장자리 어둡게 */
-  for(let k=0;k<16;k++){c.fillStyle='rgba(5,0,15,'+(.32-k*.02)+')';c.fillRect(k,k,w-k*2,1);c.fillRect(k,h-1-k,w-k*2,1);c.fillRect(k,k,1,h-k*2);c.fillRect(w-1-k,k,1,h-k*2)}
+  {const E=22,gg=(x0,y0,x1,y1)=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(5,0,15,.32)');g.addColorStop(1,'rgba(5,0,15,0)');return g};c.fillStyle=gg(0,0,0,E);c.fillRect(0,0,w,E);c.fillStyle=gg(0,h,0,h-E);c.fillRect(0,h-E,w,E);c.fillStyle=gg(0,0,E,0);c.fillRect(0,0,E,h);c.fillStyle=gg(w,0,w-E,0);c.fillRect(w-E,0,E,h)}
   return cv;
 }
 function floorCastle(){
@@ -1693,7 +1696,7 @@ function play(run){
     if(lastAW&&aw===lastAW&&Math.abs(ah-lastAH)<160)return;lastAW=aw;lastAH=ah;
     let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}w=Math.floor(w);h=Math.floor(h);
     wrap.style.width=w+'px';wrap.style.height=h+'px';
-    const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);scale=cv.width/W;
+    /* v51: 정수 배율로 그려서 도트 크기를 고르게 */const dpr=Math.min(3,window.devicePixelRatio||1),k=Math.max(1,Math.min(4,Math.ceil(w*dpr/W-.08)));cv.width=W*k;cv.height=H*k;scale=k;
   }
   fit();window.addEventListener('resize',fit);document.documentElement.classList.add('playing');window.scrollTo(0,0);
   const keys={},inp={x:0,y:0,dash:false};let joy=null,paused=false,pickEl=null,alive=true,bagEl=null;
