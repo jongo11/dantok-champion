@@ -77,7 +77,7 @@ class Fight {
   wind() { const e = this.e, a = this.cur(); e.k = 'wind'; e.t = 0; e.T = a.w * this.rate; e.glint = 0; if (a.r) SND.fx('red'); }
   // --- 그리기 ---
   hero(x, y) {
-    const h = this.h, t = this.tm || 0; let p = loopAt(ANI.idle, t * 8), o = {}; if (this.walk) { p = loopAt(ANI.walk, t * 11); o.hop = Math.abs(Math.sin(t * 11)) * .8; }
+    const h = this.h, t = this.tm || 0; let p = loopAt(ANI.idle, t * 10), o = {}; if (this.walk) { p = loopAt(ANI.walk, t * 11); o.hop = Math.abs(Math.sin(t * 11)) * .8; }
     if (h.k === 'guard' || this.guard) { const k = Math.min(1, this.gT / .06); p = ANI.guard; o = { sx: 1 + .06 * (1 - k), sy: 1 - .05 * (1 - k) }; } if (h.k === 'par') p = at(ANI.parry, h.t / .055 + (h.par ? 0 : 2));
     if (h.k === 'atk') { const T = h.n === 1 ? [.018, .045, .085, .125, .165, .21] : [0, .04, .085, .125, .165, .21]; let i = 0; while (i < 6 && h.t >= T[i]) i++; p = ANI.atk[i]; o = { dx: Math.sin(Math.min(1, h.t / .26) * 3.14) * (h.n === 3 ? 12 : 7), hop: h.n === 3 ? Math.sin(Math.min(1, h.t / .14) * 3.14) * 8 : 0, lean: h.n === 3 ? 5 * (1 - Math.min(1, h.t / .26)) : 0 }; }
     if (h.k !== 'atk' && !this.guard && h.k !== 'par' && h.ouch < .62) { p = at(ANI.hurt, h.ouch < .05 ? 0 : 1 + (h.ouch - .05) / .063); }

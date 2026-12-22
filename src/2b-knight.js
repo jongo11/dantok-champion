@@ -1,15 +1,15 @@
-// ===== 주인공 기사: GIF 두 개에서 뽑은 프레임(art/knight.webp)을 이어서 움직인다 =====
+// ===== 주인공 기사: GIF 세 개에서 뽑은 프레임(art/knight.webp)을 이어서 움직인다 =====
 // 원래 장비는 그림 그대로 쓰고, 꾸미기로 바꾼 부위만 다른 조각으로 갈아 끼운다
 // 조각 이름: 프레임 + b 몸, c 망토, w 칼, h 투구, s 방패 / KF: 프레임별 투구 [회전, x, y], 칼 [날밑, 끝], 방패 [x, y, 반지름, 회전, 뒷면]
 const KN = '%KNIGHT_PNG%', KD = /*%KNIGHT_JSON%*/{}, KR = KD.r, KF = KD.f;
-const ANI = { idle: ['a00', 'a02', 'a04', 'a06', 'a06', 'a04', 'a02'], walk: ['a08', 'a09', 'a10', 'a11', 'a12', 'a11'], atk: ['a16', 'a17', 'a18', 'a19', 'a20', 'a21', 'a22'], guard: 'a27', parry: ['a23', 'a24', 'a25', 'a26', 'a27'], hurt: ['b06', 'b08', 'b09', 'b11', 'b12', 'b13', 'b14', 'b15', 'b16', 'b18'] };
+const ANI = { idle: Array.from({ length: 15 }, (_, i) => 'c' + String(i).padStart(2, '0')), walk: ['a08', 'a09', 'a10', 'a11', 'a12', 'a11'], atk: ['a16', 'a17', 'a18', 'a19', 'a20', 'a21', 'a22'], guard: 'a27', parry: ['a23', 'a24', 'a25', 'a26', 'a27'], hurt: ['b06', 'b08', 'b09', 'b11', 'b12', 'b13', 'b14', 'b15', 'b16', 'b18'] };
 const TINT = { steel: '#a9c4ea', blue: '#3f78dc', crimson: '#cc2f3e', shadow: '#5a4a90', gold: '#eba72c' };
 const DYE = { red: '#ff3a3a', navy: '#3568d8', green: '#3fa850', royal: '#9a4ae8', night: '#4a4468', white: '#f4f0e4' };
 const at = (L, k) => L[Math.max(0, Math.min(L.length - 1, Math.floor(k)))], loopAt = (L, k) => L[Math.floor(k) % L.length];
 async function mkKnight() {
   const im = new Image(); im.src = KN; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
   for (const n of Object.keys(KR).sort((a, b) => KR[b][3] - KR[a][3])) { const [x, y, w, h] = KR[n]; addImg('k_' + n, w, h, g.getImageData(x, y, w, h).data, 0, 0, .2); }
-  REG.h_iron = { ...REG.k_a00h, px: 318 - KR.a00h[4], py: 198 - KR.a00h[5] }; REG.w_sword = { ...REG.k_a00w }; REG.s_wood = { ...REG.k_a27s };
+  REG.h_iron = { ...REG.k_c00h, px: 320 - KR.c00h[4], py: 205 - KR.c00h[5] }; REG.w_sword = { ...REG.k_c00w }; REG.s_wood = { ...REG.k_a27s };
   REG.b_leather = { ...REG.k_a27b }; for (const a in TINT) REG['b_' + a] = { ...REG.k_a27b, d: [2, TINT[a]] }; REG.c_none = { ...REG.k_a16c }; for (const a in DYE) REG['c_' + a] = { ...REG.k_a16c, d: [3, DYE[a]] };
 }
 // l=장비, n=프레임, (x, y)=발 위치

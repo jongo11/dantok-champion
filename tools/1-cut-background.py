@@ -1,8 +1,8 @@
-# 기사 GIF 두 개에서 쓸 프레임을 골라 배경과 바닥 그림자를 지운다
+# 기사 GIF 세 개에서 쓸 프레임을 골라 배경과 바닥 그림자를 지운다
 from PIL import Image,ImageDraw;import numpy as np,sys
 from scipy import ndimage as nd
-SRC={'a':sys.argv[1],'b':sys.argv[2]};OUT=sys.argv[3]
-USE={'a':[0,2,4,6,8,9,10,11,12,16,17,18,19,20,21,22,23,24,25,26,27],'b':[6,8,9,11,12,13,14,15,16,18]}
+SRC={'a':sys.argv[1],'b':sys.argv[2],'c':sys.argv[3]};OUT=sys.argv[4]
+USE={'c':list(range(15)),'a':[8,9,10,11,12,16,17,18,19,20,21,22,23,24,25,26,27],'b':[6,8,9,11,12,13,14,15,16,18]}
 for k,p in SRC.items():
     im=Image.open(p);bg=None
     for f in range(im.n_frames):
@@ -10,8 +10,9 @@ for k,p in SRC.items():
         if bg is None:bg=np.median(a[10:60,10:120].reshape(-1,3),0)
         if f not in USE[k]:continue
         mx,mn=a.max(2),a.min(2);sat=mx-mn
-        tight=k=='b' and f<8
-        ok=(mx>=17)&(((sat<12)&(mx<46)) if tight else ((sat<15)&(mx<56)|(sat<46)&(mx<70)))
+        # 배경과 바닥 그림자는 푸른 기가 도는 어두운색이다. 붉은 기가 도는 어두운 신발과 가죽은 남긴다
+        ok=(mx>=16)&(mx<=bg.max()+11)&(sat<15)&(a[...,2]>=a[...,0]-1)
+        if k=='b' and f<8:ok=(mx>=17)&(sat<12)&(mx<46)
         core=nd.binary_erosion(ok,nd.generate_binary_structure(2,1),border_value=1)
         lab,_=nd.label(core);sea=lab==lab[5,5]
         sea=nd.binary_dilation(sea,nd.generate_binary_structure(2,2))&ok
@@ -28,4 +29,8 @@ for k,p in SRC.items():
         if k=='a' and f in(23,24,25,26):
             sh=((x-429)/36)**2+((y-220)/52)**2<1;A=np.where((x>400)&~sh&(mx<120),0,A)
         A[A<40]=0
+        # 몸의 가장자리를 매끈하게 다듬고, 새로 채운 칸은 테두리 색으로 칠한다
+        if not(k=='b' and f<8):
+            m=big&(A>0);cy=(b>r+40)&(g>r+40)&(mx>70);cy|=(mx>205)&(sat<70)&nd.binary_dilation(cy,iterations=7)&(k=='a')&(17<=f<=21);cy&=(k=='a')&(17<=f<=26);con=nd.binary_opening(m&((mx>=62)|(sat>=26))&~cy,iterations=1);m2=m&(nd.distance_transform_edt(~con)<=3.6);m=m2|(nd.binary_fill_holes(m2)&m)|(cy&m);sm=nd.gaussian_filter(nd.binary_closing(np.pad(m,8),iterations=2)[8:-8,8:-8].astype(float),1.1)>.5
+            hole2=sm&~big;A=np.where(big,0,A);A=np.where(sm,255,A);edge=sm&~nd.binary_erosion(sm);a=a.copy();a[hole2|(edge&(mx<75)&(sat<22))]=(10,7,10)
         Image.fromarray(np.dstack([a,A]).astype('uint8')).save(f'{OUT}/{k}{f:02d}.png')

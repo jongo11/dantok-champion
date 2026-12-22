@@ -18,7 +18,7 @@ const kakaoBtn = (x, y, w, h) => button(x, y, w, h, '카카오 로그인', login
 const sheet = (x, y, w, h) => { box(x, y + 4, w, h, '#0c0814', .5); box(x, y, w, h, '#1b1422'); box(x + 3, y + 3, w - 6, h - 6, '#f6ecd2', 1, '#ead9b4'); };
 function pauseBtn(x, y, z) { hit(x - 6, y - 6, z + 12, z + 12, () => { scene.paused = !scene.paused; SND.fx('tap'); }, 1); box(x, y, z, z, '#1b1422', .75); rect(x + 12, y + 11, 5, 16, '#ffffff'); rect(x + 21, y + 11, 5, 16, '#ffffff'); }
 function pausePanel(f) { hits = []; rect(0, 0, W, H, '#0c0814', .6); const y = H * .3; sheet(40, y, W - 80, 236); text('잠깐 멈춤', W / 2, y + 42, 25, '#3a2a30', { al: 'c' }); button(62, y + 60, W - 124, 46, '계속하기', () => f.paused = 0); button(62, y + 116, 111, 44, SAVE.snd ? '소리 켬' : '소리 끔', () => { SAVE.snd = !SAVE.snd; SND.set(SAVE.snd); keep(); }, { c: BLUE, size: 16 }); button(W - 173, y + 116, 111, 44, SAVE.vib ? '진동 켬' : '진동 끔', () => { SAVE.vib = !SAVE.vib; keep(); }, { c: BLUE, size: 16 }); button(62, y + 170, W - 124, 44, '그만두기', () => { f.paused = 0; FXS.slow = FXS.stop = 0; if (f.score) finish(f); else goto(new Title()); }, { c: GRAY, size: 17 }); }
-const heroAt = (l, x, y, p = loopAt(ANI.idle, time * 8), o = {}) => { spr('sh', x, y + 1, { mid: 1, c: '#1b1430', a: .3 }); knight(l, p, x, y, 1, o); };
+const heroAt = (l, x, y, p = loopAt(ANI.idle, time * 10), o = {}) => { spr('sh', x, y + 1, { mid: 1, c: '#1b1430', a: .3 }); knight(l, p, x, y, 1, o); };
 const coins = () => { const s = SAVE.me.coin.toLocaleString(), w = tw(s, 17) + 42; box(W - w - 10, 10, w, 32, '#1b1422', .85); spr('coin', W - w + 8, 26, { k: 1.9, mid: 1 }); text(s, W - 20, 32, 17, '#ffd84a', { al: 'r' }); };
 class Title {
   enter() { SND.play('menu'); loadRank(); P.length = F.length = 0; this.c = 0; }
