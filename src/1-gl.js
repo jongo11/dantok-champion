@@ -50,19 +50,23 @@ function spr(name, x, y, o = {}) { const r = REG[name]; if (!r) return; const K 
 // --- 글자 ---
 const gc = document.createElement('canvas'), g2 = gc.getContext('2d', { willReadFrequently: true });
 function glyph(ch, px) {
-  const key = ch + px; let g = GLY.get(key); if (g) return g; const font = `800 ${px}px Pre,system-ui,sans-serif`; g2.font = font; const adv = g2.measureText(ch).width, w = Math.min(400, Math.ceil(adv) + 4), h = Math.ceil(px * 1.4); let r = place(w, h); if (!r) { flush(); resetGlyphs(); r = place(w, h); }
+  const key = ch + px; let g = GLY.get(key); if (g) return g; const font = px / S > 15.6 ? `800 ${px}px Ser,Pre,system-ui,sans-serif` : `800 ${px}px Pre,system-ui,sans-serif`; g2.font = font; const adv = g2.measureText(ch).width, w = Math.min(400, Math.ceil(adv) + 4), h = Math.ceil(px * 1.4); let r = place(w, h); if (!r) { flush(); resetGlyphs(); r = place(w, h); }
   gc.width = w; gc.height = h; g2.font = font; g2.fillStyle = '#fff'; g2.fillText(ch, 2, Math.round(px * 1.05)); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, gl.RGBA, gl.UNSIGNED_BYTE, gc); g = { r, adv, em: /\p{Extended_Pictographic}/u.test(ch) }; GLY.set(key, g); return g;
 }
 const chars = s => [...String(s)].filter(c => c !== '\ufe0f' && c !== '\u200d');
 function tw(s, size) { const px = Math.round(size * S); let w = 0; for (const ch of chars(s)) w += glyph(ch, px).adv; return w / S; }
 function text(s, x, y, size, c = '#ffffff', o = {}) {
   const L = chars(s), px = Math.max(4, Math.round(size * S)); if (o.al === 'c') x -= tw(s, size) / 2; else if (o.al === 'r') x -= tw(s, size);
-  const go = (dx, dy, col) => { let cx = Math.round((x + dx) * S) / S; const ty = Math.round((y + dy - size * 1.05) * S) / S; for (const ch of L) { const g = glyph(ch, px); if (ch !== ' ') { const l = cx - 2 / S, w = g.r.w / S, h = g.r.h / S; quad([l, ty, l + w, ty, l + w, ty + h, l, ty + h], g.r, col, o.a ?? 1, g.em && col === c ? 0 : 1, 0); } cx += Math.round(g.adv) / S; } };
-  if (o.ol) { const q = o.olw || size * .1, e = q * .72; for (const [i, j] of [[-q, 0], [q, 0], [0, -q], [0, q], [-e, -e], [e, -e], [-e, e], [e, e]]) go(i, j, o.ol); go(0, q * 1.9, o.ol); } go(0, 0, c);
+  const go = (dx, dy, col, c2) => { let cx = Math.round((x + dx) * S) / S; const ty = Math.round((y + dy - size * 1.05) * S) / S; for (const ch of L) { const g = glyph(ch, px); if (ch !== ' ') { const l = cx - 2 / S, w = g.r.w / S, h = g.r.h / S; quad([l, ty, l + w, ty, l + w, ty + h, l, ty + h], g.r, col, o.a ?? 1, g.em && col === c ? 0 : 1, 0, c2); } cx += Math.round(g.adv) / S; } };
+  if (o.ol) { const q = o.olw || size * .1, e = q * .72; for (const [i, j] of [[-q, 0], [q, 0], [0, -q], [0, q], [-e, -e], [e, -e], [-e, e], [e, e]]) go(i, j, o.ol); go(0, q * 1.9, o.ol); } go(0, 0, c, o.c2);
 }
 function fit(s, size, w) { let L = chars(s); if (tw(s, size) <= w) return s; while (L.length && tw(L.join('') + '…', size) > w) L.pop(); return L.join('') + '…'; }
 // 도트 모서리 상자
 function box(x, y, w, h, c, a = 1, c2 = c) { const u = 2; rect(x + 3 * u, y, w - 6 * u, u, c, a); rect(x + u + 1, y + u, w - 2 * u - 2, u, c, a); grad(x, y + 3 * u, w, h - 6 * u, c, a, c2, a); rect(x + 1, y + 2 * u, w - 2, u, c, a); rect(x + 1, y + h - 3 * u, w - 2, u, c2, a); rect(x + u + 1, y + h - 2 * u, w - 2 * u - 2, u, c2, a); rect(x + 3 * u, y + h - u, w - 6 * u, u, c2, a); }
+// 쇠테: 바깥 검은 선, 비스듬히 깎인 쇠, 안쪽 그늘, 모서리 징
+const IRON = ['#a7a59f', '#4b4844'], GOLD = ['#e3bd6c', '#7a5426'];
+const rivet = (x, y, m = IRON) => { rect(x - 2.5, y - 2.5, 5, 5, '#14100e'); rect(x - 2, y - 2, 4, 4, m[1]); rect(x - 2, y - 2, 2.6, 2.6, m[0]); };
+function frame9(x, y, w, h, c, c2, m = IRON, t = 5, rv = 1) { box(x, y, w, h, '#14100e'); box(x + 2, y + 2, w - 4, h - 4, m[0], 1, m[1]); rect(x + 8, y + 3, w - 16, 1.2, '#ffffff', .35); box(x + 1 + t, y + 1 + t, w - 2 - 2 * t, h - 2 - 2 * t, '#14100e'); box(x + 2.5 + t, y + 2.5 + t, w - 5 - 2 * t, h - 5 - 2 * t, c, 1, c2); grad(x + 8 + t, y + 3 + t, w - 16 - 2 * t, 6, '#000000', .32, '#000000', 0); if (rv) for (const [a, b] of [[7, 7], [w - 7, 7], [7, h - 7], [w - 7, h - 7]]) rivet(x + a, y + b, m); }
 // --- 화면 합성: 충격파로 휘고, 색이 번지고, 번쩍인다 ---
 let fbT, fbF;
 const pC = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;uniform sampler2D t;uniform vec2 sz,fs;uniform float mg;uniform vec4 sw[3];uniform vec2 sh;uniform float ch,gr,vg,zm;uniform vec4 fl;varying vec2 u;
