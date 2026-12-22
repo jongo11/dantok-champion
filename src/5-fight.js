@@ -26,7 +26,7 @@ const MOVES = [
   [{ ...HIT, T: T1, L: ANI.atkUp }, { ...HIT, T: T2, L: ANI.atkUp.slice(1) }, { ...BIG, T: [.04, .1, .135, .17, .205, .265, .325, .39], L: ANI.heavyUp }],
   [{ ...HIT, T: T1, L: ANI.one }, { ...HIT, T: T2, L: ANI.two }, { hit: .3, next: .5, end: .68, guard: .34, pow: 2.6, add: .32, big: 2, T: [.04, .09, .14, .19, .24, .29, .325, .36, .41, .46, .52, .59], L: ANI.final }]
 ];
-const UP = 30, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a', '#ff4a34'], [1.9, '#ffd23f', '#ffb81a']]; // 30콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
+const UP = 10, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a', '#ff4a34'], [1.9, '#ffd23f', '#ffb81a']]; // 10콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
 const PERF = .13, BLOCK = .32, LATE = .07; // 완벽하게 막는 시간, 그냥 막는 시간, 살짝 늦어도 봐주는 시간
 // 공격 묶음: w=준비 시간, r=빨간 공격(막지 말고 때려야 함), h=묵직함, f=속임수
 const w_ = (w, o = {}) => ({ w, ...o }), PAT = {
@@ -93,7 +93,7 @@ class Fight {
     if (h.k === 'atk') { const m = this.mv; let i = 0; while (i < m.L.length - 1 && h.t >= m.T[i]) i++; p = m.L[i]; if (Array.isArray(p)) [p, sl] = p; o = { dx: m.big ? 9 * eo(cl((h.t - m.hit + .05) / .06, 0, 1)) * (1 - cl((h.t - m.next - .035) / (m.end - m.next - .035), 0, 1)) : Math.sin(Math.min(1, h.t / .26) * 3.14) * 7 }; }
     if (h.k !== 'atk' && !this.guard && h.k !== 'par' && h.ouch < .62) { p = at(ANI.hurt, h.ouch < .05 ? 0 : 1 + (h.ouch - .05) / .063); }
     if (this.dead) { const k = Math.min(1, Math.max(0, h.t - .16) / .5); p = h.t < .05 ? 'b06' : h.t < .1 ? 'b08' : h.t < .16 ? 'b09' : 'b11'; o = { lean: -58 * eo(k), hop: Math.sin(k * 3.14) * 10 + 6 * k, dx: 26 * k }; }
-    if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && LV[h.up - 1][2]]; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); knight(SAVE.me.look, p, X, y, 1, o);
+    if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && LV[h.up - 1][2]]; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); if (this.lv > 1 && !this.dead) o.glow = [LV[this.lv - 1][1], this.lv]; knight(SAVE.me.look, p, X, y, 1, o);
   }
   foe(x, y) {
     const e = this.e, f = this.f, t = this.tm || 0, a = e.k === 'wind' ? this.cur() : null; let o = { arm: IDLE.arm + Math.sin(t * 3 + 2) * 3, wa: IDLE.wa + Math.sin(t * 3 + 2) * 4, sy: 1 + Math.sin(t * 3 + 2) * .02, hy: Math.sin(t * 3 + 1) * .4 }; const B = { arm: -146, wa: -128, lean: -11 }, E = { arm: 25, wa: 32, lean: 17 };
