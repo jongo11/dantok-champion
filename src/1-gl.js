@@ -4,7 +4,7 @@ const gl = cv.getContext('webgl', { alpha: false, antialias: false });
 const W = 360; let H = 680;                        // 글자·버튼용 논리 좌표
 let VX = 0, VY = 0, VW = 720, VH = 1360, S = 2;    // 실제 화면 영역
 let PX = 5, SW = 144, SH = 272;                    // 도트 한 칸 크기, 전투 장면 크기
-const RES = 5, AW = 4096, AT = 3072;
+const RES = 5, AW = 4096, AT = 4096;
 function prog(vs, fs) {
   const p = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
