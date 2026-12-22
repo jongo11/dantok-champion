@@ -14,7 +14,7 @@ html=f'''<!DOCTYPE html>
 <meta name="description" content="적의 공격을 막고, 틈을 노려 때리세요. 친구들과 겨루는 타이밍 격투 게임">
 <meta property="og:type" content="website"><meta property="og:title" content="막고 때려!"><meta property="og:description" content="적의 공격을 막고, 틈을 노려 때리세요. 이번 주 1등은 누구?"><meta property="og:image" content="{U}og.jpg"><meta property="og:url" content="{U}">
 <meta name="claude:search" content="막고 때려! 투구를 쓴 캐릭터가 적의 공격 순간에 맞춰 막고 때리는 도트 격투 게임. 세로 휴대폰 화면, 카카오 로그인, 주간 랭킹, 캐릭터 꾸미기.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#1b1422">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#1b1422">
 <style>@font-face{{font-family:Pre;font-weight:800;src:url(data:font/woff2;base64,{f})}}html,body{{margin:0;height:100%;background:#1b1422;overflow:hidden;overscroll-behavior:none}}canvas{{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}</style></head>
 <body><canvas id="c" role="img" aria-label="막고 때려! 게임 화면"></canvas>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script><script>
