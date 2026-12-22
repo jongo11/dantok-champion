@@ -1,6 +1,21 @@
-# 단톡 챔피언
+# 막고 때려!
 
-동생들과 겨루는 아레나 생존 액션 게임. 카카오 로그인 + Supabase 랭킹.
+단톡방 친구들과 랭킹을 겨루는 타이밍 격투 게임. 적이 공격하는 순간에 막고, 비틀거릴 때 때린다.
 
-- 게임: index.html (GitHub Pages로 배포)
-- 랭킹 DB 설정: supabase-setup.sql
+- 주소: https://jongo11.github.io/dantok-champion/ (`main`의 `index.html`이 그대로 배포됨)
+- 화면은 WebGL 캔버스 하나에 직접 그린다. 그림과 소리는 모두 `src/`의 코드로 만든다.
+- 고칠 때는 `src/`를 고친 뒤 `python3 build.py`를 실행한다. (`pip install fonttools brotli` 필요)
+
+| 파일 | 내용 |
+| --- | --- |
+| `src/1-gl.js` | 그리기 도구, 충격파와 색 번짐 |
+| `src/2-art.js` | 캐릭터, 적, 장비, 배경 그림 |
+| `src/3-sound.js` | 효과음과 배경음악 |
+| `src/4-save.js` | 장비 목록과 가격, 저장, 카카오 로그인, 랭킹 |
+| `src/5-fight.js` | 전투 규칙, 적의 공격, 타격감 |
+| `src/6-ui.js` | 첫 화면, 꾸미기, 랭킹, 결과 화면 |
+| `src/7-main.js` | 시작과 반복 |
+
+서버는 Supabase의 `profiles` 표를 쓰고, 이 게임의 기록은 `avatar.mg`에 들어간다. 표를 만드는 문장은 `profiles-setup.sql`에 있다. 주간 랭킹은 한국 시간 월요일 0시에 새로 시작한다.
+
+글꼴: Pretendard (SIL Open Font License, `font/Pretendard-LICENSE.txt`)
