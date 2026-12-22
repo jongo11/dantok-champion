@@ -49,7 +49,7 @@ class Rank {
 }
 class Dress {
   constructor() { this.s = 'helm'; this.try = { ...SAVE.me.look }; } enter() { SND.play('menu'); } step(dt) { stepFx(dt, dt); this.a = (this.a || 0) + dt; }
-  draw() { const y = Math.round(Math.min(SH * .33, 232 * S / PX * .93)), a = this.a % 3.2; ground(0, 40, y); let p; if (a > 1.6 && a < 2.2) p = ANI.guard; if (a > 2.5) p = at(ANI.atk, (a - 2.5) / .08); heroAt(this.try, SW / 2, y, p); drawParts(); }
+  draw() { const y = Math.round(Math.min(SH * .33, 232 * S / PX * .93)), A = this.a % 6.4, a = A % 3.2, hv = A > 3.2; ground(0, 40, y); let p; if (a > 1.6 && a < 2.2) p = ANI.guard; if (a > (hv ? 2.2 : 2.5)) p = hv ? at(ANI.heavy, (a - 2.2) / .07) : at(ANI.atk, (a - 2.5) / .08); heroAt(this.try, SW / 2, y, p); if (p) slash(p, SW / 2, y); drawParts(); }
   ui() {
     top('캐릭터 꾸미기'); coins(); const Y = Math.max(236, H * .4), ks = Object.keys(ITEMS), w = (W - 24) / 5; grad(0, Y, W, H - Y, '#2c2723', 1, '#14100e', 1); rect(0, Y - 3, W, 5, '#14100e'); rect(0, Y - 2, W, 2, '#8b867e'); ks.forEach((k, i) => button(12 + i * w, Y + 8, w - 4, 38, ITEMS[k].t, () => { this.s = k; }, { c: k === this.s ? REDB : GRAY, size: 15 }));
     const it = Object.entries(ITEMS[this.s].i), cw = (W - 24 - 18) / 4, ch = Math.min(100, (H - Y - 56 - 74) / 2); it.forEach(([id, [n, p]], i) => {

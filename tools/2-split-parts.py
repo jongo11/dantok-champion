@@ -6,6 +6,7 @@ HP=[(224,40),(315,40),(390,100),(389,170),(370,179),(356,199),(346,202),(300,187
 T={'a16':[[-6,-16,-1],[229,159,173,90],[405,195,31,50,-12,0]],'a17':[[-4,-4,2],[280,140,225,50],[405,207,30,48,-12,0]],'a18':[[-1,33,17],[378,263,450,278],[401,235,24,36,0,1]],'a19':[[1,33,17],[372,275,445,288],[408,231,26,36,0,1]],'a20':[[3,33,16],[352,270,419,280],[408,223,27,36,0,1]],'a21':[[4,31,14],[308,265,383,297],[425,225,16,48,0,0]],'a22':[[4,29,12],[289,249,347,293],[425,220,23,50,0,0]],
 'a23':[[5,33,19],[260,237,265,313],[432,218,34,51,0,0]],'a24':[[3,33,19],[259,235,211,300],[430,220,34,51,0,0]],'a25':[[3,33,22],[259,237,213,300],[430,220,34,51,0,0]],'a26':[[5,30,19],[258,242,242,313],[424,220,34,51,0,0]],'a27':[[5,24,15],[260,248,275,317],[418,220,35,51,0,0]],
 'b06':[[0,0,-2],[289,233,353,233],[395,213,20,30,0,0]],'b08':[[-32,-61,-10],[255,223,313,257],[377,165,28,48,-35,1]],'b09':[[-35,-69,-8],[237,237,308,263],[369,160,29,47,-38,1]],'b11':[[-30,-70,1],[215,239,281,287],[357,157,31,45,-50,1]],'b12':[[-28,-70,4],[215,245,282,290],[360,165,31,45,-50,1]],'b13':[[-26,-50,8],[245,247,308,285],[378,190,30,46,-38,1]],'b14':[[-14,-27,7],[265,255,337,279],[387,210,28,49,-25,1]],'b15':[[-2,-3,8],[281,251,359,263],[390,228,28,50,-8,1]],'b16':[[12,22,13],[309,243,381,241],[397,239,27,47,8,1]],'b18':[[11,20,9],[302,247,377,245],[399,240,17,52,8,1]]}
+T.update(json.load(open(G+'/e.json'))) # 강한 공격
 yy,xx=np.mgrid[:360,:640]
 # 숨쉬기 프레임은 첫 장의 위치를 기준으로 투구, 칼, 방패가 움직인 만큼을 찾아낸다
 C0=[[0,2,7],[277,254,340,291],[394,226,32,49,0,0]]
@@ -41,7 +42,7 @@ for n,(H,W,S) in T.items():
     fx=((b>r+45)&(g>r+45)&~mh)|((mx>225)&(sat<60)&~mh&(xx>330)&(n in('a18','a19','a20','a23')))|((r>200)&(b<120)&(n in('b06','b08','b09'))) # 칼자국과 불꽃은 몸에 남긴다
     if n=='b06':ms&=False
     if bk:ms&=~((r>g+22)&(r>85)&(mx<190)&(xx<sx+4)) # 방패 뒤의 손은 남긴다
-    s_=on&ms&~fx&~(mh&(bk==1));w_=on&mw&~s_&~fx&~(mh&(n!='a17'));h_=on&mh&~s_&~w_&~fx;rest=on&~s_&~w_&~h_
+    s_=on&ms&~fx&~(mh&(bk==1));w_=on&mw&~s_&~fx&~(mh&(n not in('a17','e08','e10','e12')));h_=on&mh&~s_&~w_&~fx;rest=on&~s_&~w_&~h_
     B=keep(a,rest)
     # 떼어 낸 자리는 가장 가까운 몸 색으로 채운다. 투구 자리는 목 둘레만 채운다
     hole=s_|w_|(h_&nd.binary_dilation(rest,iterations=9)&(yy>dy+165));src=~(s_|w_|h_|fx);i,j=nd.distance_transform_edt(~src,return_distances=False,return_indices=True);B[hole]=a[i[hole],j[hole]];B[hole&(B[...,3]==0)]=0
@@ -52,10 +53,20 @@ for n,(H,W,S) in T.items():
     out[n+'b']=keep(B,(B[...,3]>0)&~cl);out[n+'c']=keep(B,cl);out[n+'w']=keep(a,w_);out[n+'h']=keep(a,h_)
     if s_.any():out[n+'s']=keep(a,s_)
     info[n]=[H,W,S]
-R={};x=y=rh=0;WD=1536;S=Image.new('RGBA',(WD,4096))
+R={};x=y=rh=0;WD=1536;S=Image.new('RGBA',(WD,8192))
 for n,a in sorted(out.items(),key=lambda t:-np.ptp(np.where(t[1][...,3])[0])):
     ys,xs=np.where(a[...,3]);x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1;w,h=x1-x0,y1-y0
     if x+w>WD:x=0;y+=rh;rh=0
     S.paste(Image.fromarray(a[y0:y1,x0:x1]),(x,y));R[n]=[int(v) for v in(x,y,w,h,x0,y0)];x+=w;rh=max(rh,h)
 S=S.crop((0,0,WD,y+rh));al=np.asarray(S)[...,3]>0;P=S.convert('RGB').quantize(255,method=Image.Quantize.MEDIANCUT,dither=0);p=np.asarray(P).copy();p[~al]=255;Q=Image.fromarray(p,'P');Q.putpalette(P.getpalette()[:765]+[0,0,0]);Q.info['transparency']=255;Q.convert('RGBA').save(OUT+'/knight.webp',lossless=True,quality=100,method=6)
-json.dump({'r':R,'f':info},open(OUT+'/knight.json','w'),separators=(',',':'));print(S.size)
+# 강한 공격의 칼자국과 흙먼지는 반투명이라 따로 모은다
+X={};x=y=rh=0;WX=1536;S2=Image.new('RGBA',(WX,4096))
+for n in sorted(T):
+    if n[0]!='e':continue
+    a=np.asarray(Image.open(f'{G}/{n}f.png')).copy();a[a[...,3]<14]=0;ys,xs=np.where(a[...,3])
+    if len(ys)<40:continue
+    x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1;w,h=x1-x0,y1-y0
+    if x+w>WX:x=0;y+=rh+2;rh=0
+    S2.paste(Image.fromarray(a[y0:y1,x0:x1]),(x,y));X[n]=[int(v) for v in(x,y,w,h,x0,y0)];x+=w+2;rh=max(rh,h)
+S2=S2.crop((0,0,WX,y+rh));S2.save(OUT+'/slash.webp',quality=82,alpha_quality=85,method=6);print(S2.size)
+json.dump({'r':R,'f':info,'x':X},open(OUT+'/knight.json','w'),separators=(',',':'));print(S.size)
