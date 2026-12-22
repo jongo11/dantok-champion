@@ -50,7 +50,7 @@ function spr(name, x, y, o = {}) { const r = REG[name]; if (!r) return; const K 
 // --- 글자 ---
 const gc = document.createElement('canvas'), g2 = gc.getContext('2d', { willReadFrequently: true });
 function glyph(ch, px) {
-  const key = ch + px; let g = GLY.get(key); if (g) return g; const font = px / S > 15.6 ? `800 ${px}px Ser,Pre,system-ui,sans-serif` : `800 ${px}px Pre,system-ui,sans-serif`; g2.font = font; const adv = g2.measureText(ch).width, w = Math.min(400, Math.ceil(adv) + 4), h = Math.ceil(px * 1.4); let r = place(w, h); if (!r) { flush(); resetGlyphs(); r = place(w, h); }
+  const key = ch + px; let g = GLY.get(key); if (g) return g; const font = `800 ${px}px Pre,system-ui,sans-serif`; g2.font = font; const adv = g2.measureText(ch).width, w = Math.min(400, Math.ceil(adv) + 4), h = Math.ceil(px * 1.4); let r = place(w, h); if (!r) { flush(); resetGlyphs(); r = place(w, h); }
   gc.width = w; gc.height = h; g2.font = font; g2.fillStyle = '#fff'; g2.fillText(ch, 2, Math.round(px * 1.05)); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, gl.RGBA, gl.UNSIGNED_BYTE, gc); g = { r, adv, em: /\p{Extended_Pictographic}/u.test(ch) }; GLY.set(key, g); return g;
 }
 const chars = s => [...String(s)].filter(c => c !== '\ufe0f' && c !== '\u200d');
@@ -63,10 +63,18 @@ function text(s, x, y, size, c = '#ffffff', o = {}) {
 function fit(s, size, w) { let L = chars(s); if (tw(s, size) <= w) return s; while (L.length && tw(L.join('') + '…', size) > w) L.pop(); return L.join('') + '…'; }
 // 도트 모서리 상자
 function box(x, y, w, h, c, a = 1, c2 = c) { const u = 2; rect(x + 3 * u, y, w - 6 * u, u, c, a); rect(x + u + 1, y + u, w - 2 * u - 2, u, c, a); grad(x, y + 3 * u, w, h - 6 * u, c, a, c2, a); rect(x + 1, y + 2 * u, w - 2, u, c, a); rect(x + 1, y + h - 3 * u, w - 2, u, c2, a); rect(x + u + 1, y + h - 2 * u, w - 2 * u - 2, u, c2, a); rect(x + 3 * u, y + h - u, w - 6 * u, u, c2, a); }
-// 쇠테: 바깥 검은 선, 비스듬히 깎인 쇠, 안쪽 그늘, 모서리 징
-const IRON = ['#a7a59f', '#4b4844'], GOLD = ['#e3bd6c', '#7a5426'];
-const rivet = (x, y, m = IRON) => { rect(x - 2.5, y - 2.5, 5, 5, '#14100e'); rect(x - 2, y - 2, 4, 4, m[1]); rect(x - 2, y - 2, 2.6, 2.6, m[0]); };
-function frame9(x, y, w, h, c, c2, m = IRON, t = 5, rv = 1) { box(x, y, w, h, '#14100e'); box(x + 2, y + 2, w - 4, h - 4, m[0], 1, m[1]); rect(x + 8, y + 3, w - 16, 1.2, '#ffffff', .35); box(x + 1 + t, y + 1 + t, w - 2 - 2 * t, h - 2 - 2 * t, '#14100e'); box(x + 2.5 + t, y + 2.5 + t, w - 5 - 2 * t, h - 5 - 2 * t, c, 1, c2); grad(x + 8 + t, y + 3 + t, w - 16 - 2 * t, 6, '#000000', .32, '#000000', 0); if (rv) for (const [a, b] of [[7, 7], [w - 7, 7], [7, h - 7], [w - 7, h - 7]]) rivet(x + a, y + b, m); }
+// --- 화면 틀과 아이콘(art/ui.webp): 화면 크기에 맞춰 한 번 줄여 두고 쓴다. K=그림 한 칸의 크기 ---
+const UJ = /*%UI_JSON%*/{}, UK = 1 / 2.1, UIM = new Image();
+function uiR(n, K) { const z = Math.min(1.5, Math.round(K * S * 200) / 200), key = 'ui ' + n + z; let g = GLY.get(key); if (g) return g; const [sx, sy, sw, sh] = UJ[n], w = Math.max(1, Math.round(sw * z)), h = Math.max(1, Math.round(sh * z)); let r = place(w, h); if (!r) { flush(); resetGlyphs(); r = place(w, h); } gc.width = w; gc.height = h; g2.imageSmoothingQuality = 'high'; g2.drawImage(UIM, sx, sy, sw, sh, 0, 0, w, h); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, gl.RGBA, gl.UNSIGNED_BYTE, gc); GLY.set(key, r); return r; }
+const snap = v => Math.round(v * S) / S;
+// 아이콘: 가운데가 (x, y). z=잠깐 키우거나 줄이는 정도
+function icon(n, x, y, K = UK, o = {}) { const r = uiR(n, K), z = o.z || 1, w = UJ[n][2] * K * z, h = UJ[n][3] * K * z, l = snap(x - w / 2), t = snap(y - h / 2); quad([l, t, l + w, t, l + w, t + h, l, t + h], r, o.c || '#ffffff', o.a ?? 1, o.f || 0); }
+// 늘어나는 틀: 모서리는 그대로 두고 가운데만 늘린다. 위아래 조각이 없으면 높이에 맞춰 통째로 키운다
+function n9(n, x, y, w, h, K = UK, o = {}) {
+  const [, , sw, sh, l, r, t, b] = UJ[n]; if (!t) K = h / sh; else K = Math.min(K, h / (t + b)); K = Math.min(K, w / (l + r)); const g = uiR(n, K), fx = g.w / sw, fy = g.h / sh; x = snap(x); y = snap(y); w = snap(w); h = snap(h);
+  const X = [x, snap(x + l * K), snap(x + w - r * K), x + w], Y = t ? [y, snap(y + t * K), snap(y + h - b * K), y + h] : [y, y + h], U = [0, Math.round(l * fx), Math.round((sw - r) * fx), g.w], V = t ? [0, Math.round(t * fy), Math.round((sh - b) * fy), g.h] : [0, g.h];
+  for (let j = 0; j < V.length - 1; j++) for (let i = 0; i < 3; i++) if (X[i + 1] > X[i] && Y[j + 1] > Y[j]) quad([X[i], Y[j], X[i + 1], Y[j], X[i + 1], Y[j + 1], X[i], Y[j + 1]], { x: g.x + U[i], y: g.y + V[j], w: U[i + 1] - U[i], h: V[j + 1] - V[j] }, o.c || '#ffffff', o.a ?? 1);
+}
 // --- 화면 합성: 충격파로 휘고, 색이 번지고, 번쩍인다 ---
 let fbT, fbF;
 const pC = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;uniform sampler2D t;uniform vec2 sz,fs;uniform float mg;uniform vec4 sw[3];uniform vec2 sh;uniform float ch,gr,vg,zm;uniform vec4 fl;varying vec2 u;
@@ -77,7 +85,7 @@ o=mix(o,vec3(dot(o,vec3(.3,.6,.1)))*vec3(.8,.82,.95),gr);vec2 v=u-.5;o*=1.-vg*do
 const UC = {}; for (const n of ['t', 'sz', 'sw', 'sh', 'ch', 'gr', 'vg', 'zm', 'fl', 'fs', 'mg']) UC[n] = gl.getUniformLocation(pC, n);
 function resize() {
   const d = Math.min(window.devicePixelRatio || 1, 3), w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); if (cv.width === w && cv.height === h && fbF) return;
-  cv.width = w; cv.height = h; VH = h; VW = Math.min(w, Math.round(h / 1.55)); if (h / VW > 2.3) VH = Math.round(VW * 2.3); VX = (w - VW) >> 1; VY = (h - VH) >> 1; S = VW / W; H = VH / S;
+  cv.width = w; cv.height = h; VH = h; VW = Math.min(w, Math.round(h / 1.778)); if (h / VW > 2.3) VH = Math.round(VW * 2.3); VX = (w - VW) >> 1; VY = (h - VH) >> 1; S = VW / W; H = VH / S;
   SW = 146; PX = VW / SW; SH = Math.ceil(VH / PX);
   if (fbT) { gl.deleteTexture(fbT); gl.deleteFramebuffer(fbF); } fbT = tex(SW * RES, SH * RES, gl.LINEAR); fbF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbT, 0); resetGlyphs();
 }

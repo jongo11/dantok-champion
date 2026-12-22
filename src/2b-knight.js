@@ -8,6 +8,7 @@ const DYE = { red: '#ff3a3a', navy: '#3568d8', green: '#3fa850', royal: '#9a4ae8
 const at = (L, k) => L[Math.max(0, Math.min(L.length - 1, Math.floor(k)))], loopAt = (L, k) => L[Math.floor(k) % L.length];
 async function mkKnight() {
   const load = async (src, R, pre) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h] = R[n]; addImg(pre + n, w, h, g.getImageData(x, y, w, h).data, 0, 0, .2); } };
+  UIM.src = '%UI_PNG%'; await UIM.decode(); { const [x, y, w, h] = UJ.ninja, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(UIM, x, y, w, h, 0, 0, w, h); addImg('ninja', w, h, g.getImageData(0, 0, w, h).data, w / 2 + 2, h - 10, .193); }
   await load(SL, KX, 'x_'); await load(KN, KR, 'k_');
   REG.h_iron = { ...REG.k_c00h, px: 320 - KR.c00h[4], py: 205 - KR.c00h[5] }; REG.w_sword = { ...REG.k_c00w }; REG.s_wood = { ...REG.k_a27s };
   REG.b_leather = { ...REG.k_a27b }; for (const a in TINT) REG['b_' + a] = { ...REG.k_a27b, d: [2, TINT[a]] }; REG.c_none = { ...REG.k_a16c }; for (const a in DYE) REG['c_' + a] = { ...REG.k_a16c, d: [3, DYE[a]] };
