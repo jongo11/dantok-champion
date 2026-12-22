@@ -24,7 +24,7 @@ for k,p in SRC.items():
         # 불꽃 둘레의 어두운 번짐은 옅게 지운다
         y,x=np.mgrid[:a.shape[0],:a.shape[1]];A=al*255.;r,g,b=a[...,0],a[...,1],a[...,2];l4,n=nd.label(al,np.ones((3,3)));big=l4==1+np.argmax(nd.sum(al,l4,range(1,n+1)))
         if k=='b':
-            gl=(r>b+18)&(r>g*1.35)&((x>330) if f<8 else ~big);A=np.where(gl&(mx<165),0,A);A=np.where((~big)&(mx<120),0,A)
+            gl=(r>b+18)&(r>g*1.35)&((x>330) if f<8 else ~big);A=np.where(gl&(mx<165),0,A);A=np.where((~big)&(mx<(120 if f<8 else 205)),0,A)
             if f<8:A=np.where((x>345)&(mx<110),0,A)
         if k=='a' and f in(23,24,25,26):
             sh=((x-429)/36)**2+((y-220)/52)**2<1;A=np.where((x>400)&~sh&(mx<120),0,A)
