@@ -1,11 +1,23 @@
 // ===== 주인공 기사: GIF 네 개에서 뽑은 프레임(art/knight.webp)을 이어서 움직인다 =====
-const KN = '%KNIGHT_PNG%', KR = /*%KNIGHT_JSON%*/{}; // 프레임: [그림 안의 x, y, 너비, 높이, GIF 안의 x, y]
-const seq = (c, a, n) => Array.from({ length: n }, (_, i) => c + String(a + i).padStart(2, '0'));
-const ANI = { idle: seq('c', 0, 15), walk: seq('d', 10, 15), atk: seq('a', 16, 7), guard: 'a27', parry: seq('a', 23, 5), hurt: ['b06', 'b08', 'b09', 'b11', 'b12', 'b13', 'b14', 'b15', 'b16', 'b18'] };
+// 원래 장비는 그림 그대로 쓰고, 꾸미기로 바꾼 부위만 다른 조각으로 갈아 끼운다
+// 조각 이름: 프레임 + b 몸, c 망토, w 칼, h 투구, s 방패 / KF: 프레임별 투구 [회전, x, y], 칼 [날밑, 끝], 방패 [x, y, 반지름, 회전, 뒷면]
+const KN = '%KNIGHT_PNG%', KD = /*%KNIGHT_JSON%*/{}, KR = KD.r, KF = KD.f;
+const ANI = { idle: Array.from({ length: 15 }, (_, i) => 'c' + String(i).padStart(2, '0')), walk: Array.from({ length: 15 }, (_, i) => 'd' + (10 + i)), atk: ['a16', 'a17', 'a18', 'a19', 'a20', 'a21', 'a22'], guard: 'a27', parry: ['a23', 'a24', 'a25', 'a26', 'a27'], hurt: ['b06', 'b08', 'b09', 'b11', 'b12', 'b13', 'b14', 'b15', 'b16', 'b18'] };
+const TINT = { steel: '#a9c4ea', blue: '#3f78dc', crimson: '#cc2f3e', shadow: '#5a4a90', gold: '#eba72c' };
+const DYE = { red: '#ff3a3a', navy: '#3568d8', green: '#3fa850', royal: '#9a4ae8', night: '#4a4468', white: '#f4f0e4' };
 const at = (L, k) => L[Math.max(0, Math.min(L.length - 1, Math.floor(k)))], loopAt = (L, k) => L[Math.floor(k) % L.length];
 async function mkKnight() {
   const im = new Image(); im.src = KN; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-  for (const n of Object.keys(KR).sort((a, b) => KR[b][3] - KR[a][3])) { const [x, y, w, h, u, v] = KR[n]; addImg('k_' + n, w, h, g.getImageData(x, y, w, h).data, 318 - u, 303 - v, .2); } // 기준점은 두 발 사이
+  for (const n of Object.keys(KR).sort((a, b) => KR[b][3] - KR[a][3])) { const [x, y, w, h] = KR[n]; addImg('k_' + n, w, h, g.getImageData(x, y, w, h).data, 0, 0, .2); }
+  REG.h_iron = { ...REG.k_c00h, px: 320 - KR.c00h[4], py: 205 - KR.c00h[5] }; REG.w_sword = { ...REG.k_c00w }; REG.s_wood = { ...REG.k_a27s };
+  REG.b_leather = { ...REG.k_a27b }; for (const a in TINT) REG['b_' + a] = { ...REG.k_a27b, d: [2, TINT[a]] }; REG.c_none = { ...REG.k_a16c }; for (const a in DYE) REG['c_' + a] = { ...REG.k_a16c, d: [3, DYE[a]] };
 }
-// n=프레임, (x, y)=발 위치
-const knight = (n, x, y, dir, o = {}) => spr('k_' + n, x, y - (o.hop || 0), { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1, flip: dir < 0, rot: dir * (o.lean || 0) * RAD, sx: o.sx ?? 1, sy: o.sy ?? 1 });
+// l=장비, n=프레임, (x, y)=발 위치
+function knight(l, n, x, y, dir, o = {}) {
+  const q = .2, ln = (o.lean || 0) * RAD, cs = Math.cos(ln), sn = Math.sin(ln), sx = o.sx ?? 1, sy = o.sy ?? 1, c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, hop = o.hop || 0, [H, W2, S2] = KF[n];
+  const put = (s, X, Y, e = {}) => { const u = (X - 318) * q * sx, v = (Y - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, rot: dir * (ln + (e.rot || 0)) }); }, raw = (k, d) => { const r = KR[n + k]; if (r) put('k_' + n + k, r[4], r[5], d ? { d } : {}); };
+  const shield = () => { if (l.shield === 'wood') { raw('s'); return; } if (n !== 'b06') put('s_' + l.shield, S2[0], S2[1], { k: S2[3] / 47, rot: S2[4] * RAD, sx: sx * Math.max(.45, S2[2] / 31) }); };
+  const weapon = () => { if (l.weapon === 'sword') { raw('w'); return; } const [a, b, e, f] = W2, L = Math.hypot(e - a, f - b); put('w_' + l.weapon, a - (e - a) / L * 14, b - (f - b) / L * 14, { k: .86, rot: Math.atan2(f - b, e - a) + Math.PI / 2 }); };
+  const helm = () => { if (l.helm === 'iron') { raw('h'); return; } const r = H[0] * RAD, u = 6, v = 76; put('h_' + l.helm, 310 + H[1] + u * Math.cos(r) - v * Math.sin(r), 120 + H[2] + u * Math.sin(r) + v * Math.cos(r), { k: 1.13, rot: r }); };
+  if (S2[5] && l.shield !== 'wood') shield(); raw('c', DYE[l.cape] && [3, DYE[l.cape]]); raw('b', TINT[l.armor] && [2, TINT[l.armor]]); if (S2[5] && l.shield === 'wood') shield(); weapon(); helm(); if (!S2[5]) shield();
+}

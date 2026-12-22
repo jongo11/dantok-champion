@@ -14,7 +14,9 @@ function tex(w, h, f = gl.NEAREST) { const t = gl.createTexture(); gl.bindTextur
 const pQ = prog(`attribute vec4 a;attribute vec4 c;attribute vec2 e;uniform vec2 r;uniform float fy;varying vec2 u;varying vec4 k;varying vec2 m;
 void main(){u=a.zw;k=c;m=e;gl_Position=vec4(a.x/r.x*2.-1.,(1.-a.y/r.y*2.)*fy,0.,1.);}`,
 `precision mediump float;uniform sampler2D t;varying vec2 u;varying vec4 k;varying vec2 m;
-void main(){vec4 s=texture2D(t,u);float al=s.a*k.a;if(al<.004)discard;vec3 o=mix(s.rgb*k.rgb,k.rgb,m.x);gl_FragColor=vec4(o*al,al*(1.-m.y));}`);
+void main(){vec4 s=texture2D(t,u);float al=s.a*k.a;if(al<.004)discard;vec3 o;
+if(m.x>1.5){o=s.rgb;float M=max(o.r,max(o.g,o.b)),n=min(o.r,min(o.g,o.b));bool on=m.x>2.5?M>.1:(M-n<.2&&M>.17&&M<.95);if(on){float l=clamp(m.x>2.5?M*.72:(M-.1)/.85,0.,1.);o=l<.5?mix(k.rgb*.2+vec3(.02,0.,.05),k.rgb,l*2.):mix(k.rgb,mix(k.rgb,vec3(1.),.75),l*2.-1.);}}
+else o=mix(s.rgb*k.rgb,k.rgb,m.x);gl_FragColor=vec4(o*al,al*(1.-m.y));}`);
 const LQ = ['a', 'c', 'e'].map(n => gl.getAttribLocation(pQ, n)), UQ = { r: gl.getUniformLocation(pQ, 'r'), fy: gl.getUniformLocation(pQ, 'fy') };
 const MAXQ = 8000, vb = new Float32Array(MAXQ * 40), vbo = gl.createBuffer(), ibo = gl.createBuffer(), fsq = gl.createBuffer(); let nq = 0, TW = W, TH = H;
 gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
@@ -44,7 +46,7 @@ const grad = (x, y, w, h, c, a, c2, a2) => quad([x, y, x + w, y, x + w, y + h, x
 const poly4 = (p, c, a = 1, ad = 0) => quad(p, DOT, c, a, 1, ad);
 function line(x0, y0, x1, y1, w, c, a = 1, ad = 0) { const d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / d * w / 2, ny = (x1 - x0) / d * w / 2; poly4([x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny], c, a, ad); }
 // 그림: 기준점(px,py)을 (x,y)에 맞춘다
-function spr(name, x, y, o = {}) { const r = REG[name]; if (!r) return; const K = (o.k || 1) * r.s, kx = K * (o.sx ?? 1) * (o.flip ? -1 : 1), ky = K * (o.sy ?? 1), c = Math.cos(o.rot || 0), s = Math.sin(o.rot || 0), P = []; const px = o.mid ? r.w / 2 : r.px, py = o.mid ? r.h / 2 : r.py; for (const [a, b] of [[0, 0], [r.w, 0], [r.w, r.h], [0, r.h]]) { const X = (a - px) * kx, Y = (b - py) * ky; P.push(x + X * c - Y * s, y + X * s + Y * c); } quad(P, r, o.c || '#ffffff', o.a ?? 1, o.f || 0, o.ad || 0); }
+function spr(name, x, y, o = {}) { const r = REG[name]; if (!r) return; const K = (o.k || 1) * r.s, kx = K * (o.sx ?? 1) * (o.flip ? -1 : 1), ky = K * (o.sy ?? 1), c = Math.cos(o.rot || 0), s = Math.sin(o.rot || 0), P = []; const px = o.mid ? r.w / 2 : r.px, py = o.mid ? r.h / 2 : r.py; for (const [a, b] of [[0, 0], [r.w, 0], [r.w, r.h], [0, r.h]]) { const X = (a - px) * kx, Y = (b - py) * ky; P.push(x + X * c - Y * s, y + X * s + Y * c); } const d = !o.f && (o.d || r.d); quad(P, r, d ? d[1] : o.c || '#ffffff', o.a ?? 1, d ? d[0] : o.f || 0, o.ad || 0); } // d=[2 갑옷·3 망토, 물들일 색]
 // --- 글자 ---
 const gc = document.createElement('canvas'), g2 = gc.getContext('2d', { willReadFrequently: true });
 function glyph(ch, px) {

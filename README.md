@@ -9,24 +9,24 @@
 | 파일 | 내용 |
 | --- | --- |
 | `src/1-gl.js` | 그리기 도구, 충격파와 색 번짐 |
-| `src/2-art.js` | 적과 작은 아이콘 그림 |
+| `src/2-art.js` | 적과 장비 그림 |
 | `src/2a-map.js` | 맵 네 곳. 먼 하늘과 가까운 성벽·바닥 두 겹 |
 | `src/2b-knight.js` | 주인공 기사. `art/knight.webp` 프레임을 이어서 움직임 |
 | `src/3-sound.js` | 효과음과 배경음악 |
-| `src/4-save.js` | 저장, 카카오 로그인, 랭킹 |
+| `src/4-save.js` | 장비 목록과 가격, 저장, 카카오 로그인, 랭킹 |
 | `src/5-fight.js` | 전투 규칙, 적의 공격, 타격감 |
-| `src/6-ui.js` | 첫 화면, 랭킹, 결과 화면 |
+| `src/6-ui.js` | 첫 화면, 꾸미기, 랭킹, 결과 화면 |
 | `src/7-main.js` | 시작과 반복 |
 
-서버는 Supabase의 `profiles` 표를 쓰고, 이 게임의 기록은 `avatar.mg`에 들어간다. 꾸미기를 없애기 전의 코인과 장비 기록은 지우지 않고 그대로 둔다. 표를 만드는 문장은 `profiles-setup.sql`에 있다. 주간 랭킹은 한국 시간 월요일 0시에 새로 시작한다.
+서버는 Supabase의 `profiles` 표를 쓰고, 이 게임의 기록은 `avatar.mg`에 들어간다. 표를 만드는 문장은 `profiles-setup.sql`에 있다. 주간 랭킹은 한국 시간 월요일 0시에 새로 시작한다.
 
 글꼴: Pretendard와 Hahmlet (둘 다 SIL Open Font License, `font/`에 라이선스 파일이 있음)
 
-PC에서는 F로 막고 J로 때린다. 기사 GIF를 바꿀 때는 아래 순서로 실행한다. 쓸 프레임 번호는 첫 스크립트의 `USE`에 있으므로 새 GIF에 맞게 고쳐야 한다. (`pip install pillow numpy scipy` 필요)
+PC에서는 F로 막고 J로 때린다. 기사 GIF를 바꿀 때는 아래 순서로 실행한다. 프레임 번호와 투구, 칼, 방패 위치는 두 스크립트 안의 표에 있으므로 새 GIF에 맞게 고쳐야 한다. (`pip install pillow numpy scipy` 필요)
 
 ```
 mkdir -p /tmp/frames
 python3 tools/1-cut-background.py art/knight-moves.gif art/knight-hurt.gif art/knight-idle.gif art/knight-walk.gif /tmp/frames
-python3 tools/2-pack-frames.py /tmp/frames art
+python3 tools/2-split-parts.py /tmp/frames art
 python3 build.py
 ```
