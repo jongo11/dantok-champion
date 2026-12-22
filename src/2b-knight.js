@@ -1,27 +1,34 @@
-// ===== 주인공 기사: GIF 다섯 개에서 뽑은 프레임(art/knight.webp)을 이어서 움직인다 =====
+// ===== 주인공 기사: GIF 일곱 개에서 뽑은 프레임(art/knight.webp)을 이어서 움직인다 =====
 // 원래 장비는 그림 그대로 쓰고, 꾸미기로 바꾼 부위만 다른 조각으로 갈아 끼운다
 // 조각 이름: 프레임 + b 몸, c 망토, w 칼, h 투구, s 방패 / KF: 프레임별 투구 [회전, x, y], 칼 [날밑, 끝], 방패 [x, y, 반지름, 회전, 뒷면]
-const KN = '%KNIGHT_PNG%', SL = '%SLASH_PNG%', KD = /*%KNIGHT_JSON%*/{}, KR = KD.r, KF = KD.f, KX = KD.x;
+const KN = '%KNIGHT_PNG%', SL = '%SLASH_PNG%', KD = /*%KNIGHT_JSON%*/{}, KR = KD.r, KF = KD.f, KX = KD.x, CD = /*%COMBO_JSON%*/{};
 const ANI = { idle: Array.from({ length: 15 }, (_, i) => 'c' + String(i).padStart(2, '0')), walk: Array.from({ length: 15 }, (_, i) => 'd' + (10 + i)), atk: ['a16', 'a17', 'a18', 'a19', 'a20', 'a21', 'a22'], heavy: ['e08', 'e10', 'e12', 'e13', 'e14', 'e15', 'e16', 'e18', 'e20', 'e21', 'e22', 'e23', 'e25'], guard: 'a27', parry: ['a23', 'a24', 'a25', 'a26', 'a27'], hurt: ['b06', 'b08', 'b09', 'b11', 'b12', 'b13', 'b14', 'b15', 'b16', 'b18'] };
 const TINT = { steel: '#a9c4ea', blue: '#3f78dc', crimson: '#cc2f3e', shadow: '#5a4a90', gold: '#eba72c' };
 const DYE = { red: '#ff3a3a', navy: '#3568d8', green: '#3fa850', royal: '#9a4ae8', night: '#4a4468', white: '#f4f0e4' };
 const at = (L, k) => L[Math.max(0, Math.min(L.length - 1, Math.floor(k)))], loopAt = (L, k) => L[Math.floor(k) % L.length];
+// 강화 2단계부터 쓰는 평타: [자세, 칼자국]
+ANI.atkUp = [['f07', 'f07'], ['f09', 'f09'], ['f21', 'f10'], ['f21', 'f12'], ['f21', 'f14'], ['f21', 'f16'], ['f21', 'f18']];
+ANI.heavyUp = [['g05'], ['g06', 'g06'], ['g20', 'g08'], ['g20', 'g10'], ['g20', 'g12'], ['g20', 'g14'], ['g20', 'g17'], ['g20', 'g19'], ['g21', 'g21']];
+// 강화 3단계부터 쓰는 1타, 2타, 파이널 어택
+ANI.one = [['h07', 'h07'], ['h08', 'h08'], ['h09', 'h09'], ['h18', 'h10'], ['h18', 'h12'], ['h18', 'h15'], ['h18', 'h18']];
+ANI.two = [['i07', 'i07'], ['i08', 'i08'], ['i20', 'i10'], ['i20', 'i12'], ['i20', 'i17'], ['i20', 'i20']];
+ANI.final = [['j05', 'j05'], ['j07', 'j07'], ['j09', 'j09'], ['j11', 'j11'], ['j13', 'j13'], ['j15', 'j15'], ...[16, 17, 18, 19, 20, 21, 22].map(i => ['j21', 'j' + i])];
 async function mkKnight() {
-  const load = async (src, R, pre) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h] = R[n]; addImg(pre + n, w, h, g.getImageData(x, y, w, h).data, 0, 0, .2); } };
+  const load = async (src, R, pre) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h, , , z = 1] = R[n], d = g.getImageData(x, y, w, h).data; pre === 'x_' || n > 'h' ? addFx(pre + n, w, h, d, .2 * z) : addImg(pre + n, w, h, d, 0, 0, .2); } };
   UIM.src = '%UI_PNG%'; await UIM.decode(); { const [x, y, w, h] = UJ.ninja, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(UIM, x, y, w, h, 0, 0, w, h); addImg('ninja', w, h, g.getImageData(0, 0, w, h).data, w / 2 + 2, h - 10, .193); }
   { const E = /*%FOES_JSON%*/{}, im = new Image(); im.src = '%FOES_PNG%'; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n in E) { const [x, y, w, h, px, py, z] = E[n]; addImg('e_' + n, w, h, g.getImageData(x, y, w, h).data, px, py, z); } }
-  await load(SL, KX, 'x_'); await load(KN, KR, 'k_');
-  REG.h_iron = { ...REG.k_c00h, px: 320 - KR.c00h[4], py: 205 - KR.c00h[5] }; REG.w_sword = { ...REG.k_c00w }; REG.s_wood = { ...REG.k_a27s };
-  REG.b_leather = { ...REG.k_a27b }; for (const a in TINT) REG['b_' + a] = { ...REG.k_a27b, d: [2, TINT[a]] }; REG.c_none = { ...REG.k_a16c }; for (const a in DYE) REG['c_' + a] = { ...REG.k_a16c, d: [3, DYE[a]] };
+  await load(SL, KX, 'x_'); await load(KN, KR, 'k_'); await load('%COMBO_PNG%', CD.r, 'k_'); await load('%COMBO_SLASH%', CD.x, 'x_'); Object.assign(KR, CD.r); Object.assign(KF, CD.f); Object.assign(KX, CD.x);
+  { const E = /*%GEAR_JSON%*/{}, im = new Image(); im.src = '%GEAR_PNG%'; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n in E) { const [x, y, w, h, px, py, z] = E[n]; addFx(n, w, h, g.getImageData(x, y, w, h).data, z, px, py); } } // 꾸미기 장비
+  REG.h_iron = { ...REG.k_c00h, px: 320 - KR.c00h[4], py: 205 - KR.c00h[5] }; REG.s_wood = { ...REG.k_a27s };
 }
 // l=장비, n=프레임, (x, y)=발 위치
 function knight(l, n, x, y, dir, o = {}) {
   const q = .2, ln = (o.lean || 0) * RAD, cs = Math.cos(ln), sn = Math.sin(ln), sx = o.sx ?? 1, sy = o.sy ?? 1, c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, hop = o.hop || 0, [H, W2, S2] = KF[n];
   const put = (s, X, Y, e = {}) => { const u = (X - 318) * q * sx, v = (Y - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, rot: dir * (ln + (e.rot || 0)) }); }, raw = (k, d) => { const r = KR[n + k]; if (r) put('k_' + n + k, r[4], r[5], d ? { d } : {}); };
-  const shield = () => { if (l.shield === 'wood') { raw('s'); return; } if (n !== 'b06') put('s_' + l.shield, S2[0], S2[1], { k: S2[3] / 47, rot: S2[4] * RAD, sx: sx * Math.max(.45, S2[2] / 31) }); };
+  const shield = () => { if (l.shield === 'wood') { raw('s'); return; } if (n !== 'b06') put('s_' + l.shield, S2[0], S2[1], { k: S2[3] / 52, rot: S2[4] * RAD, sx: sx * Math.max(.45, S2[2] / 31) }); };
   const weapon = () => { if (l.weapon === 'sword') { raw('w'); return; } const [a, b, e, f] = W2, L = Math.hypot(e - a, f - b); put('w_' + l.weapon, a - (e - a) / L * 14, b - (f - b) / L * 14, { k: .86, rot: Math.atan2(f - b, e - a) + Math.PI / 2 }); };
-  const helm = () => { if (l.helm === 'iron') { raw('h'); return; } const r = H[0] * RAD, u = 6, v = 76; put('h_' + l.helm, 310 + H[1] + u * Math.cos(r) - v * Math.sin(r), 120 + H[2] + u * Math.sin(r) + v * Math.cos(r), { k: 1.13, rot: r }); };
-  if (S2[5] && l.shield !== 'wood') shield(); raw('c', DYE[l.cape] && [3, DYE[l.cape]]); raw('b', TINT[l.armor] && [2, TINT[l.armor]]); if (S2[5] && l.shield === 'wood') shield(); weapon(); helm(); if (!S2[5]) shield();
+  const helm = () => { if (l.helm === 'iron') { raw('h'); return; } const r = H[0] * RAD, u = 6, v = 76; put('h_' + l.helm, 310 + H[1] + u * Math.cos(r) - v * Math.sin(r), 120 + H[2] + u * Math.sin(r) + v * Math.cos(r), { rot: r }); };
+  if (S2[5] && l.shield !== 'wood') shield(); raw('c', DYE[l.cape] && [3, DYE[l.cape]]); raw('b', TINT[l.armor] && [l.armor === 'gold' ? 2.4 : 2.2, TINT[l.armor]]); if (S2[5] && l.shield === 'wood') shield(); weapon(); helm(); if (!S2[5]) shield();
 }
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다
-const slash = (n, x, y, dir = 1) => { const r = KX[n]; if (r) spr('x_' + n, x + dir * (r[4] - 318) * .2, y + (r[5] - 303) * .2, { flip: dir < 0 }); };
+const slash = (n, x, y, tint) => { const r = KX[n]; if (r) spr('x_' + n, x + (r[4] - 318) * .2, y + (r[5] - 303) * .2, tint ? { d: [3, tint] } : {}); };
