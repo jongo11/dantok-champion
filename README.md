@@ -26,6 +26,8 @@
 
 적 일곱 종류는 `tools/5-draw-foes.py`가 부품별로 그려 `art/foes.webp`에 모은다. 모양이나 색을 고치면 `python3 tools/5-draw-foes.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
 
+꾸미기 장비는 `tools/7-draw-gear.py`가 그려 `art/gear.webp`에 모은다. 투구는 기사 GIF의 투구에 색을 입히고 뿔이나 왕관을 덧붙인 것이다. 고치면 `python3 tools/7-draw-gear.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
+
 PC에서는 F로 막고 J로 때린다. 기사 GIF를 바꿀 때는 아래 순서로 실행한다. 프레임 번호와 투구, 칼, 방패 위치는 두 스크립트 안의 표에 있으므로 새 GIF에 맞게 고쳐야 한다. (`pip install pillow numpy scipy` 필요)
 
 ```
@@ -33,7 +35,7 @@ mkdir -p /tmp/frames
 python3 tools/1-cut-background.py art/knight-moves.gif art/knight-hurt.gif art/knight-idle.gif art/knight-walk.gif /tmp/frames
 python3 tools/3-cut-heavy.py art/knight-heavy.gif /tmp/frames
 python3 tools/2-split-parts.py /tmp/frames art
-python3 tools/6-cut-combo.py art/knight-combo1.gif art/knight-combo2.gif /tmp/frames  # 30콤보 강화 평타
+python3 tools/6-cut-combo.py art/knight-combo1.gif art/knight-combo2.gif art/knight-combo3-1.gif art/knight-combo3-2.gif art/knight-combo3-3.gif /tmp/frames  # 2단계 평타, 3단계 1타·2타·파이널
 python3 tools/2-split-parts.py /tmp/frames art combo
 python3 build.py
 ```

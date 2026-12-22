@@ -42,9 +42,10 @@ for n,(H,W,S) in T.items():
     sx,sy,rx,ry,rt,bk=S;c,s=np.cos(np.radians(rt)),np.sin(np.radians(rt));p=(xx-sx)*c+(yy-sy)*s;q=-(xx-sx)*s+(yy-sy)*c;ms=(p/(rx+3*(bk==0)))**2+(q/(ry+3*(bk==0)))**2<=1
     r,g,b=(a[...,i].astype(int) for i in range(3));mx=a[...,:3].max(2).astype(int);sat=mx-a[...,:3].min(2)
     fx=((b>r+45)&(g>r+45)&~mh)|((mx>225)&(sat<60)&~mh&(xx>330)&(n in('a18','a19','a20','a23')))|((r>200)&(b<120)&(n in('b06','b08','b09'))) # 칼자국과 불꽃은 몸에 남긴다
+    if n[0] in 'hij':fx&=False
     if n=='b06':ms&=False
     if bk:ms&=~((r>g+22)&(r>85)&(mx<190)&(xx<sx+4)) # 방패 뒤의 손은 남긴다
-    s_=on&ms&~fx&~(mh&(bk==1));w_=on&mw&~s_&~fx&~(mh&(n not in('a17','e08','e10','e12','f07','f09','g05','g06')));h_=on&mh&~s_&~w_&~fx;rest=on&~s_&~w_&~h_
+    s_=on&ms&~fx&~(mh&(bk==1));w_=on&mw&~s_&~fx&~(mh&(n not in('a17','e08','e10','e12','f07','f09','g05','g06','h09','h18','j07','j11','j13')));h_=on&mh&~s_&~w_&~fx;rest=on&~s_&~w_&~h_
     B=keep(a,rest)
     # 떼어 낸 자리는 가장 가까운 몸 색으로 채운다. 투구 자리는 목 둘레만 채운다
     hole=s_|w_|(h_&nd.binary_dilation(rest,iterations=9)&(yy>dy+165));src=~(s_|w_|h_|fx);i,j=nd.distance_transform_edt(~src,return_distances=False,return_indices=True);B[hole]=a[i[hole],j[hole]];B[hole&(B[...,3]==0)]=0
@@ -63,11 +64,11 @@ for n,a in sorted(out.items(),key=lambda t:-np.ptp(np.where(t[1][...,3])[0])):
 S=S.crop((0,0,WD,y+rh));al=np.asarray(S)[...,3]>0;P=S.convert('RGB').quantize(255,method=Image.Quantize.MEDIANCUT,dither=0);p=np.asarray(P).copy();p[~al]=255;Q=Image.fromarray(p,'P');Q.putpalette(P.getpalette()[:765]+[0,0,0]);Q.info['transparency']=255;Q.convert('RGBA').save(OUT+('/combo.webp' if CB else '/knight.webp'),lossless=True,quality=100,method=6)
 if CB: # 칼자국은 화면이 커서 절반 크기로 줄여 담는다
     import glob,os;X={};x=y=rh=0;S2=Image.new('RGBA',(1536,2048))
-    for p in sorted(glob.glob(G+'/[fg]*x.png')):
+    for p in sorted(glob.glob(G+'/[f-j]*x.png')):
         im=Image.open(p).convert('RGBa').resize((320,180),Image.BOX).convert('RGBA');a=np.asarray(im).copy();a[a[...,3]<14]=0;ys,xs=np.where(a[...,3]);x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1;w,h=x1-x0,y1-y0
         if x+w>1536:x=0;y+=rh+2;rh=0
         S2.paste(Image.fromarray(a[y0:y1,x0:x1]),(x,y));X[os.path.basename(p)[:3]]=[int(v) for v in(x,y,w,h,x0*2,y0*2)]+[2];x+=w+2;rh=max(rh,h)
-    S2=S2.crop((0,0,1536,y+rh));S2.save(OUT+'/combo-slash.webp',quality=88,alpha_quality=92,method=6);json.dump({'r':R,'f':info,'x':X},open(OUT+'/combo.json','w'),separators=(',',':'));print(S.size,S2.size);sys.exit()
+    S2=S2.crop((0,0,1536,y+rh));S2.save(OUT+'/combo-slash.webp',quality=80,alpha_quality=85,method=6);json.dump({'r':R,'f':info,'x':X},open(OUT+'/combo.json','w'),separators=(',',':'));print(S.size,S2.size);sys.exit()
 # 강한 공격의 칼자국과 흙먼지는 반투명이라 따로 모은다
 X={};x=y=rh=0;WX=1536;S2=Image.new('RGBA',(WX,4096))
 for n in sorted(T):

@@ -15,7 +15,7 @@ const pQ = prog(`attribute vec4 a;attribute vec4 c;attribute vec2 e;uniform vec2
 void main(){u=a.zw;k=c;m=e;gl_Position=vec4(a.x/r.x*2.-1.,(1.-a.y/r.y*2.)*fy,0.,1.);}`,
 `precision mediump float;uniform sampler2D t;varying vec2 u;varying vec4 k;varying vec2 m;
 void main(){vec4 s=texture2D(t,u);float al=s.a*k.a;if(al<.004)discard;vec3 o;
-if(m.x>1.5){o=s.rgb;float M=max(o.r,max(o.g,o.b)),n=min(o.r,min(o.g,o.b));bool on=m.x>2.5?M>.1:(M-n<.2&&M>.17&&M<.95);if(on){float l=clamp(m.x>2.5?M*.72:(M-.1)/.85,0.,1.);o=l<.5?mix(k.rgb*.2+vec3(.02,0.,.05),k.rgb,l*2.):mix(k.rgb,mix(k.rgb,vec3(1.),.75),l*2.-1.);}}
+if(m.x>1.5){o=s.rgb;float M=max(o.r,max(o.g,o.b)),n=min(o.r,min(o.g,o.b));bool on=m.x>2.5?M>.1:(M-n<.2&&M>.17&&M<.95);if(m.x>2.1&&m.x<2.5&&!on&&o.r>o.b+.1&&M>.2){float l=clamp(M*1.05,0.,1.);vec3 g=m.x>2.3?vec3(.86,.2,.26):vec3(.95,.69,.2);o=l<.5?mix(g*.25,g,l*2.):mix(g,vec3(1.,.96,.8),l*2.-1.);}if(on){float l=clamp(m.x>2.5?M*.72:(M-.1)/.85,0.,1.);o=l<.5?mix(k.rgb*.2+vec3(.02,0.,.05),k.rgb,l*2.):mix(k.rgb,mix(k.rgb,vec3(1.),.75),l*2.-1.);}}
 else o=mix(s.rgb*k.rgb,k.rgb,m.x);gl_FragColor=vec4(o*al,al*(1.-m.y));}`);
 const LQ = ['a', 'c', 'e'].map(n => gl.getAttribLocation(pQ, n)), UQ = { r: gl.getUniformLocation(pQ, 'r'), fy: gl.getUniformLocation(pQ, 'fy') };
 const MAXQ = 8000, vb = new Float32Array(MAXQ * 40), vbo = gl.createBuffer(), ibo = gl.createBuffer(), fsq = gl.createBuffer(); let nq = 0, TW = W, TH = H;
@@ -23,11 +23,11 @@ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
 { const ix = new Uint16Array(MAXQ * 6); for (let i = 0; i < MAXQ; i++) ix.set([0, 1, 2, 0, 2, 3].map(v => v + i * 4), i * 6); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); }
 gl.bindBuffer(gl.ARRAY_BUFFER, fsq); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, vb.byteLength, gl.DYNAMIC_DRAW);
-const atlas = tex(AW, AT), FXW = 2048, atlasFx = tex(FXW, FXW); let useFx = 0, fxx = 1, fxy = 1, fxh = 0; // atlasFx: 큰 칼자국만 담는 두 번째 그림판. 첫 그림판에 글자와 틀이 들어갈 자리를 남긴다
+const atlas = tex(AW, AT), FXW = 4096, FXH = 2048, atlasFx = tex(FXW, FXH); let useFx = 0, fxx = 1, fxy = 1, fxh = 0; // atlasFx: 큰 칼자국과 3단계 자세를 담는 두 번째 그림판. 첫 그림판에 글자와 틀이 들어갈 자리를 남긴다
 let ax = 1, ay = 1, ah = 0, glyphTop = 0, GLY = new Map(); const REG = {};
 function place(w, h) { if (ax + w + 1 > AW) { ax = 1; ay += ah + 1; ah = 0; } if (ay + h + 1 > AT) return null; const r = { x: ax, y: ay, w, h }; ax += w + 1; ah = Math.max(ah, h); return r; }
 function addImg(name, w, h, data, px = w / 2, py = h, s = 1) { const r = place(w, h); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer)); r.px = px; r.py = py; r.s = s; REG[name] = r; return r; }
-function addFx(name, w, h, data, s) { if (fxx + w + 1 > FXW) { fxx = 1; fxy += fxh + 1; fxh = 0; } if (fxy + h + 1 > FXW) { console.error('칼자국 그림판이 가득 참', name); return; } gl.bindTexture(gl.TEXTURE_2D, atlasFx); gl.texSubImage2D(gl.TEXTURE_2D, 0, fxx, fxy, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer)); REG[name] = { x: fxx, y: fxy, w, h, px: 0, py: 0, s, fx: 1 }; fxx += w + 1; fxh = Math.max(fxh, h); }
+function addFx(name, w, h, data, s, px = 0, py = 0) { if (fxx + w + 1 > FXW) { fxx = 1; fxy += fxh + 1; fxh = 0; } if (fxy + h + 1 > FXH) { console.error('칼자국 그림판이 가득 참', name); return; } gl.bindTexture(gl.TEXTURE_2D, atlasFx); gl.texSubImage2D(gl.TEXTURE_2D, 0, fxx, fxy, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer)); REG[name] = { x: fxx, y: fxy, w, h, px, py, s, fx: 1 }; fxx += w + 1; fxh = Math.max(fxh, h); }
 function resetGlyphs() { if (!glyphTop) glyphTop = ay + ah + 1; ax = 1; ay = glyphTop; ah = 0; GLY = new Map(); }
 let flipY = 1;
 function flush() {
@@ -38,7 +38,7 @@ function flush() {
 const HX = {}, rgb = h => HX[h] || (HX[h] = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255));
 // 사각형 하나. f=단색으로 덮는 정도, ad=빛처럼 더하기, c2=아래쪽 색
 function quad(p, r, c, a = 1, f = 0, ad = 0, c2, a2 = a) {
-  if (nq >= MAXQ) flush(); const t = r.fx || 0; if (t !== useFx) { flush(); useFx = t; } const aw = t ? FXW : AW, at = t ? FXW : AT, u0 = r.x / aw, v0 = r.y / at, u1 = (r.x + r.w) / aw, v1 = (r.y + r.h) / at, U = [u0, u1, u1, u0], V = [v0, v0, v1, v1], A = rgb(c), B = c2 ? rgb(c2) : A; let o = nq * 40;
+  if (nq >= MAXQ) flush(); const t = r.fx || 0; if (t !== useFx) { flush(); useFx = t; } const aw = t ? FXW : AW, at = t ? FXH : AT, u0 = r.x / aw, v0 = r.y / at, u1 = (r.x + r.w) / aw, v1 = (r.y + r.h) / at, U = [u0, u1, u1, u0], V = [v0, v0, v1, v1], A = rgb(c), B = c2 ? rgb(c2) : A; let o = nq * 40;
   for (let i = 0; i < 4; i++) { const k = i > 1 ? B : A; vb[o++] = p[i * 2]; vb[o++] = p[i * 2 + 1]; vb[o++] = U[i]; vb[o++] = V[i]; vb[o++] = k[0]; vb[o++] = k[1]; vb[o++] = k[2]; vb[o++] = i > 1 ? a2 : a; vb[o++] = f; vb[o++] = ad; } nq++;
 }
 addImg('px', 3, 3, new Uint8Array(36).fill(255)); const DOT = { x: REG.px.x + 1, y: REG.px.y + 1, w: 1, h: 1 };
