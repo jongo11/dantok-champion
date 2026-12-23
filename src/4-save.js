@@ -11,8 +11,8 @@ const FREE = { helm: 'iron', armor: 'leather', cape: 'none', weapon: 'sword', sh
 const int = (v, m = 1e9) => Math.max(0, Math.min(m, Math.floor(+v) || 0));
 const cleanLook = l => { const o = {}; for (const k in FREE) o[k] = l && ITEMS[k].i[l[k]] ? l[k] : FREE[k]; return o; };
 const weekKey = (d = new Date()) => { const k = new Date(d.getTime() + 9 * 36e5), w = (k.getUTCDay() + 6) % 7; k.setUTCDate(k.getUTCDate() - w); return k.toISOString().slice(0, 10); }; // 한국 시간 월요일
-const blank = () => ({ best: 0, wk: weekKey(), wkBest: 0, wave: 0, coin: 0, own: [], look: { ...FREE } });
-const clean = d => { d = d || {}; const o = blank(); o.best = int(d.best); o.wave = int(d.wave, 9999); o.coin = int(d.coin, 1e7); if (d.wk === o.wk) o.wkBest = int(d.wkBest); o.own = Array.isArray(d.own) ? [...new Set(d.own.filter(s => typeof s === 'string' && /^\w+:\w+$/.test(s)))].slice(0, 80) : []; o.look = cleanLook(d.look); return o; };
+const blank = () => ({ best: 0, wk: weekKey(), wkBest: 0, wave: 0, coin: 0, own: [], look: { ...FREE }, pm: {} });
+const clean = d => { d = d || {}; const o = blank(); o.best = int(d.best); o.wave = int(d.wave, 9999); o.coin = int(d.coin, 1e7); if (d.wk === o.wk) o.wkBest = int(d.wkBest); o.own = Array.isArray(d.own) ? [...new Set(d.own.filter(s => typeof s === 'string' && /^\w+:\w+$/.test(s)))].slice(0, 80) : []; o.look = cleanLook(d.look); o.pm = cleanPm(d.pm); return o; };
 const LS = 'makgo-v1', SAVE = (() => { let r = {}; try { r = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { } return { me: clean(r.me), uid: r.uid || null, dirty: !!r.dirty, snd: r.snd !== false, vib: r.vib !== false, tut: r.tut | 0, red: r.red | 0 }; })();
 const keep = () => { try { localStorage.setItem(LS, JSON.stringify(SAVE)); } catch (e) { } };
 const has = (s, k) => ITEMS[s].i[k][1] === 0 || SAVE.me.own.includes(s + ':' + k);
@@ -23,7 +23,7 @@ const ranking = tab => NET.rows.map(r => ({ ...r, s: tab ? r.best : r.wkBest }))
 // 이 기기의 기록을 서버 기록과 합친다
 async function syncIn() {
   const { data, error } = await NET.sb.from('profiles').select('avatar').eq('user_id', NET.uid).maybeSingle(); if (error) throw error; const av = (data && data.avatar) || {}; NET.raw = av; const sv = clean(av.mg), me = SAVE.me, mine = SAVE.uid === NET.uid, guest = !SAVE.uid;
-  if (av.mg && !(mine && SAVE.dirty) && !guest) SAVE.me = sv; else if (av.mg) SAVE.me = { ...sv, best: Math.max(sv.best, me.best), wkBest: Math.max(sv.wkBest, me.wkBest), wave: Math.max(sv.wave, me.wave), own: [...new Set([...sv.own, ...me.own])], coin: guest ? sv.coin + me.coin : me.coin, look: guest ? sv.look : me.look }; else if (!guest && !mine) SAVE.me = blank();
+  if (av.mg && !(mine && SAVE.dirty) && !guest) SAVE.me = sv; else if (av.mg) SAVE.me = { ...sv, best: Math.max(sv.best, me.best), wkBest: Math.max(sv.wkBest, me.wkBest), wave: Math.max(sv.wave, me.wave), pm: maxPm(sv.pm, me.pm), own: [...new Set([...sv.own, ...me.own])], coin: guest ? sv.coin + me.coin : me.coin, look: guest ? sv.look : me.look }; else if (!guest && !mine) SAVE.me = blank();
   SAVE.uid = NET.uid; SAVE.dirty = true; keep(); await push();
 }
 async function push() { SAVE.dirty = true; keep(); if (!NET.sb || !NET.uid || !NET.raw) return false; try { const avatar = { ...NET.raw, mg: SAVE.me }, { error } = await NET.sb.from('profiles').upsert({ user_id: NET.uid, nick: NET.nick, avatar, updated_at: new Date().toISOString() }); if (error) throw error; SAVE.dirty = false; keep(); await loadRank(); return true; } catch (e) { console.warn('save', e.message || e); return false; } }

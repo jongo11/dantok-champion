@@ -12,7 +12,7 @@ const DG = [
   [[2, 0, 10.5, 0, 9, 2.6, 9, 5.6, 7.8, 7, 9, 8.4, 9, 12, 7, 14, -1.5, 14, 0, 11.4, 0, 8.4, 1.2, 7, 0, 5.6, 0, 2], [3, 3, 6, 3, 6, 5.5, 3, 5.5], [3, 8.4, 6, 8.4, 6, 11, 3, 11]],
   [[7, 14, -1.8, 14, .6, 11, 6, 11, 6, 8.6, 1.4, 8.6, 0, 7, 0, 2, 2, 0, 7.4, 0, 10, -1, 9, 2.4, 9, 12], [6, 5.8, 3, 5.8, 3, 2.8, 6, 2.8]]];
 const DGP = { // 숫자 색: [날의 빛, 위쪽, 위쪽 아래, 아래쪽, 아래쪽 끝, 안쪽 테두리, 바깥 테두리]
-  w: ['#ffffff', '#eef2fa', '#c9d2e4', '#8d99b3', '#66718c', '#2b3042', '#0d0c14'], y: ['#ffffff', '#fff6bf', '#ffdc45', '#ffa21c', '#e8690c', '#7a2606', '#150807'], r: ['#ffffff', '#ffee8a', '#ffb32a', '#f4401a', '#b8121a', '#5a0712', '#140306']
+  c: ['#ffffff', '#f0fcff', '#8fecff', '#3a9cff', '#2a4be0', '#101a5c', '#04061a'], w: ['#ffffff', '#eef2fa', '#c9d2e4', '#8d99b3', '#66718c', '#2b3042', '#0d0c14'], y: ['#ffffff', '#fff6bf', '#ffdc45', '#ffa21c', '#e8690c', '#7a2606', '#150807'], r: ['#ffffff', '#ffee8a', '#ffb32a', '#f4401a', '#b8121a', '#5a0712', '#140306']
 };
 const DU = 2, DK = .22, DW = 38, DH = 40, DADV = 21; // 한 칸의 도트 수, 기운 정도, 그림 크기, 다음 숫자까지의 거리
 const inPoly = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > y !== p[j + 1] > y && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) r = !r; return r; };
@@ -35,3 +35,8 @@ function dmgNum(n, x, y, k, p, t, tilt = 0) {
   const s = String(n), z = t < .05 ? 1.9 - 14 * t : t < .1 ? 1.2 - 4 * (t - .05) : 1, u = z === 1 ? Math.max(1, Math.round(k * S * .58)) / S : k * z * .58, a = t > .72 ? Math.max(0, (.95 - t) / .23) : 1, st = DADV * u, L = -(s.length - 1) * st / 2, c = Math.cos(tilt), q = Math.sin(tilt);
   for (let i = 0; i < s.length; i++) { const d = L + i * st; spr('d' + p + s[i], x + d * c, y + d * q, { mid: 1, k: u, rot: tilt, a }); }
 }
+// 공격 예고: 조여 오는 고리(apr), 막을 자리(tgt), 무기 끝의 섬광(flare)
+{ const im = (n, z, f) => { const d = new Uint8ClampedArray(z * z * 4); for (let y = 0; y < z; y++) for (let x = 0; x < z; x++) { const u = x + .5 - z / 2, v = y + .5 - z / 2, q = f(u, v, Math.hypot(u, v), (Math.atan2(v, u) / 6.2832 + 1) % 1); if (q) d.set([q > 1 ? 24 : 255, q > 1 ? 12 : 255, q > 1 ? 16 : 255, 255], (y * z + x) * 4); } addImg(n, z, z, d, z / 2, z / 2, .5); };
+  im('apr', 128, (u, v, r, a) => { const g = Math.abs((a * 4 + .5) % 1 - .5), t = r > 61 || r < 48 ? 0 : g < .05 ? 0 : g < .065 || r > 59 || r < 50 ? 2 : 1; return t || (g < .11 && r < 50 && r > 40 + g * 60 ? (r < 42 + g * 60 ? 2 : 1) : 0); });
+  im('tgt', 128, (u, v, r, a) => { const g = Math.abs((a * 24) % 1 - .5); return r < 62 && r > 56 && g > .16 ? 1 : 0; });
+  im('flare', 96, (u, v) => { const x = Math.abs(u), y = Math.abs(v), k = Math.min(x, y), m = Math.max(x, y), w = 4.4 * (1 - m / 47) ** 1.2; return k < w ? 1 : x + y < 12 ? 1 : 0; }); }

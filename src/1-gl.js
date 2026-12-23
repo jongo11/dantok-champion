@@ -3,7 +3,7 @@ const cv = document.getElementById('c');
 const gl = cv.getContext('webgl', { alpha: false, antialias: false });
 const W = 360; let H = 680;                        // 글자·버튼용 논리 좌표
 let VX = 0, VY = 0, VW = 720, VH = 1360, S = 2;    // 실제 화면 영역
-let PX = 5, SW = 144, SH = 272;                    // 도트 한 칸 크기, 전투 장면 크기
+let PX = 5, SW = 146, SH = 272;                    // 도트 한 칸 크기, 전투 장면 크기
 const RES = 5, AW = 4096, AT = 4096;
 function prog(vs, fs) {
   const p = gl.createProgram();
@@ -23,7 +23,8 @@ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
 { const ix = new Uint16Array(MAXQ * 6); for (let i = 0; i < MAXQ; i++) ix.set([0, 1, 2, 0, 2, 3].map(v => v + i * 4), i * 6); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); }
 gl.bindBuffer(gl.ARRAY_BUFFER, fsq); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, vb.byteLength, gl.DYNAMIC_DRAW);
-const atlas = tex(AW, AT), FXW = 4096, FXH = 3072, atlasFx = tex(FXW, FXH); let useFx = 0, fxx = 1, fxy = 1, fxh = 0; // atlasFx: 큰 칼자국과 3단계 자세를 담는 두 번째 그림판. 첫 그림판에 글자와 틀이 들어갈 자리를 남긴다
+const atlas = tex(AW, AT), FXW = 4096, FXH = 3362, MAPY = 2600, atlasFx = tex(FXW, FXH); let useFx = 0, fxx = 1, fxy = 1, fxh = 0; // atlasFx: 큰 칼자국과 3단계 자세를 담는 두 번째 그림판. 첫 그림판에 글자와 틀이 들어갈 자리를 남긴다
+const TEXS = [[atlas, AW, AT], [atlasFx, FXW, FXH]]; // 셋째 칸은 적 그림판(2b-knight.js가 채운다). 영역의 fx가 어느 판인지 가리킨다
 let ax = 1, ay = 1, ah = 0, glyphTop = 0, GLY = new Map(); const REG = {};
 function place(w, h) { if (ax + w + 1 > AW) { ax = 1; ay += ah + 1; ah = 0; } if (ay + h + 1 > AT) return null; const r = { x: ax, y: ay, w, h }; ax += w + 1; ah = Math.max(ah, h); return r; }
 function addImg(name, w, h, data, px = w / 2, py = h, s = 1) { const r = place(w, h); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer)); r.px = px; r.py = py; r.s = s; REG[name] = r; return r; }
@@ -31,14 +32,14 @@ function addFx(name, w, h, data, s, px = 0, py = 0) { if (fxx + w + 1 > FXW) { f
 function resetGlyphs() { if (!glyphTop) glyphTop = ay + ah + 1; ax = 1; ay = glyphTop; ah = 0; GLY = new Map(); }
 let flipY = 1;
 function flush() {
-  if (!nq) return; gl.useProgram(pQ); gl.bindTexture(gl.TEXTURE_2D, useFx ? atlasFx : atlas); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vb.subarray(0, nq * 40)); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+  if (!nq) return; gl.useProgram(pQ); gl.bindTexture(gl.TEXTURE_2D, TEXS[useFx][0]); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vb.subarray(0, nq * 40)); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
   [[4, 0], [4, 16], [2, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(LQ[i]); gl.vertexAttribPointer(LQ[i], n, gl.FLOAT, false, 40, o); });
   gl.uniform2f(UQ.r, TW, TH); gl.uniform1f(UQ.fy, flipY); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawElements(gl.TRIANGLES, nq * 6, gl.UNSIGNED_SHORT, 0); nq = 0;
 }
 const HX = {}, rgb = h => HX[h] || (HX[h] = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255));
 // 사각형 하나. f=단색으로 덮는 정도, ad=빛처럼 더하기, c2=아래쪽 색
 function quad(p, r, c, a = 1, f = 0, ad = 0, c2, a2 = a) {
-  if (nq >= MAXQ) flush(); const t = r.fx || 0; if (t !== useFx) { flush(); useFx = t; } const aw = t ? FXW : AW, at = t ? FXH : AT, u0 = r.x / aw, v0 = r.y / at, u1 = (r.x + r.w) / aw, v1 = (r.y + r.h) / at, U = [u0, u1, u1, u0], V = [v0, v0, v1, v1], A = rgb(c), B = c2 ? rgb(c2) : A; let o = nq * 40;
+  if (nq >= MAXQ) flush(); const t = r.fx || 0; if (t !== useFx) { flush(); useFx = t; } const [, aw, at] = TEXS[t], u0 = r.x / aw, v0 = r.y / at, u1 = (r.x + r.w) / aw, v1 = (r.y + r.h) / at, U = [u0, u1, u1, u0], V = [v0, v0, v1, v1], A = rgb(c), B = c2 ? rgb(c2) : A; let o = nq * 40;
   for (let i = 0; i < 4; i++) { const k = i > 1 ? B : A; vb[o++] = p[i * 2]; vb[o++] = p[i * 2 + 1]; vb[o++] = U[i]; vb[o++] = V[i]; vb[o++] = k[0]; vb[o++] = k[1]; vb[o++] = k[2]; vb[o++] = i > 1 ? a2 : a; vb[o++] = f; vb[o++] = ad; } nq++;
 }
 addImg('px', 3, 3, new Uint8Array(36).fill(255)); const DOT = { x: REG.px.x + 1, y: REG.px.y + 1, w: 1, h: 1 };
@@ -59,7 +60,7 @@ function tw(s, size) { const px = Math.round(size * S); let w = 0; for (const ch
 function text(s, x, y, size, c = '#ffffff', o = {}) {
   const L = chars(s), px = Math.max(4, Math.round(size * S)); if (o.al === 'c') x -= tw(s, size) / 2; else if (o.al === 'r') x -= tw(s, size);
   const go = (dx, dy, col, c2) => { let cx = Math.round((x + dx) * S) / S; const ty = Math.round((y + dy - size * 1.05) * S) / S; for (const ch of L) { const g = glyph(ch, px); if (ch !== ' ') { const l = cx - 2 / S, w = g.r.w / S, h = g.r.h / S; quad([l, ty, l + w, ty, l + w, ty + h, l, ty + h], g.r, col, o.a ?? 1, g.em && col === c ? 0 : 1, 0, c2); } cx += Math.round(g.adv) / S; } };
-  if (o.ol) { const q = o.olw || size * .1, e = q * .72; for (const [i, j] of [[-q, 0], [q, 0], [0, -q], [0, q], [-e, -e], [e, -e], [-e, e], [e, e]]) go(i, j, o.ol); go(0, q * 1.9, o.ol); } go(0, 0, c, o.c2);
+  if (o.ol) { const q = o.olw || size * .1, e = q * .72; for (const [i, j] of [[-q, 0], [q, 0], [0, -q], [0, q], [-e, -e], [e, -e], [-e, e], [e, e]]) go(i, j, o.ol); go(0, q * 1.9, o.ol); } go(0, 0, c); // 글자는 번짐 없이 한 색으로 칠한다
 }
 function fit(s, size, w) { let L = chars(s); if (tw(s, size) <= w) return s; while (L.length && tw(L.join('') + '…', size) > w) L.pop(); return L.join('') + '…'; }
 // 도트 모서리 상자
@@ -87,8 +88,12 @@ const UC = {}; for (const n of ['t', 'sz', 'sw', 'sh', 'ch', 'gr', 'vg', 'zm', '
 function resize() {
   const d = Math.min(window.devicePixelRatio || 1, 3), w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); if (cv.width === w && cv.height === h && fbF) return;
   cv.width = w; cv.height = h; VH = h; VW = Math.min(w, Math.round(h / 1.778)); if (h / VW > 2.3) VH = Math.round(VW * 2.3); VX = (w - VW) >> 1; VY = (h - VH) >> 1; S = VW / W; H = VH / S;
-  SW = 146; PX = VW / SW; SH = Math.ceil(VH / PX);
-  if (fbT) { gl.deleteTexture(fbT); gl.deleteFramebuffer(fbF); } fbT = tex(SW * RES, SH * RES, gl.LINEAR); fbF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbT, 0); resetGlyphs();
+  view(SW); resetGlyphs();
+}
+// 장면에 보이는 가로 칸 수를 정한다. 적을수록 크게 보인다
+function view(w) {
+  SW = w; PX = VW / SW; SH = Math.ceil(VH / PX);
+  if (fbT) { gl.deleteTexture(fbT); gl.deleteFramebuffer(fbF); } fbT = tex(SW * RES, SH * RES, gl.LINEAR); fbF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbT, 0);
 }
 function beginScene() { gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.viewport(0, 0, SW * RES, SH * RES); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); TW = SW; TH = SH; flipY = -1; }
 function endScene(o) {

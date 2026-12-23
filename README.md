@@ -14,6 +14,7 @@
 | `src/2b-knight.js` | 주인공 기사. `art/knight.webp` 프레임을 이어서 움직임 |
 | `src/3-sound.js` | 효과음과 배경음악 |
 | `src/4-save.js` | 장비 목록과 가격, 저장, 카카오 로그인, 랭킹 |
+| `src/5a-blast.js` | 5단계 공격과 막기의 화면을 채우는 이펙트(GIF 장면을 키워 씀) |
 | `src/5-fight.js` | 전투 규칙, 적의 공격, 타격감 |
 | `src/6-ui.js` | 첫 화면, 꾸미기, 랭킹, 결과 화면 |
 | `src/7-main.js` | 시작과 반복 |
@@ -24,7 +25,9 @@
 
 화면의 틀, 단추, 아이콘, 제목 글자와 첫 화면의 닌자는 시안 `art/ui-title.png`, `art/ui-fight.png`에서 잘라 `art/ui.webp`에 모은 것이다. 시안을 바꾸면 `python3 tools/4-cut-ui.py art/ui-title.png art/ui-fight.png art`를 실행한다.
 
-적 일곱 종류는 `tools/5-draw-foes.py`가 부품별로 그려 `art/foes.webp`에 모은다. 모양이나 색을 고치면 `python3 tools/5-draw-foes.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
+적 25종은 원본 그림 `art/foes-sheet.png`에서 `tools/5-cut-foes.py`가 몸, 무기, 손으로 나눠 잘라 `art/foes.webp`에 모은다. 원본이나 자르는 자리를 고치면 `python3 tools/5-cut-foes.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
+
+보스 보상 능력의 아이콘은 `tools/11-draw-perks.py`가 게임 속 칼, 방패, 하트, 코인, 고블린 그림에 화살표와 숫자를 더해 그려 `art/perk.webp`에 모은다. 고치면 `python3 tools/11-draw-perks.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
 
 꾸미기 장비는 `tools/7-draw-gear.py`가 그려 `art/gear.webp`에 모은다. 투구는 기사 GIF의 투구에 색을 입히고 뿔이나 왕관을 덧붙인 것이다. 고치면 `python3 tools/7-draw-gear.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
 
@@ -36,7 +39,8 @@ python3 tools/1-cut-background.py art/knight-moves.gif art/knight-hurt.gif art/k
 python3 tools/3-cut-heavy.py art/knight-heavy.gif /tmp/frames
 python3 tools/2-split-parts.py /tmp/frames art
 python3 tools/6-cut-combo.py art/knight-combo1.gif art/knight-combo2.gif art/knight-combo3-1.gif art/knight-combo3-2.gif art/knight-combo3-3.gif /tmp/frames  # 2단계 평타, 3단계 1타·2타·파이널
-python3 tools/8-cut-flame.py art/knight-combo4-1.gif art/knight-combo4-2.gif art/knight-combo4-3.gif art /tmp/frames  # 4단계부터 쓰는 불꽃 쌍검 1타·2타(네 번 맞음)·파이널(다섯 번)
+python3 tools/8-cut-flame.py art/knight-combo4-1.gif art/knight-combo4-2.gif art/knight-combo4-3.gif art /tmp/frames  # 4단계에서 쓰는 불꽃 쌍검 1타·2타(네 번 맞음)·파이널(다섯 번)
+python3 tools/10-cut-stage5.py art/knight-combo5.gif art/knight-guard5.gif art /tmp/frames  # 5단계에서 쓰는 불꽃 주먹 기사의 공격과 막기
 python3 tools/2-split-parts.py /tmp/frames art combo
 python3 build.py
 ```
