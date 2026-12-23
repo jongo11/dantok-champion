@@ -14,7 +14,7 @@
 | `src/2b-knight.js` | 주인공 기사. `art/knight.webp` 프레임을 이어서 움직임 |
 | `src/3-sound.js` | 효과음과 배경음악 |
 | `src/4-save.js` | 장비 목록과 가격, 저장, 카카오 로그인, 랭킹 |
-| `src/5a-blast.js` | 5단계 공격의 화면을 채우는 이펙트 |
+| `src/5a-blast.js` | 5단계 공격과 막기의 화면을 채우는 이펙트(GIF 장면을 키워 씀) |
 | `src/5-fight.js` | 전투 규칙, 적의 공격, 타격감 |
 | `src/6-ui.js` | 첫 화면, 꾸미기, 랭킹, 결과 화면 |
 | `src/7-main.js` | 시작과 반복 |

@@ -41,6 +41,8 @@ def glow(n):
     a=S[n];bg=BG(n);d=((a-bg)/(255-bg)).max(2).clip(0,1);A=np.clip((d-(.2 if n<30 else .34))*2.8,0,1);A[~big(A>.2,12)&(A<=1)&~nd.binary_dilation(big(A>.2,12),iterations=2)]=0
     if n<18 or n>36 and n not in range(40,50):nt=(a.max(2)-a.min(2)<26);a=np.where(nt[...,None],np.maximum(a,bg*(1-A[...,None])+A[...,None]*np.array([246,247,250.])*np.clip(.62+d*.5,0,1)[...,None]),a) # 흰 불꽃 가장자리가 잿빛으로 뜨지 않게
     q=np.where(A[...,None]>0,(a-bg*(1-A[...,None]))/np.maximum(A[...,None],.01),0).clip(0,255);return q,A
+def light(n): # 효과의 빛: 밝기를 그대로 투명도로 옮겨, 어두운 바탕에 놓으면 원본 GIF와 똑같이 보이게 한다
+    a=S[n];bg=BG(n)if n<30 else np.array([34,38,43.]);A=((a-bg)/(255-bg)).max(2).clip(0,1);A=np.clip((A-.045)*1.05,0,1);q=np.where(A[...,None]>0,(a-bg*(1-A[...,None]))/np.maximum(A[...,None],.01),0).clip(0,255);return q,A
 FIST={37:420,50:399,51:399,5:415,6:412,7:412,8:372,9:372,10:372,11:408,12:408,13:392,14:392,15:384,16:384,17:384,25:404,27:408,29:408} # 이보다 오른쪽 빛은 효과로 보낸다
 R={};X={}
 for n in SH:
@@ -50,18 +52,20 @@ for n in SH:
     A[y>(268 if n<55 else 279)]=0;A*=np.clip((y-1)/14,0,1);A=np.where(k,1,A);c=np.where(k[...,None],S[n],q)
     rim=nd.binary_dilation(~k)&k&(S[n].max(2)<70);c=np.where(rim[...,None],[20,14,16.],c);R['n%02db'%n]=np.dstack([c,A*255])
 K50=body(50);K27=nd.binary_dilation(body(27),iterations=2)
-for n in [*range(7,30),*range(40,50)]:
-    q,A=glow(n);A=A.copy();a=S[n];m=FIST.get(n,300)
+for n in [*range(7,30),*range(40,51)]:
+    q,A=light(n);A=A.copy();a=S[n];m=FIST.get(n,300)
     if n>30: # 막기: 막는 순간의 번쩍임. 몸은 따로 그리므로 주먹 앞쪽과 바닥만 남긴다
-        A*=np.where(y>282,x>330,np.clip((x-396)/26,0,1));A[nd.binary_erosion(K50,iterations=2)]=0
+        r,g,b=(a[...,i] for i in range(3));soil=nd.binary_closing((a.min(2)>84)&(r-b>8)&(r-b<70)&(y>228)&(y<322)&(x<350),iterations=2);soil=big(soil,90) if n<47 else soil&False
+        A*=np.where(y>286,np.clip((x-316)/30,0,1),np.clip((x-398)/22,0,1));A[nd.binary_erosion(K50,iterations=2)]=0;A=np.maximum(A,nd.gaussian_filter(soil.astype(float),.8)*np.clip((a.max(2)-60)/60,0,1)*.97) # 왼쪽 흙먼지는 몸 앞에 불투명하게 남긴다
     elif n>17:
-        soil=(a.max(2)-a.min(2)<90)&(a.max(2)>95)&(x>330)&(n>20);A=np.where(nd.binary_opening(soil,iterations=1),np.maximum(A,.95),A)
-        A*=np.where(K27,np.clip((a.min(2)-150)/60,0,1),1);A[(x<(300 if n<25 else 345))&~((y>255)&(n<21))]=0
+        soil=(a.max(2)-a.min(2)<90)&(a.max(2)>95)&(x>330)&(n>20);soft=nd.gaussian_filter(nd.binary_opening(soil,iterations=1).astype(float),1.2);A=np.maximum(A,soft*np.clip((a.max(2)-80)/70,0,1)*.96)
+        r,b=a[...,0],a[...,2];spark=np.clip((r-b-22)/30,0,1)*(A>.3) # 왼쪽에는 금빛 번개와 흙먼지만 남긴다
+        A*=np.where(K27,np.clip((a.min(2)-150)/60,0,1),1);left=np.clip(((300 if n<25 else 345)+30-x)/60,0,1);keep=np.where((y>258+(x-150)*.34)&(n<21)&(x<320),1,spark*(n<23)*~K27);A*=1-left*(1-keep)
         if n>=25:A[(x<418)&(y>140)&(y<275)]=0
         if n>=23:A[(x<400)&(y<275)&(y>150)&K27]=0
-        A[(x<345)&(y<130)&(n<21)]=0;A[(n<21)&(x<300)&(y<258+(x-150)*.34)]=0
-    else:A*=np.clip((x-m+8)/8,0,1);A[body(n)|STAR]=0
-    A*=np.clip((y-1)/14,0,1)*np.clip((639-x)/50,0,1)*np.clip((359-y)/10,0,1);A[~nd.binary_dilation(big(A>.15,14),iterations=2)]=0;X['n%02d'%n]=np.dstack([q if n<18 else np.where((A>.9)[...,None],a,q),A*255])
+    else:A*=np.clip((x-m+8)/8,0,1);A[body(n)]=0
+    B0=np.maximum(A,light(n)[1]);bg=BG(n);q=((a-bg*(1-B0[...,None]))/np.maximum(B0[...,None],.02)).clip(0,255) # 투명도를 정한 뒤 색을 다시 구해 가장자리가 검게 뜨지 않게 한다
+    A*=np.clip((y-1)/14,0,1)*np.clip((639-x)/50,0,1)*np.clip((359-y)/10,0,1);A*=np.clip(nd.gaussian_filter(nd.binary_dilation(big(A>.1,10),iterations=9).astype(float),6)*2-1,0,1)if n>17 and n<30 else nd.binary_dilation(big(A>.1,10),iterations=9);X['n%02d'%n]=np.dstack([q,A*255])
 # 걷는 동작: 58번 자세를 윗몸과 두 다리로 나눈다
 T=R['n58b'];k=T[...,3]>0;HIP={'l':(262,264),'r':(326,262)};B58=body(58);B58&=~big(red(S[58])&(x<262),60);side=x<294;mid=(abs(x-296)<19)&(y<292);LG=B58&(y>np.where(side,256,248))&~mid&(x>230)&~((S[58].min(2)>150)&(y<276))&~((x<246)&(y<284))
 u=T.copy();u[...,3]*=~LG*1.;u[(y>272)&(x>232)&~mid&~((x<262)&red(S[58])),3]=0;R['n58t']=u

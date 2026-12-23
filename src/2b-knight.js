@@ -20,10 +20,9 @@ ANI.flame3 = [['m04', 'm04'], ['m05', 'm05'], ['m09', 'm09'], ['m16', 'm10'], ['
 // 강화 5단계 1타, 2타, 파이널. 5단계 동안 기사가 칼을 놓고 흰 불꽃을 두른 주먹으로 싸운다
 ANI.fist1 = [['n05'], ['n06'], ...['n07', 'n08', 'n09', 'n10'].map(n => [n, n])];
 ANI.fist2 = [11, 12, 13, 14, 15, 16, 17].map(i => ['n' + i, 'n' + i]);
-ANI.fist3 = [['n16'], ['n17'], ...[18, 19, 20, 21, 22, 23, 25, 27].map(i => ['n27', 'n' + i]), ['n29', 'n29']];
+ANI.fist3 = [['n16'], ['n17'], ...[18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28].map(i => ['n27', 'n' + i]), ['n29', 'n29']];
 ANI.fistIdle = [55, 56, 57, 58, 59, 58, 57, 56].map(i => 'n' + i);
-ANI.fistGuard = [['n37'], ['n50', 'n40'], ['n51', 'n40']]; // 두 주먹을 모아 빛의 칼날로 막는다
-ANI.fistParry = [41, 42, 43, 44, 45, 46, 48].map((i, k) => ['n' + (50 + k % 2), 'n' + i]);
+ANI.fistGuard = ['n37', 'n50', 'n51']; // 두 주먹을 앞에 모아 막는다. 막은 순간의 폭발은 5a-blast.js의 guardBlast가 그린다
 const HIPS = []; // 걸을 때 두 다리가 도는 엉덩이 자리 [왼쪽 x, 오른쪽 x, y]
 async function mkKnight() {
   const load = async (src, R, pre) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h, , , z = 1] = R[n], d = g.getImageData(x, y, w, h).data; pre === 'x_' || n > 'h' ? addFx(pre + n, w, h, d, .2 * z) : addImg(pre + n, w, h, d, 0, 0, .2); } };
@@ -53,5 +52,5 @@ function knight(l, n, x, y, dir, o = {}) {
 }
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다
 // 5단계 효과는 주먹을 중심으로 키워, 원본 GIF의 잘린 오른쪽 끝이 화면 밖으로 나가게 한다
-const FXZ = n => n[0] !== 'n' ? [1, 0, 0] : n < 'n18' ? [1.6, 432, 210] : n < 'n30' ? [2, 432, 232] : [1.55, 432, 303];
+const FXZ = n => n[0] !== 'n' ? [1, 0, 0] : n < 'n18' ? [1.6, 432, 210] : n < 'n30' ? [2.2, 432, 236] : [1.55, 432, 303];
 const slash = (n, x, y, tint, a = 1) => { const r = KX[n], [z, u, v] = FXZ(n); if (r) spr('x_' + n, x + (u + (r[4] - u) * z - 318) * .2, y + (v + (r[5] - v) * z - 303) * .2, tint ? { d: [n > 'k' ? 4 : 3, tint] } : { a, k: z }); };
