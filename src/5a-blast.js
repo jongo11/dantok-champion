@@ -10,8 +10,8 @@ const FINAL = [18, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 2
 // 5단계 공격이 닿을 때마다 부른다. n=몇 번째 공격, i=그 공격의 몇 번째 타격, last=마지막 타격, (hx, y)=기사 발
 function fistBlast(n, i, last, hx, y) {
   const x = hx + 23, fy = y - 19, sy = i % 2 ? -1 : 1, at0 = { u: 432, v: 208, x, y: fy, back: 1 };
-  if (n === 1) blast({ ...at0, L: span(8, 10), z: 1.8 + .15 * i, sy, l: last ? .3 : .2 });
-  else if (n === 2) blast({ ...at0, L: [span(11, 13), span(12, 14), span(14, 16), span(15, 17)][Math.min(3, i)], z: 1.9 + .12 * i, sy, l: last ? .32 : .2 });
+  if (n === 1) blast({ ...at0, L: span(8, 10), z: 1.8 + .09 * i, sy, l: last ? .3 : .15 });
+  else if (n === 2) blast({ ...at0, L: [span(11, 13), span(12, 14), span(14, 16), span(15, 17)][Math.min(3, i * .67 | 0)], z: 1.9 + .07 * i, sy, l: last ? .32 : .15 });
   else { // 파이널: 큰 폭발은 한 번만 처음부터 끝까지 보여 주고(인물 뒤), 나머지 타격은 적 앞에 작은 칼날 빛을 하나씩 얹는다
     if (!i) blast({ ...at0, L: FINAL, x: x + 4, z: 1.8, l: .84, dim: .6 });
     else blast({ L: last ? span(11, 13) : span(8, 10), u: 480, v: 208, x: hx + 42, y: fy - (last ? 0 : [4, -5, 2][i % 3]), z: last ? 1.5 : 1, sy, l: last ? .2 : .11, dim: .6 });
