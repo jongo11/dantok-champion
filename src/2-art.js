@@ -22,33 +22,33 @@ class Art {
 const mkArt = (name, w, h, px, py, f, k = 1) => { const a = new Art(w, h, k); a.cel = 1; f(a); a.done(name, px, py); };
 const BLK = '#1a1626';
 const mixHex = (a, b, k) => '#' + mx(rgb(a), rgb(b), k).map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
-// --- 적: 그림은 tools/5-draw-foes.py가 그린 art/foes.webp에서 온다. top=머리 끝 높이 ---
+// --- 적: 그림은 tools/5-cut-foes.py가 원본 그림(art/foes-sheet.png)에서 잘라낸 art/foes.webp에서 온다. top=머리 끝 높이 ---
 const FOE = {
   goblin: { n: '고블린', k: 1, c: ['#4f8f3a', '#7a4a2c'], hp: 46, top: 46 },
   skel: { n: '해골 병사', k: 1, c: ['#cfc4a8', '#7a2a2a'], hp: 52, top: 51 },
-  orc: { n: '오크 전사', k: 1.22, c: ['#5a6b4a', '#4a3a34'], hp: 88, top: 50 },
-  imp: { n: '그림자 암살자', k: .96, c: ['#3a3452', '#a8323c'], hp: 50, top: 45 },
-  dark: { n: '타락한 기사', k: 1.14, c: ['#3b4052', '#8d2430'], hp: 92, top: 51 },
-  ogre: { n: '오우거 대왕', k: 1.72, c: ['#8a6a9a', '#5a3a2c'], hp: 210, boss: 1, top: 52 },
-  demon: { n: '마왕의 검', k: 1.6, c: ['#2a2030', '#c23a1f'], hp: 230, boss: 1, top: 52 },
-  zombie: { n: '되살아난 시체', k: 1.04, c: ['#8fae8a', '#5a5470'], hp: 54, top: 46 },
+  orc: { n: '오크 전사', k: 1.22, c: ['#5a6b4a', '#4a3a34'], hp: 88, top: 51 },
+  imp: { n: '그림자 암살자', k: .96, c: ['#3a3452', '#a8323c'], hp: 50, top: 44 },
+  dark: { n: '타락한 기사', k: 1.14, c: ['#3b4052', '#8d2430'], hp: 92, top: 52 },
+  ogre: { n: '오우거 대왕', k: 1.72, c: ['#8a6a9a', '#5a3a2c'], hp: 210, boss: 1, top: 49 },
+  demon: { n: '마왕의 검', k: 1.6, c: ['#2a2030', '#c23a1f'], hp: 230, boss: 1, top: 54 },
+  zombie: { n: '되살아난 시체', k: 1.04, c: ['#8fae8a', '#5a5470'], hp: 54, top: 45 },
   shroom: { n: '독버섯', k: 1, c: ['#a83a8c', '#c8f07a'], hp: 50, top: 50 },
-  lizard: { n: '늪 도마뱀', k: 1.06, c: ['#3f9a86', '#e8703a'], hp: 72, top: 51 },
-  wolf: { n: '서리 늑대', k: 1.08, c: ['#8fa3bc', '#e4edf6'], hp: 66, top: 52 },
-  frost: { n: '얼음 병사', k: 1.04, c: ['#86c8ec', '#c8f0ff'], hp: 76, top: 54 },
-  bat: { n: '동굴 박쥐', k: 1.02, c: ['#6a4a8c', '#a04a86'], hp: 50, top: 54 },
-  crys: { n: '수정 도깨비', k: 1.1, c: ['#b070e0', '#7fe4f4'], hp: 88, top: 58 },
-  mummy: { n: '미라', k: 1, c: ['#e2d2a2', '#1f8a8a'], hp: 56, top: 46 },
-  jackal: { n: '자칼 전사', k: 1.12, c: ['#3a3648', '#e8b03a'], hp: 86, top: 57 },
+  lizard: { n: '늪 도마뱀', k: 1.06, c: ['#3f9a86', '#e8703a'], hp: 72, top: 49 },
+  wolf: { n: '서리 늑대', k: 1.08, c: ['#8fa3bc', '#e4edf6'], hp: 66, top: 50 },
+  frost: { n: '얼음 병사', k: 1.04, c: ['#86c8ec', '#c8f0ff'], hp: 76, top: 51 },
+  bat: { n: '동굴 박쥐', k: 1.02, c: ['#6a4a8c', '#a04a86'], hp: 50, top: 52 },
+  crys: { n: '수정 도깨비', k: 1.1, c: ['#b070e0', '#7fe4f4'], hp: 88, top: 56 },
+  mummy: { n: '미라', k: 1, c: ['#e2d2a2', '#1f8a8a'], hp: 56, top: 44 },
+  jackal: { n: '자칼 전사', k: 1.12, c: ['#3a3648', '#e8b03a'], hp: 86, top: 54 },
   hell: { n: '지옥 졸개', k: 1.02, c: ['#c8382e', '#4a3440'], hp: 54, top: 53 },
-  garg: { n: '가고일', k: 1.1, c: ['#8b90a8', '#5a5f78'], hp: 88, top: 51 },
-  valk: { n: '날개 기사', k: 1.08, c: ['#d8dcea', '#3458b0'], hp: 84, top: 55 },
-  reaper: { n: '묘지의 사신', k: 1.62, c: ['#34304a', '#5af0c0'], hp: 215, boss: 1, top: 54 },
-  toad: { n: '두꺼비 대왕', k: 1.66, c: ['#7d9a34', '#e8e0a0'], hp: 220, boss: 1, top: 55 },
-  yeti: { n: '설원의 거인', k: 1.7, c: ['#dfe9f4', '#6f9cc8'], hp: 225, boss: 1, top: 52 },
-  golem: { n: '수정 거인', k: 1.72, c: ['#4b4a72', '#ff7ad0'], hp: 235, boss: 1, top: 57 },
-  pharaoh: { n: '잠에서 깬 파라오', k: 1.64, c: ['#e8b03a', '#2a4a9a'], hp: 225, boss: 1, top: 54 },
-  seraph: { n: '타락한 천사', k: 1.62, c: ['#54407c', '#e8b03a'], hp: 235, boss: 1, top: 54 }
+  garg: { n: '가고일', k: 1.1, c: ['#8b90a8', '#5a5f78'], hp: 88, top: 50 },
+  valk: { n: '날개 기사', k: 1.08, c: ['#d8dcea', '#3458b0'], hp: 84, top: 52 },
+  reaper: { n: '묘지의 사신', k: 1.62, c: ['#34304a', '#5af0c0'], hp: 215, boss: 1, top: 45 },
+  toad: { n: '두꺼비 대왕', k: 1.66, c: ['#7d9a34', '#e8e0a0'], hp: 220, boss: 1, top: 51 },
+  yeti: { n: '설원의 거인', k: 1.7, c: ['#dfe9f4', '#6f9cc8'], hp: 225, boss: 1, top: 47 },
+  golem: { n: '수정 거인', k: 1.72, c: ['#4b4a72', '#ff7ad0'], hp: 235, boss: 1, top: 54 },
+  pharaoh: { n: '잠에서 깬 파라오', k: 1.64, c: ['#e8b03a', '#2a4a9a'], hp: 225, boss: 1, top: 50 },
+  seraph: { n: '타락한 천사', k: 1.62, c: ['#54407c', '#e8b03a'], hp: 235, boss: 1, top: 51 }
 };
 // --- 작은 조각 ---
 { const im = (n, w, h, f) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = f(x + .5 - w / 2, y + .5 - h / 2); if (v) d.set([255, 255, 255, v * 255], (y * w + x) * 4); } addImg(n, w, h, d); };
@@ -56,13 +56,13 @@ const FOE = {
   mkArt('heart', 11, 10, 5.5, 5, a => { a.ell(3.2, 3.2, 3.1, 3.1, '#e8384a').ell(7.8, 3.2, 3.1, 3.1, '#e8384a').poly([[.4, 4.4], [10.6, 4.4], [5.5, 10]], '#d42a40'); a.box(2, 1.8, 2, 1.6, '#ffffff', { t: 0 }); }); mkArt('coin', 12, 12, 6, 6, a => { a.ell(6, 6, 5.6, 5.6, '#c07a1c', { flat: 1 }).ell(5.6, 5.6, 4.7, 4.7, '#ffc233', { flat: 1 }).poly([[5.6, 2.4], [8, 5.6], [5.6, 8.8], [3.2, 5.6]], '#a8641a', { flat: 1 }).poly([[5.6, 4], [6.8, 5.6], [5.6, 7.2], [4.4, 5.6]], '#fff0a8', { flat: 1 }); });
   mkArt('chain', 9, 11, 4.5, 5.5, a => { a.ell(4.5, 4, 3.4, 3.8, '#aab6c8'); a.ell(4.5, 4.2, 1.6, 2, BLK, { t: 4 }); a.box(.6, 4.4, 8, 6, '#f2b63c'); }); }
 
-// --- 관절 인형: 부품 이름과 자세를 받아 그린다. 각도는 도(0=앞, -90=위) ---
-const RAD = Math.PI / 180;
-function rig(id, k, x, y, dir, o) {
-  const c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, ln = (o.lean || 0) * RAD, sx = o.sx ?? 1, sy = o.sy ?? 1, cs = Math.cos(ln), sn = Math.sin(ln), hop = o.hop || 0;
-  const at = (u, v) => { u *= k * sx; v *= k * sy; return [x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs]; };
-  const dr = (n, u, v, r = 0) => { const [X, Y] = at(u, v); spr('e_' + n + id, X, Y, { ...c, flip: dir < 0, rot: dir * (r * RAD + ln), sx, sy }); };
-  const lg = o.leg || 0, ar = o.arm * RAD, hx = Math.cos(ar) * 8, hy = -19 + Math.sin(ar) * 8, tu = id === 'imp' ? 1 : -2, tv = id === 'imp' ? -21.5 + (o.hy || 0) : -20;
-  dr('t_', tu, tv, (o.cape || 0) + (id === 'imp' ? o.head || 0 : 0)); dr('l_', 2, -10, -lg); dr('a_', 6, -18.5, Math.atan2(hy + 18.5, hx - 5) / RAD - 90); dr('m_', -2.4, -10, lg); dr('b_', 0, -8); dr('h_', 1 + (o.hx || 0), -21.5 + (o.hy || 0), o.head || 0);
-  dr('w_', hx, hy, o.wa + 90); dr('a_', -1, -20, o.arm - 90); return at(hx, hy);
+// --- 적 그리기: 몸, 무기, 손 세 겹이다. 몸은 발을 붙인 채 위로 갈수록 더 휘고, 무기는 쥔 손을 축으로 돈다. 무기 끝 자리를 돌려준다 ---
+const RAD = Math.PI / 180, FOEM = {}; // FOEM: 적마다 [쥔 손 x, y, 손에서 무기 끝까지 x, y, 키, 긴 자루인지]
+function rig(id, x, y, dir, o) {
+  const M = FOEM[id], c = o.fc || '#ffffff', f = o.f || 0, a = o.a ?? 1, sx = o.sx ?? 1, sy = o.sy ?? 1, hop = o.hop || 0, L = (o.lean || 0) * RAD, st = cl((Math.abs(o.lean || 0) - 30) / 40, 0, 1);
+  const th = v => L * mix(1.5 * cl(-v / M[4], 0, 1.1), 1, st), at = (u, v) => { const t = th(v), C = Math.cos(t), S = Math.sin(t); u *= sx; v *= sy; return [x + dir * (u * C - v * S), y - hop + u * S + v * C]; };
+  const mesh = (r, ox, oy) => { const n = Math.max(1, Math.round(r.h / 26)); for (let i = 0; i < n; i++) { const a0 = Math.round(r.h * i / n), a1 = Math.round(r.h * (i + 1) / n), l = ox - r.px * r.s, w = r.w * r.s, t = oy + (a0 - r.py) * r.s, b = oy + (a1 - r.py) * r.s; quad([...at(l, t), ...at(l + w, t), ...at(l + w, b), ...at(l, b)], { x: r.x, y: r.y + a0, w: r.w, h: a1 - a0, fx: r.fx }, c, a, f); } };
+  const [hx, hy] = at(M[0], M[1]), q = th(M[1]) + (o.wr || 0) * RAD, wp = () => spr('e_w_' + id, hx, hy, { c, f, a, flip: dir < 0, rot: dir * q, sx, sy }), back = M[5] && o.wr > 25; // 긴 자루는 내리칠 때 뒤끝이 얼굴을 가리므로 몸 뒤로 보낸다
+  if (back) wp(); mesh(REG['e_b_' + id], 0, 0); if (!back) wp(); mesh(REG['e_g_' + id], M[0], M[1]);
+  return [hx + dir * (M[2] * Math.cos(q) - M[3] * Math.sin(q)), hy + M[2] * Math.sin(q) + M[3] * Math.cos(q)];
 }

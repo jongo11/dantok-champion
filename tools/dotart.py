@@ -1,4 +1,4 @@
-# 카툰 도트를 그리는 붓. 5-draw-foes.py와 7-draw-gear.py가 함께 쓴다
+# 카툰 도트를 그리는 붓. 7-draw-gear.py와 9-flat-ui.py가 함께 쓴다
 # 부품은 오른쪽을 보고 그리고, 빛은 오른쪽 위에서 온다
 import numpy as np,scipy.ndimage as nd
 from PIL import Image,ImageDraw

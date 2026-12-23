@@ -24,7 +24,7 @@
 
 화면의 틀, 단추, 아이콘, 제목 글자와 첫 화면의 닌자는 시안 `art/ui-title.png`, `art/ui-fight.png`에서 잘라 `art/ui.webp`에 모은 것이다. 시안을 바꾸면 `python3 tools/4-cut-ui.py art/ui-title.png art/ui-fight.png art`를 실행한다.
 
-적 일곱 종류는 `tools/5-draw-foes.py`가 부품별로 그려 `art/foes.webp`에 모은다. 모양이나 색을 고치면 `python3 tools/5-draw-foes.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
+적 25종은 원본 그림 `art/foes-sheet.png`에서 `tools/5-cut-foes.py`가 몸, 무기, 손으로 나눠 잘라 `art/foes.webp`에 모은다. 원본이나 자르는 자리를 고치면 `python3 tools/5-cut-foes.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
 
 꾸미기 장비는 `tools/7-draw-gear.py`가 그려 `art/gear.webp`에 모은다. 투구는 기사 GIF의 투구에 색을 입히고 뿔이나 왕관을 덧붙인 것이다. 고치면 `python3 tools/7-draw-gear.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
 
