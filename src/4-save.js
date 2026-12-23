@@ -1,11 +1,11 @@
 // ===== 저장, 카카오 로그인, 랭킹 서버 =====
 const CFG = { url: 'https://tdwcracmthlaivhjrzlq.supabase.co', key: 'sb_publishable_IDWcRhV7moRROaSRAvKZNA_z7uOYoLc' };
-const ITEMS = { // [이름, 코인]
-  helm: { t: '투구', i: { iron: ['낡은 기사 투구', 0], pot: ['해골 병사 투구', 80], viking: ['바이킹 투구', 200], plume: ['붉은 깃 투구', 350], samurai: ['발키리 투구', 600], skull: ['사신 두건', 900], king: ['황금 왕관 투구', 1600], dragon: ['마왕 투구', 2500] } },
-  armor: { t: '갑옷', i: { leather: ['낡은 갑옷', 0], steel: ['강철 갑옷', 150], blue: ['왕실 갑옷', 300], crimson: ['진홍 갑옷', 500], shadow: ['그림자 갑옷', 900], gold: ['황금 갑옷', 1800] } },
-  cape: { t: '망토', i: { none: ['낡은 망토', 0], red: ['붉은 망토', 60], navy: ['남색 망토', 120], green: ['숲의 망토', 180], royal: ['보라 망토', 400], night: ['밤의 망토', 700], white: ['하얀 망토', 1000] } },
-  weapon: { t: '무기', i: { sword: ['기사 검', 0], bat: ['가시 방망이', 120], hammer: ['전쟁 망치', 280], axe: ['전투 도끼', 420], katana: ['장도', 700], flame: ['불꽃 검', 1300], beam: ['수정 대검', 2200] } },
-  shield: { t: '방패', i: { wood: ['나무 방패', 0], steel: ['강철 방패', 160], spike: ['가시 철구 방패', 380], ice: ['얼음 방패', 550], lion: ['왕실 방패', 750], skull: ['해골 방패', 1000], gold: ['날개 방패', 1500], demon: ['마왕 방패', 2300] } }
+const ITEMS = { // [이름, 코인]. 값이 싼 것부터 늘어놓는다
+  helm: { t: '투구', i: { iron: ['낡은 기사 투구', 0], pot: ['해골 병사 투구', 80], viking: ['바이킹 투구', 200], horn: ['상아 뿔 투구', 280], plume: ['붉은 깃 투구', 350], crest: ['백은 깃 투구', 450], samurai: ['발키리 투구', 600], ronin: ['사무라이 투구', 750], skull: ['사신 두건', 900], lich: ['보랏불 해골 투구', 1100], blaze: ['불꽃 투사 투구', 1300], king: ['황금 왕관 투구', 1600], crown: ['보석 왕관 투구', 1900], dragon: ['마왕 투구', 2500], drake: ['흑룡 투구', 2800] } },
+  armor: { t: '갑옷', i: { leather: ['낡은 갑옷', 0], steel: ['강철 갑옷', 150], blue: ['왕실 갑옷', 300], crimson: ['진홍 갑옷', 500], shadow: ['그림자 갑옷', 900], gold: ['황금 갑옷', 1800], ranger: ['숲 사냥꾼 갑옷', 2400], holy: ['성기사 갑옷', 3600] } },
+  cape: { t: '망토', i: { none: ['낡은 망토', 0], red: ['붉은 망토', 60], navy: ['남색 망토', 120], fur: ['늑대 털 망토', 150], green: ['숲의 망토', 180], azure: ['금실 푸른 망토', 320], royal: ['보라 망토', 400], hood: ['숲지기 망토', 550], night: ['밤의 망토', 700], ghost: ['푸른 불꽃 망토', 900], white: ['하얀 망토', 1000], star: ['별자리 망토', 1400], scale: ['용 비늘 망토', 2100], wing: ['천사 날개 망토', 3200] } },
+  weapon: { t: '무기', i: { sword: ['기사 검', 0], club: ['쇠가시 곤봉', 90], bat: ['가시 방망이', 120], hammer: ['전쟁 망치', 280], rune: ['룬 망치', 340], axe: ['전투 도끼', 420], twin: ['양날 도끼', 520], katana: ['장도', 700], violet: ['자수정 장도', 850], flame: ['불꽃 검', 1300], inferno: ['타오르는 대검', 1600], beam: ['수정 대검', 2200], frost: ['얼음 날개 검', 2500], volt: ['번개 건틀릿', 3500] } },
+  shield: { t: '방패', i: { wood: ['나무 방패', 0], steel: ['강철 방패', 160], cross: ['푸른 십자 방패', 240], spike: ['가시 철구 방패', 380], round: ['가시 원형 방패', 460], ice: ['얼음 방패', 550], lion: ['왕실 방패', 750], roar: ['포효하는 사자 방패', 900], skull: ['해골 방패', 1000], gold: ['날개 방패', 1500], angel: ['천사 날개 방패', 1800], demon: ['마왕 방패', 2300] } }
 };
 const FREE = { helm: 'iron', armor: 'leather', cape: 'none', weapon: 'sword', shield: 'wood' };
 const int = (v, m = 1e9) => Math.max(0, Math.min(m, Math.floor(+v) || 0));
