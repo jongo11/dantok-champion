@@ -19,13 +19,15 @@ const drawFloats = () => { for (const f of F) { const k = Math.min(1, f.t / .14)
 function arc(x, y, r, a0, a1, w, c, a) { const n = 12; for (let i = 0; i < n; i++) { const q = i / n, p = (i + 1) / n, z0 = mix(a0, a1, q) * RAD, z1 = mix(a0, a1, p) * RAD, w0 = w * Math.sin(q ** 1.5 * 2.7) * .9, w1 = w * Math.sin(p ** 1.5 * 2.7) * .9; poly4([x + Math.cos(z0) * r, y + Math.sin(z0) * r, x + Math.cos(z1) * r, y + Math.sin(z1) * r, x + Math.cos(z1) * (r - w1), y + Math.sin(z1) * (r - w1), x + Math.cos(z0) * (r - w0), y + Math.sin(z0) * (r - w0)], c, a * (.35 + .65 * p)); } }
 const IDLE = { arm: 52, wa: -40 };
 const FAST = [.85, .82]; // 공격 동작을 재생하는 빠르기: 보통 공격, 세 번째 강한 공격
-// 공격 동작: L=장면, T=장면이 끝나는 시각, hit=맞는 시각, next=다음 공격이 이어지는 시각, end=끝, guard=막기로 끊을 수 있는 시각, pow=세기, add=적이 더 비틀거리는 시간
+// 공격 동작: L=장면, T=장면이 끝나는 시각, hit=맞는 시각, more=비틀거리는 적이 이어서 더 맞는 시각, next=다음 공격이 이어지는 시각, end=끝, guard=막기로 끊을 수 있는 시각, pow=세기, add=적이 더 비틀거리는 시간
 const T1 = [.018, .045, .085, .125, .165, .21], T2 = [.04, .085, .125, .165, .21], HIT = { hit: .055, next: .17, end: .27, guard: .09, pow: 1, add: 0 }, BIG = { hit: .1, next: .285, end: .47, guard: .14, pow: 2.1, add: .16, big: 1 };
 const MOVES = [
   [{ ...HIT, T: T1, L: ANI.atk }, { ...HIT, T: T2, L: ANI.atk.slice(1) }, { ...BIG, T: [.025, .05, .075, .1, .135, .17, .205, .245, .285, .325, .365, .41], L: ANI.heavy }],
   [{ ...HIT, T: T1, L: ANI.atkUp }, { ...HIT, T: T2, L: ANI.atkUp.slice(1) }, { ...BIG, T: [.04, .1, .135, .17, .205, .265, .325, .39], L: ANI.heavyUp }],
-  [{ ...HIT, T: T1, L: ANI.one }, { hit: .09, next: .205, end: .3, guard: .12, pow: 1, add: .05, T: [.03, .06, .088, .115, .145, .175, .205, .25], L: ANI.two }, { hit: .3, next: .5, end: .68, guard: .34, pow: 2.6, add: .43, big: 2, T: [.04, .09, .14, .19, .24, .29, .325, .36, .41, .46, .52, .59], L: ANI.final }]
+  [{ ...HIT, T: T1, L: ANI.one }, { hit: .09, next: .205, end: .3, guard: .12, pow: 1, add: .05, T: [.03, .06, .088, .115, .145, .175, .205, .25], L: ANI.two }, { hit: .3, next: .5, end: .68, guard: .34, pow: 2.6, add: .43, big: 2, T: [.04, .09, .14, .19, .24, .29, .325, .36, .41, .46, .52, .59], L: ANI.final }],
+  [{ hit: .06, more: [.25], next: .37, end: .48, guard: .09, pow: 1, add: .2, T: [.04, .08, .115, .15, .19, .235, .275, .31, .345, .38, .42], L: ANI.flame1 }, { hit: .055, more: [.18, .275], next: .39, end: .5, guard: .09, pow: 1, add: .24, T: [.04, .08, .11, .14, .165, .22, .26, .3, .34, .38], L: ANI.flame2 }]
 ];
+MOVES[3].push(MOVES[2][2]);
 const UP = 10, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a', '#ff4a34'], [1.9, '#ffd23f', '#ffb81a']]; // 10콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
 const PERF = .13, BLOCK = .32, LATE = .07; // 완벽하게 막는 시간, 그냥 막는 시간, 살짝 늦어도 봐주는 시간
 // 공격 묶음: w=준비 시간, r=빨간 공격(막지 말고 때려야 함), h=묵직함, f=속임수
@@ -42,11 +44,11 @@ class Fight {
   mul() { return 1 + Math.min(240, this.combo) / 60; }
   add(n) { this.score += Math.round(n * this.mul()); }
   get lv() { return Math.min(LV.length, 1 + Math.floor(this.combo / UP)); }
-  get mv() { const h = this.h; return MOVES[Math.min(3, h.up || 1) - 1][Math.max(1, h.n) - 1]; } // 지금 하는 공격 동작
+  get mv() { const h = this.h; return MOVES[Math.min(MOVES.length, h.up || 1) - 1][Math.max(1, h.n) - 1]; } // 지금 하는 공격 동작
   bump() { this.combo++; if (this.combo % UP === 0 && this.combo < UP * LV.length) { this.lvT = 0; flash(LV[this.lv - 1][1], .3); sparks(this.hx, this.gy - 22, 24, ['#ffffff', LV[this.lv - 1][1]], 200); SND.fx('kill'); } this.maxc = Math.max(this.maxc, this.combo); this.cT = 0; }
   // --- 조작 ---
   doGuard() { this.press.g = 1; if (this.dead || this.h.k === 'hurt' || (this.h.k === 'atk' && this.h.t < this.mv.guard)) return; if (this.gCd > 0 || this.freeze === 'a') return; this.gT = 0; this.gCd = .3; this.guard = 1; this.h.k = 'guard'; this.h.t = 0; this.freeze = 0; if (this.late) this.land(this.late); }
-  doAttack() { this.press.a = 1; const h = this.h, e = this.e; if (h.k === 'atk' && h.done) this.next1 = .12; if (this.dead || h.k === 'hurt' || (h.k === 'atk' && h.t < this.mv.next) || this.walk || this.freeze === 'g') return; this.next1 = 0; this.freeze = 0; h.n = e.k === 'stun' ? h.n % 3 + 1 : 1; h.k = 'atk'; h.t = 0; h.done = 0; h.up = this.lv; e.stunT += this.mv.add; SND.fx('swing'); if (this.late && this.late.r) { h.done = 1; this.counter(); } }
+  doAttack() { this.press.a = 1; const h = this.h, e = this.e; if (h.k === 'atk' && h.done) this.next1 = this.mv.more ? .2 : .12; if (this.dead || h.k === 'hurt' || (h.k === 'atk' && h.t < this.mv.next) || this.walk || this.freeze === 'g') return; this.next1 = 0; this.freeze = 0; h.n = e.k === 'stun' ? h.n % 3 + 1 : 1; h.k = 'atk'; h.t = 0; h.done = 0; h.up = this.lv; e.stunT += this.mv.add; SND.fx('swing'); if (this.late && this.late.r) { h.done = 1; this.counter(); } }
   // --- 내 공격이 닿는 순간 ---
   strike() {
     const e = this.e, h = this.h, x = this.ex - 6, y = this.gy - 20 * this.f.k; if (e.k === 'dead' || e.k === 'in') return; const cur = e.k === 'wind' ? this.cur() : null;
@@ -75,7 +77,7 @@ class Fight {
   step(raw) {
     this.cT = (this.cT || 0) + raw; this.lvT = (this.lvT ?? 9) + raw; this.shown = mix(this.shown, this.score, Math.min(1, raw * 12)); if (this.score - this.shown < 1) this.shown = this.score; if (this.banner && (this.banner.t += raw) > 1.7) this.banner = null; if (this.redTip > 0) this.redTip -= raw;
     this.h.f = Math.max(0, this.h.f - raw); this.e.f = Math.max(0, this.e.f - raw); for (const k in this.press) this.press[k] = Math.max(0, this.press[k] - raw * 6); let dt = raw; if (FXS.stop > 0) { FXS.stop -= raw; dt = 0; } else if (FXS.slow > 0) { FXS.slow -= raw; dt *= .3; } if (this.freeze) dt = 0; stepFx(dt, raw); if (!dt) return; this.tm = (this.tm || 0) + dt;
-    const h = this.h, e = this.e; h.t += dt * (h.k === 'atk' ? FAST[h.n === 3 ? 1 : 0] : 1); if (this.next1 > 0) { this.next1 -= dt; if (h.k !== 'atk' || e.k !== 'stun') this.next1 = 0; else if (h.t >= this.mv.next) this.doAttack(); } this.gT += dt; this.gCd = Math.max(0, this.gCd - dt); h.push = (h.push || 0) * Math.exp(-dt * 9); e.kb *= Math.exp(-dt * 8); e.sq = (e.sq || 0) * Math.exp(-dt * 12); e.sh = mix(e.sh, Math.max(0, e.hp), Math.min(1, dt * 5)); if (this.guard && this.gT > this.blk) { this.guard = 0; if (h.k === 'guard') h.k = 'idle'; } h.ouch = (h.ouch ?? 9) + dt; if (h.k === 'par' && h.t > .27) h.k = 'idle'; if (h.k === 'atk') { const m = this.mv; if (!h.done && h.t > m.hit) { h.done = 1; this.strike(); } if (h.t > m.end) h.k = 'idle'; } if (h.k === 'hurt' && h.t > .34 && !this.dead) h.k = 'idle';
+    const h = this.h, e = this.e; h.t += dt * (h.k === 'atk' ? FAST[h.n === 3 ? 1 : 0] : 1); if (this.next1 > 0) { this.next1 -= dt; if (h.k !== 'atk' || e.k !== 'stun') this.next1 = 0; else if (h.t >= this.mv.next) this.doAttack(); } this.gT += dt; this.gCd = Math.max(0, this.gCd - dt); h.push = (h.push || 0) * Math.exp(-dt * 9); e.kb *= Math.exp(-dt * 8); e.sq = (e.sq || 0) * Math.exp(-dt * 12); e.sh = mix(e.sh, Math.max(0, e.hp), Math.min(1, dt * 5)); if (this.guard && this.gT > this.blk) { this.guard = 0; if (h.k === 'guard') h.k = 'idle'; } h.ouch = (h.ouch ?? 9) + dt; if (h.k === 'par' && h.t > .27) h.k = 'idle'; if (h.k === 'atk') { const m = this.mv; if (!h.done && h.t > m.hit) { h.done = 1; this.strike(); } else if (h.done && m.more && h.t > m.more[h.done - 1]) { h.done++; if (e.k === 'stun') { SND.fx('swing'); this.strike(); } } if (h.t > m.end) h.k = 'idle'; } if (h.k === 'hurt' && h.t > .34 && !this.dead) h.k = 'idle';
     if (this.dead) { if (h.t > 1.5 && !this.go) { this.go = 1; finish(this); } return; }
     if (this.walk) { const v = 95; this.cam += v * dt; this.ox = mix(this.ox || 0, this.f.boss ? 7 : 0, Math.min(1, dt * 4)); h.x = mix(h.x, 0, Math.min(1, dt * 4)); e.x -= v * dt * 1.15; if (Math.random() < dt * 14) dust(this.hx - 4, this.gy, 1); if (e.x <= 0) { e.x = 0; this.walk = 0; e.k = 'gap'; e.t = 0; } return; }
     e.t += dt; const B = this.late; if (B) { this.lateT += dt; if (this.lateT > LATE) { this.lateT = 0; this.land(B); } return; }
@@ -93,7 +95,7 @@ class Fight {
     if (h.k === 'atk') { const m = this.mv; let i = 0; while (i < m.L.length - 1 && h.t >= m.T[i]) i++; p = m.L[i]; if (Array.isArray(p)) [p, sl] = p; o = { dx: m.big ? 9 * eo(cl((h.t - m.hit + .05) / .06, 0, 1)) * (1 - cl((h.t - m.next - .035) / (m.end - m.next - .035), 0, 1)) : Math.sin(Math.min(1, h.t / .26) * 3.14) * 7 }; }
     if (h.k !== 'atk' && !this.guard && h.k !== 'par' && h.ouch < .62) { p = at(ANI.hurt, h.ouch < .05 ? 0 : 1 + (h.ouch - .05) / .063); }
     if (this.dead) { const k = Math.min(1, Math.max(0, h.t - .16) / .5); p = h.t < .05 ? 'b06' : h.t < .1 ? 'b08' : h.t < .16 ? 'b09' : 'b11'; o = { lean: -58 * eo(k), hop: Math.sin(k * 3.14) * 10 + 6 * k, dx: 26 * k }; }
-    if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && LV[h.up - 1][2]]; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); if (this.lv > 1 && !this.dead) o.glow = [LV[this.lv - 1][1], this.lv]; knight(SAVE.me.look, p, X, y, 1, o);
+    if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && !(h.up === 4 && sl > 'k') && LV[h.up - 1][2]]; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); if (this.lv > 1 && !this.dead) o.glow = [LV[this.lv - 1][1], this.lv]; knight(SAVE.me.look, p, X, y, 1, o);
   }
   foe(x, y) {
     const e = this.e, f = this.f, t = this.tm || 0, a = e.k === 'wind' ? this.cur() : null; let o = { arm: IDLE.arm + Math.sin(t * 3 + 2) * 3, wa: IDLE.wa + Math.sin(t * 3 + 2) * 4, sy: 1 + Math.sin(t * 3 + 2) * .02, hy: Math.sin(t * 3 + 1) * .4 }; const B = { arm: -146, wa: -128, lean: -11 }, E = { arm: 25, wa: 32, lean: 17 };
