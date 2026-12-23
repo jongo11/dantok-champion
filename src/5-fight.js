@@ -30,7 +30,9 @@ const MOVES = [
   [{ ...HIT, T: T1, L: ANI.atkUp }, { ...HIT, T: T2, L: ANI.atkUp.slice(1) }, { ...BIG, T: [.04, .1, .135, .17, .205, .265, .325, .39], L: ANI.heavyUp }],
   [{ hit: .055, more: [.1, .15], next: .19, end: .29, guard: .09, pow: .75, add: .03, T: T1, L: ANI.one }, { hit: .09, more: [.14, .19], next: .225, end: .32, guard: .12, pow: .75, add: .07, T: [.03, .06, .088, .115, .145, .175, .205, .25], L: ANI.two }, { hit: .3, more: [.36, .42], next: .5, end: .68, guard: .34, pow: 1.1, lastPow: 1.6, add: .43, big: 2, T: [.04, .09, .14, .19, .24, .29, .325, .36, .41, .46, .52, .59], L: ANI.final }],
   [{ hit: .06, more: [.11, .25, .3], next: .37, end: .48, guard: .09, pow: .75, add: .2, T: [.04, .08, .115, .15, .19, .235, .275, .31, .345, .38, .42], L: ANI.flame1 }, { hit: .055, more: [.12, .18, .275], next: .39, end: .5, guard: .09, pow: .75, add: .24, T: [.04, .08, .11, .14, .165, .22, .26, .3, .34, .38], L: ANI.flame2 },
-    { hit: .2, more: [.26, .32, .38, .44], next: .58, end: .72, guard: .24, pow: 1.1, lastPow: 1.6, add: .53, big: 2, T: [.07, .17, .225, .27, .32, .37, .42, .47, .53, .6], L: ANI.flame3 }]
+    { hit: .2, more: [.26, .32, .38, .44], next: .58, end: .72, guard: .24, pow: 1.1, lastPow: 1.6, add: .53, big: 2, T: [.07, .17, .225, .27, .32, .37, .42, .47, .53, .6], L: ANI.flame3 }],
+  [{ hit: .07, more: [.13, .2, .28], next: .37, end: .5, guard: .1, pow: .75, add: .2, T: [.05, .11, .2, .33], L: ANI.dark1 }, { hit: .05, more: [.13, .21, .29], next: .39, end: .52, guard: .09, pow: .75, add: .24, T: [.055, .11, .17, .23, .29, .36], L: ANI.dark2 },
+    { hit: .19, more: [.26, .33, .4, .47], next: .58, end: .74, guard: .23, pow: 1.1, lastPow: 1.6, add: .53, big: 2, T: [.08, .17, .24, .3, .37, .44, .52], L: ANI.dark3 }]
 ];
 const UP = 10, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a'], [1.9, '#ffd23f', '#ffb81a']]; // 10콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
 const PERF = .13, BLOCK = .32, LATE = .07; // 완벽하게 막는 시간, 그냥 막는 시간, 살짝 늦어도 봐주는 시간
@@ -139,7 +141,7 @@ class Fight {
     if (h.k === 'atk') { const m = this.mv; let i = 0; while (i < m.L.length - 1 && h.t >= m.T[i]) i++; p = m.L[i]; if (Array.isArray(p)) [p, sl] = p; o = { dx: m.big ? 9 * eo(cl((h.t - m.hit + .05) / .06, 0, 1)) * (1 - cl((h.t - m.next - .035) / (m.end - m.next - .035), 0, 1)) : Math.sin(Math.min(1, h.t / .26) * 3.14) * 7 }; }
     if (h.k !== 'atk' && !this.guard && h.k !== 'par' && h.ouch < .62) { p = at(ANI.hurt, h.ouch < .05 ? 0 : 1 + (h.ouch - .05) / .063); }
     if (this.dead) { const k = Math.min(1, Math.max(0, h.t - .16) / .5); p = h.t < .05 ? 'b06' : h.t < .1 ? 'b08' : h.t < .16 ? 'b09' : 'b11'; o = { lean: -58 * eo(k), hop: Math.sin(k * 3.14) * 10 + 6 * k, dx: 26 * k }; }
-    if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && h.up !== 4 && LV[h.up - 1][2]]; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); if (this.lv > 1 && !this.dead) o.glow = [LV[this.lv - 1][1], this.lv]; knight(SAVE.me.look, p, X, y, 1, o);
+    if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && sl[0] < 'm' && h.up !== 4 && LV[h.up - 1][2], p[0] === 'n' ? 1 - cl((h.t - this.mv.end + .12) / .12, 0, 1) * .8 : 1]; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); if (this.lv > 1 && !this.dead) o.glow = [LV[this.lv - 1][1], this.lv]; knight(SAVE.me.look, p, X, y, 1, o);
   }
   foe(x, y) {
     const e = this.e, f = this.f, t = this.tm || 0, a = e.k === 'wind' ? this.cur() : null; let o = { arm: IDLE.arm + Math.sin(t * 3 + 2) * 3, wa: IDLE.wa + Math.sin(t * 3 + 2) * 4, sy: 1 + Math.sin(t * 3 + 2) * .02, hy: Math.sin(t * 3 + 1) * .4 }; const B = { arm: -146, wa: -128, lean: -11 }, E = { arm: 25, wa: 32, lean: 17 };
@@ -160,7 +162,7 @@ class Fight {
     spr('glow', gx, gy, { mid: 1, k: .3 + .4 * z, c, a: .8 * fk, ad: 1 }); if (now) { const q = 1 - left / .24, s = Math.sin(Math.min(1, q * 1.25) * 3.14); spr('flare', gx, gy, { mid: 1, k: .5 + 1.5 * s, rot: .3 + q * .9, c, ad: .5 }); spr('flare', gx, gy, { mid: 1, k: .3 + .9 * s, rot: .3 + q * .9, c: '#ffffff', ad: .3 }); }
   }
   draw() {
-    const y = this.gy; ground(this.st, this.cam, y); this.hero(this.hx, y); this.foe(this.ex, y); slash(this.sl[0], this.sl[1], y, this.sl[2]); drawBursts(); drawParts(); weather(this.st);
+    const y = this.gy; ground(this.st, this.cam, y); this.hero(this.hx, y); this.foe(this.ex, y); slash(...this.sl.slice(0, 2), y, ...this.sl.slice(2)); drawBursts(); drawParts(); weather(this.st);
   }
   ui() {
     const e = this.e, f = this.f; grad(0, 0, W, 92, '#0c0908', .45, '#0c0908', 0); n9('tag', 24, 53, Math.max(86, tw(`${this.sn + 1}스테이지 ${(this.w - 1) % 5 + 1}/5`, 14) + 34), 28); text(`${this.sn + 1}스테이지 ${(this.w - 1) % 5 + 1}/5`, 24 + Math.max(86, tw(`${this.sn + 1}스테이지 ${(this.w - 1) % 5 + 1}/5`, 14) + 34) / 2, 71.5, 14, CREAM, { al: 'c', ol: INK }); n9('wood', 11, 17, 131, 39); const mh = this.maxHp, hs = Math.min(22.3, 92 / (mh - 1)); for (let i = 0; i < mh; i++) icon(i < this.hp ? 'heart1' : 'heart0', (mh > 5 ? 30 : 32) + i * hs, 36.5, UK * Math.min(1, .42 + hs / 38), { z: this.hl && i >= this.hl[0] && i < this.hp && time - this.hl[1] < .6 ? 1 + .7 * Math.sin((time - this.hl[1]) / .6 * 3.14) : i < this.hp && this.hp === 1 ? 1 + .12 * Math.sin(time * 10) : 1 });

@@ -36,7 +36,8 @@ python3 tools/1-cut-background.py art/knight-moves.gif art/knight-hurt.gif art/k
 python3 tools/3-cut-heavy.py art/knight-heavy.gif /tmp/frames
 python3 tools/2-split-parts.py /tmp/frames art
 python3 tools/6-cut-combo.py art/knight-combo1.gif art/knight-combo2.gif art/knight-combo3-1.gif art/knight-combo3-2.gif art/knight-combo3-3.gif /tmp/frames  # 2단계 평타, 3단계 1타·2타·파이널
-python3 tools/8-cut-flame.py art/knight-combo4-1.gif art/knight-combo4-2.gif art/knight-combo4-3.gif art /tmp/frames  # 4단계부터 쓰는 불꽃 쌍검 1타·2타(네 번 맞음)·파이널(다섯 번)
+python3 tools/8-cut-flame.py art/knight-combo4-1.gif art/knight-combo4-2.gif art/knight-combo4-3.gif art /tmp/frames  # 4단계에서 쓰는 불꽃 쌍검 1타·2타(네 번 맞음)·파이널(다섯 번)
+python3 tools/10-cut-shadow.py art/knight-combo5.gif art /tmp/frames  # 5단계에서 쓰는 그림자 전사 1타·2타·파이널
 python3 tools/2-split-parts.py /tmp/frames art combo
 python3 build.py
 ```
