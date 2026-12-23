@@ -7,6 +7,7 @@ js=js.replace('%SLASH_PNG%','data:image/webp;base64,'+base64.b64encode(open('art
 js=js.replace('%KNIGHT_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/knight.webp','rb').read()).decode()).replace('/*%KNIGHT_JSON%*/{}',open('art/knight.json').read())
 js=js.replace('%COMBO_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/combo.webp','rb').read()).decode()).replace('%COMBO_SLASH%','data:image/webp;base64,'+base64.b64encode(open('art/combo-slash.webp','rb').read()).decode()).replace('/*%COMBO_JSON%*/{}',open('art/combo.json').read())
 js=js.replace('%GEAR_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/gear.webp','rb').read()).decode()).replace('/*%GEAR_JSON%*/{}',open('art/gear.json').read())
+js=js.replace('%FLAME_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/flame.webp','rb').read()).decode()).replace('%FLAME_FX%','data:image/webp;base64,'+base64.b64encode(open('art/flame-fx.webp','rb').read()).decode()).replace('/*%FLAME_JSON%*/{}',open('art/flame.json').read())
 ks=[]  # 닉네임까지 같은 글꼴로 보이도록 자주 쓰는 한글 2350자를 넣는다
 for a in range(0xB0,0xC9):
     for b in range(0xA1,0xFF):
