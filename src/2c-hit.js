@@ -17,8 +17,8 @@ const BN = 5, BZ = 72, BUR = []; for (const [p, C] of [['a', ['#ffffff', '#fff2a
 }
 const burst = (x, y, k, p = 'a') => { BUR.push({ x, y, k, p, t: 0, rot: Math.floor(Math.random() * 11) / 11 * 6.2832 }); if (BUR.length > 8) BUR.shift(); };
 const drawBursts = () => { for (const b of BUR) spr('hit' + b.p + Math.min(BN - 1, Math.floor(b.t / .04)), b.x, b.y, { k: b.k * (.8 + b.t * 2.2), rot: b.rot }); };
-// 숫자: 크게 튀어나와 제자리에 박힌 뒤 떠오르며 사라진다. 도트가 고르게 보이도록 한 칸을 화면 픽셀에 맞춘다
+// 숫자: 크게 튀어나왔다가 제 크기로 줄어 날아간다. 도트가 고르게 보이도록 한 칸을 화면 픽셀에 맞춘다
 function dmgNum(n, x, y, k, p, t, tilt = 0) {
-  const s = String(n), z = t < .05 ? 2.1 - 16 * t : t < .1 ? 1.3 - 10 * (t - .05) : t < .16 ? .8 + 3.3 * (t - .1) : 1, u = z === 1 ? Math.max(1, Math.round(k * S)) / S : k * z, a = t > .72 ? Math.max(0, (.95 - t) / .23) : 1, st = (DW - 4) * u, L = -(s.length - 1) * st / 2, c = Math.cos(tilt), q = Math.sin(tilt);
-  for (let i = 0; i < s.length; i++) { const d = L + i * st; spr('d' + p + s[i], z === 1 ? snap(x + d * c) : x + d * c, z === 1 ? snap(y + d * q) : y + d * q, { mid: 1, k: u, rot: z === 1 ? 0 : tilt, a }); }
+  const s = String(n), z = t < .05 ? 1.9 - 14 * t : t < .1 ? 1.2 - 4 * (t - .05) : 1, u = z === 1 ? Math.max(1, Math.round(k * S)) / S : k * z, a = t > .72 ? Math.max(0, (.95 - t) / .23) : 1, st = (DW - 4) * u, L = -(s.length - 1) * st / 2, c = Math.cos(tilt), q = Math.sin(tilt);
+  for (let i = 0; i < s.length; i++) { const d = L + i * st; spr('d' + p + s[i], x + d * c, y + d * q, { mid: 1, k: u, rot: tilt, a }); }
 }
