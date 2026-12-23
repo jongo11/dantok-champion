@@ -27,6 +27,8 @@
 
 적 25종은 원본 그림 `art/foes-sheet.png`에서 `tools/5-cut-foes.py`가 몸, 무기, 손으로 나눠 잘라 `art/foes.webp`에 모은다. 원본이나 자르는 자리를 고치면 `python3 tools/5-cut-foes.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
 
+보스 보상 능력의 아이콘은 `tools/11-draw-perks.py`가 게임 속 칼, 방패, 하트, 코인, 고블린 그림에 화살표와 숫자를 더해 그려 `art/perk.webp`에 모은다. 고치면 `python3 tools/11-draw-perks.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
+
 꾸미기 장비는 `tools/7-draw-gear.py`가 그려 `art/gear.webp`에 모은다. 투구는 기사 GIF의 투구에 색을 입히고 뿔이나 왕관을 덧붙인 것이다. 고치면 `python3 tools/7-draw-gear.py art`를 실행한 뒤 `python3 build.py`를 실행한다.
 
 PC에서는 F로 막고 J로 때린다. 기사 GIF를 바꿀 때는 아래 순서로 실행한다. 프레임 번호와 투구, 칼, 방패 위치는 두 스크립트 안의 표에 있으므로 새 GIF에 맞게 고쳐야 한다. (`pip install pillow numpy scipy` 필요)

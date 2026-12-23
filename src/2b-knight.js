@@ -20,13 +20,13 @@ ANI.flame3 = [['m04', 'm04'], ['m05', 'm05'], ['m09', 'm09'], ['m16', 'm10'], ['
 // 강화 5단계 1타, 2타, 파이널. 5단계 동안 기사가 칼을 놓고 흰 불꽃을 두른 주먹으로 싸운다
 ANI.fist1 = [['n05'], ['n06'], ...['n07', 'n08', 'n09', 'n10'].map(n => [n, n])];
 ANI.fist2 = [11, 12, 13, 14, 15, 16, 17].map(i => ['n' + i, 'n' + i]);
-ANI.fist3 = [['n16'], ['n17'], ...[18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28].map(i => ['n27', 'n' + i]), ['n29', 'n29']];
+ANI.fist3 = [['n16'], ['n17'], ...Array(11).fill(['n27']), ['n29']];
 ANI.fistIdle = [55, 56, 57, 58, 59, 58, 57, 56].map(i => 'n' + i);
 ANI.fistGuard = ['n37', 'n50', 'n51']; // 두 주먹을 앞에 모아 막는다. 막은 순간의 폭발은 5a-blast.js의 guardBlast가 그린다
 const HIPS = []; // 걸을 때 두 다리가 도는 엉덩이 자리 [왼쪽 x, 오른쪽 x, y]
 async function mkKnight() {
   const load = async (src, R, pre) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h, , , z = 1] = R[n], d = g.getImageData(x, y, w, h).data; pre === 'x_' || n > 'h' ? addFx(pre + n, w, h, d, .2 * z) : addImg(pre + n, w, h, d, 0, 0, .2); } };
-  UIM.src = '%UI_PNG%'; await UIM.decode(); { const [x, y, w, h] = UJ.ninja, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(UIM, x, y, w, h, 0, 0, w, h); addImg('ninja', w, h, g.getImageData(0, 0, w, h).data, w / 2 + 2, h - 10, .193); }
+  PKM.src = '%PERK_PNG%'; await PKM.decode(); UIM.src = '%UI_PNG%'; await UIM.decode(); { const [x, y, w, h] = UJ.ninja, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(UIM, x, y, w, h, 0, 0, w, h); addImg('ninja', w, h, g.getImageData(0, 0, w, h).data, w / 2 + 2, h - 10, .193); }
   // 그림 한 장을 통째로 한 그림판(TEXS의 n번째 칸)에 올린다
   const sheet = async (src, n) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'), w = c.width = im.width, h = c.height = im.height, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); TEXS[n] = [tex(w, h), w, h]; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(g.getImageData(0, 0, w, h).data.buffer)); };
   { const E = /*%FOES_JSON%*/{}; await sheet('%FOES_PNG%', 2); Object.assign(FOEM, E.M); delete E.M; for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG['e_' + n] = { x, y, w, h, px, py, s, fx: 2 }; } }
