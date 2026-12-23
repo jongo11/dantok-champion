@@ -17,7 +17,7 @@ ANI.final = [['j05', 'j05'], ['j07', 'j07'], ['j09', 'j09'], ['j11', 'j11'], ['j
 ANI.flame1 = [['k05', 'k05'], ['k06', 'k06'], ['k08', 'k08'], ['k09', 'k09'], ['k11', 'k11'], ['k12', 'k12'], ...[14, 15, 16, 18, 20, 22].map(i => ['k23', 'k' + i])];
 ANI.flame2 = [['l06', 'l06'], ['l07', 'l07'], ['l09', 'l09'], ['l12', 'l10'], ['l12', 'l12'], ['l14', 'l14'], ...[15, 16, 18, 20].map(i => ['k23', 'l' + i]), ['l22', 'l22']];
 ANI.flame3 = [['m04', 'm04'], ['m05', 'm05'], ['m09', 'm09'], ['m16', 'm10'], ['m20', 'm11'], ['m20', 'm12'], ['m16', 'm14'], ['m16', 'm15'], ['m16', 'm16'], ['m20', 'm18'], ['m20', 'm20']];
-// 강화 5단계 1타, 2타, 파이널. 때리는 동안 기사가 불꽃에 싸인 그림자 전사로 바뀐다
+// 강화 5단계 1타, 2타, 파이널. 5단계 동안 기사가 불꽃에 싸인 그림자 전사로 바뀐다
 ANI.dark1 = [['n03', 'n03'], ['n06', 'n04'], ['n06', 'n05'], ['n06', 'n06'], ['n07', 'n07']];
 ANI.dark2 = [12, 13, 14, 15, 16, 17, 18].map(i => ['n12', 'n' + i]);
 ANI.dark3 = [['n22', 'n22'], ['n23', 'n23'], ...[24, 25, 26, 27, 28, 29].map(i => ['n24', 'n' + i])];
@@ -41,7 +41,14 @@ function knight(l, n, x, y, dir, o = {}) {
   // o.glow=[색, 강화 단계]: 단계가 오를수록 무기 둘레의 빛이 두껍고 밝아진다
   const weapon = () => { const G = o.glow; if (G) { const p = .8 + .2 * Math.sin(time * 9); for (let m = G[1] - 1; m > 0; m--) for (let i = 0; i < 8; i++) blade(Math.cos(i * .785) * m * 2.4, Math.sin(i * .785) * m * 2.4, { c: G[0], f: 1, a: p * (m === 1 ? .8 : .16) }); } blade(0, 0, {}); if (G) blade(0, 0, { c: G[0], f: 1, ad: 1, a: .07 * G[1] }); };
   const helm = () => { if (l.helm === 'iron') { raw('h'); return; } const r = H[0] * RAD; if (H.length > 3) { put('h_' + l.helm, H[1], H[2], { rot: r, sx: H[3] ? -sx : sx }); return; } const u = 6, v = 76; put('h_' + l.helm, 310 + H[1] + u * Math.cos(r) - v * Math.sin(r), 120 + H[2] + u * Math.sin(r) + v * Math.cos(r), { rot: r }); };
-  if (n[0] === 'n') { raw('b'); return; } // 그림자 전사는 장비 없이 통째로 그린다
+  if (n[0] === 'n') { // 그림자 전사는 장비 없이 통째로 그린다. o.fx=[불꽃 장면, 진하기], o.step=걷는 박자
+    if (o.step === undefined) raw('b'); else { // 두 다리를 엉덩이를 축으로 엇갈려 흔들고, 낮은 발이 땅에 닿도록 몸을 올린다
+      const w = Math.sin(o.step), A = [-34 + 34 * w, 26 - 30 * w].map(v => v * RAD), foot = (fx, a) => fx * Math.sin(a) + 62 * Math.cos(a), up = Math.max(foot(-56, A[0]), foot(-34, A[0]), foot(15, A[1]), foot(46, A[1])) - 62, H1 = [307, 241 - up], H2 = [337, 241 - up];
+      const leg = (k, [X, Y], a) => { const R = REG['k_n00' + k], r = KR['n00' + k]; R.px = (k === 'l' ? 307 : 337) - r[4]; R.py = 241 - r[5]; put('k_n00' + k, X, Y, { rot: a }); }; leg('r', H2, A[1]); leg('l', H1, A[0]); const r = KR.n00t; put('k_n00t', r[4], r[5] - up);
+      if (o.fx) o.fx[2] = -up;
+    }
+    if (o.fx) { const r = KX[o.fx[0]]; put('x_' + o.fx[0], r[4], r[5] + (o.fx[2] || 0), { f: 0, c: '#ffffff', a: o.fx[1] * c.a }); } return;
+  }
   const back = S2 && S2[5]; if (back && l.shield !== 'wood') shield(); raw('c', DYE[l.cape] && [3, DYE[l.cape]]); raw('b', TINT[l.armor] && [l.armor === 'gold' ? 2.4 : 2.2, TINT[l.armor]]); if (back && l.shield === 'wood') shield(); weapon(); helm(); if (!back) shield();
 }
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다
