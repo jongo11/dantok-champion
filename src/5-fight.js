@@ -35,9 +35,18 @@ const PERF = .13, BLOCK = .32, LATE = .07; // 완벽하게 막는 시간, 그냥
 // 공격 묶음: w=준비 시간, r=빨간 공격(막지 말고 때려야 함), h=묵직함, f=속임수
 const w_ = (w, o = {}) => ({ w, ...o }), PAT = {
   goblin: [[w_(.85)], [w_(.65)]], skel: [[w_(.62), w_(.4)], [w_(.7)]], orc: [[w_(1.2, { h: 1 })], [w_(.8, { h: 1 })], [w_(.9, { r: 1 })]], imp: [[w_(.46)], [w_(.42, { f: 1 }), w_(.4)], [w_(.45), w_(.32), w_(.32)]],
-  dark: [[w_(.62), w_(.4), w_(.42)], [w_(.85, { r: 1 })], [w_(1.1, { h: 1 })], [w_(.5, { f: 1 }), w_(.5, { h: 1 })]], ogre: [[w_(1.1, { h: 1 })], [w_(.75), w_(.55, { h: 1 })], [w_(.95, { r: 1 })]], demon: [[w_(.52), w_(.34), w_(.34), w_(.62, { h: 1 })], [w_(.75, { r: 1 }), w_(.5)], [w_(.5, { f: 1 }), w_(.42)], [w_(.9, { h: 1 })]]
+  dark: [[w_(.62), w_(.4), w_(.42)], [w_(.85, { r: 1 })], [w_(1.1, { h: 1 })], [w_(.5, { f: 1 }), w_(.5, { h: 1 })]], ogre: [[w_(1.1, { h: 1 })], [w_(.75), w_(.55, { h: 1 })], [w_(.95, { r: 1 })]], demon: [[w_(.52), w_(.34), w_(.34), w_(.62, { h: 1 })], [w_(.75, { r: 1 }), w_(.5)], [w_(.5, { f: 1 }), w_(.42)], [w_(.9, { h: 1 })]],
+  zombie: [[w_(1.05)], [w_(.8), w_(.6)]], shroom: [[w_(.7)], [w_(.55, { f: 1 }), w_(.5)]], lizard: [[w_(.55), w_(.42)], [w_(.8, { r: 1 })], [w_(.75)]], wolf: [[w_(.5), w_(.36)], [w_(.45, { f: 1 }), w_(.42)], [w_(.7)]], frost: [[w_(.9, { h: 1 })], [w_(.6), w_(.5)], [w_(.9, { r: 1 })]], bat: [[w_(.42), w_(.34)], [w_(.42, { f: 1 }), w_(.38)], [w_(.55)]],
+  crys: [[w_(1.1, { h: 1 })], [w_(.7), w_(.6, { h: 1 })], [w_(.9, { r: 1 })]], mummy: [[w_(.85)], [w_(.55), w_(.55)], [w_(.6, { f: 1 }), w_(.55)]], jackal: [[w_(.55), w_(.4), w_(.4)], [w_(.8, { r: 1 })], [w_(.95, { h: 1 })]], hell: [[w_(.46), w_(.34)], [w_(.7, { r: 1 })], [w_(.42, { f: 1 }), w_(.4)]], garg: [[w_(.95, { h: 1 })], [w_(.6), w_(.42)], [w_(.85, { r: 1 })]], valk: [[w_(.5), w_(.36), w_(.36)], [w_(.45, { f: 1 }), w_(.5, { h: 1 })], [w_(.8, { r: 1 })]],
+  reaper: [[w_(1, { h: 1 })], [w_(.6), w_(.45)], [w_(.55, { f: 1 }), w_(.5, { h: 1 })], [w_(.9, { r: 1 })]], toad: [[w_(1.1, { h: 1 })], [w_(.6), w_(.5), w_(.6, { h: 1 })], [w_(.9, { r: 1 })]], yeti: [[w_(1, { h: 1 })], [w_(.7), w_(.5, { h: 1 })], [w_(.9, { r: 1 }), w_(.6)]], golem: [[w_(1.15, { h: 1 })], [w_(.8, { h: 1 }), w_(.55, { h: 1 })], [w_(.9, { r: 1 })], [w_(.6, { f: 1 }), w_(.6, { h: 1 })]],
+  pharaoh: [[w_(.55), w_(.4), w_(.5, { h: 1 })], [w_(.8, { r: 1 })], [w_(.5, { f: 1 }), w_(.45)], [w_(.95, { h: 1 })]], seraph: [[w_(.5), w_(.32), w_(.32), w_(.6, { h: 1 })], [w_(.75, { r: 1 }), w_(.45)], [w_(.45, { f: 1 }), w_(.4), w_(.4)], [w_(.85, { h: 1 })]]
 };
-const kindOf = w => w % 5 === 0 ? (w % 10 ? 'ogre' : 'demon') : ['goblin', 'goblin', 'skel', 'orc', 0, 'imp', 'skel', 'dark', 'orc'][w - 1] || pick(['goblin', 'skel', 'orc', 'imp', 'dark', 'dark', 'imp']);
+// 배경 번호마다 나오는 적: 앞의 넷이 차례로 나오고 마지막이 보스다
+const FOES = {
+  0: ['goblin', 'goblin', 'imp', 'orc', 'ogre'], 1: ['zombie', 'skel', 'zombie', 'skel', 'reaper'], 5: ['shroom', 'lizard', 'goblin', 'lizard', 'toad'], 2: ['wolf', 'frost', 'wolf', 'frost', 'yeti'],
+  6: ['bat', 'crys', 'bat', 'crys', 'golem'], 7: ['mummy', 'jackal', 'mummy', 'jackal', 'pharaoh'], 3: ['hell', 'dark', 'hell', 'dark', 'demon'], 8: ['garg', 'valk', 'garg', 'valk', 'seraph']
+};
+const kindOf = w => FOES[ROAD[Math.floor((w - 1) / 5) % ROAD.length]][(w - 1) % 5];
 class Fight {
   constructor() { this.pk = {}; this.st = 0; this.wipe = 9; this.cam = 0; this.w = 0; this.hp = this.maxHp; this.score = 0; this.combo = 0; this.maxc = 0; this.perf = 0; this.kills = 0; this.coin = 0; this.shown = 0; this.h = { ...IDLE, x: -70, k: 'idle', t: 9, hurt: 0, f: 0, n: 0 }; this.gT = 9; this.gCd = 0; this.guard = 0; this.press = { g: 0, a: 0 }; this.banner = null; this.tut = SAVE.tut ? 0 : 1; this.go = 0; this.next(); if (!this.tut) this.stageName(); }
   get sn() { return Math.floor((this.w - 1) / 5); } // 스테이지(0부터). 다섯째마다 보스가 나온다
@@ -50,7 +59,7 @@ class Fight {
   get lv() { return Math.min(LV.length, 1 + Math.floor(this.combo / this.up)); }
   get up() { return UP - 2 * this.p('fast'); }
   p(k) { return this.pk[k] | 0; } // 이번 판에 고른 능력의 단계
-  get maxHp() { return 5 + (SAVE.me.pm.hp | 0) + this.p('heart'); }
+  get maxHp() { return Math.min(HPMAX, 5 + (SAVE.me.pm.hp | 0) + this.p('heart')); }
   get crit() { return this.p('crit') * .12 + (SAVE.me.pm.crit | 0) * .02; }
   get mv() { const h = this.h; return moreMv(MOVES[Math.min(MOVES.length, h.up || 1) - 1][Math.max(1, h.n) - 1], h.up > 2 ? this.p('multi3') : this.p('multi')); } // 지금 하는 공격 동작
   bump() { this.combo++; if (this.combo % this.up === 0 && this.combo < this.up * LV.length) { this.lvT = 0; flash(LV[this.lv - 1][1], .3); sparks(this.hx, this.gy - 22, 24, ['#ffffff', LV[this.lv - 1][1]], 200); SND.fx('kill'); } this.maxc = Math.max(this.maxc, this.combo); this.cT = 0; if (this.p('vamp') && this.combo % 40 === 0) this.heal(1); }
@@ -68,10 +77,10 @@ class Fight {
   }
   pow() { return 13 * (1 + .2 * this.p('atk')) * (1 + .04 * (SAVE.me.pm.atk | 0)); }
   heal(n) { const m = this.maxHp; if (this.hp >= m) return; this.hl = [this.hp, time]; this.hp = Math.min(m, this.hp + n); float(this.hp >= m && n > 1 ? '체력 가득!' : '체력 +' + n, this.hx + 24, this.gy - 50, n > 1 ? 23 : 20, '#ff8a9a'); sparks(this.hx, this.gy - 22, n > 1 ? 26 : 12, ['#ff8a9a', '#ffffff', '#ffd0d8'], n > 1 ? 170 : 110); }
-  hurt(d) { const e = this.e; this.bump(); e.hp -= d; if (e.hp > 0 && this.p('exec') && !this.f.boss && e.hp < e.max * .2) { e.hp = 0; float('마무리!', this.ex, this.gy - 52 * this.f.k, 24, '#ffb0a0'); } if (e.hp <= 0) this.kill(); }
+  hurt(d) { const e = this.e; this.bump(); e.hp -= d; if (e.hp > 0 && this.p('exec') && !this.f.boss && e.hp < e.max * .05) { e.hp = 0; float('마무리!', this.ex, this.gy - 52 * this.f.k, 24, '#ffb0a0'); } if (e.hp <= 0) this.kill(); }
   counter() { this.late = null; this.h.done = 9; const e = this.e, x = this.ex - 8, y = this.gy - 22 * this.f.k; this.perf++; this.add(80); if (!SAVE.red) { SAVE.red = 1; keep(); } const d = Math.round(this.pow() * 2.4); this.hurt(d); FXS.stop = .16; FXS.shake = 9; FXS.ch = 3; FXS.zm = 1.08; wave(x, y, 1.2); flash('#fff0d0', .5); SND.fx('heavy'); SND.fx('parry'); buzz(50); debris(x, y, 22, ['#ff5a3a', '#ffd23f', '#ffffff'], 170); sparks(x, y, 18, ['#ff8a5a', '#ffffff']); float('반격!', x, y - 34, 30, '#ff8a5a'); hitNum(d, x, y - 8, 1.9, 'r'); burst(x, y, 1.25, 'b'); if (e.hp > 0) this.stun(2); }
   stun(t) { const e = this.e; if (e.k === 'dead') return; e.k = 'stun'; e.t = 0; e.stunT = t * (1 + .2 * this.p('stun')); this.h.n = 0; e.glint = 0; }
-  kill() { const e = this.e, x = this.ex, y = this.gy - 18 * this.f.k, b = this.f.boss; e.k = 'dead'; e.t = 0; e.f = .2; this.kills++; this.add(100 + this.w * 10 + (b ? 400 : 0)); let c = (b ? 25 : 4) + Math.ceil(this.w * .8); c = Math.round(c * (1 + .5 * this.p('coin')) * (1 + .1 * (SAVE.me.pm.coin | 0))); this.coin += c; FXS.stop = b ? .3 : .17; FXS.slow = b ? .7 : .25; FXS.shake = b ? 13 : 8; FXS.ch = 4; FXS.zm = 1.1; wave(x, y, 1.4, 230); if (b) wave(x, y, 1, 130); flash('#ffffff', .42); SND.fx('kill'); buzz(b ? [60, 30, 90] : 45); debris(x, y, b ? 60 : 28, [this.f.c[0], this.f.c[1], '#ffffff', '#ffd23f'], 190); for (let i = 0; i < Math.min(16, 3 + c / 3); i++) part({ x, y, vx: rn(-70, 40), vy: rn(-190, -90), g: 330, img: 'coin', k: 1, l: rn(.7, 1.1), fl: this.gy + rn(-2, 10) }); SND.fx('coin', .25); this.heal(b ? this.maxHp : 1); if (this.tut) { this.tut = 0; SAVE.tut = 1; keep(); this.banner = { s: '이제 실전이에요!', t: 0, c: '#ffd23f' }; } }
+  kill() { const e = this.e, x = this.ex, y = this.gy - 18 * this.f.k, b = this.f.boss; e.k = 'dead'; e.t = 0; e.f = .2; this.kills++; this.add(100 + this.w * 10 + (b ? 400 : 0)); let c = (b ? 25 : 4) + Math.ceil(this.w * .8); c = Math.round(c * (1 + .1 * this.p('coin')) * (1 + .1 * (SAVE.me.pm.coin | 0))); this.coin += c; FXS.stop = b ? .3 : .17; FXS.slow = b ? .7 : .25; FXS.shake = b ? 13 : 8; FXS.ch = 4; FXS.zm = 1.1; wave(x, y, 1.4, 230); if (b) wave(x, y, 1, 130); flash('#ffffff', .42); SND.fx('kill'); buzz(b ? [60, 30, 90] : 45); debris(x, y, b ? 60 : 28, [this.f.c[0], this.f.c[1], '#ffffff', '#ffd23f'], 190); for (let i = 0; i < Math.min(16, 3 + c / 3); i++) part({ x, y, vx: rn(-70, 40), vy: rn(-190, -90), g: 330, img: 'coin', k: 1, l: rn(.7, 1.1), fl: this.gy + rn(-2, 10) }); SND.fx('coin', .25); this.heal(b ? this.maxHp : 1); if (this.tut) { this.tut = 0; SAVE.tut = 1; keep(); this.banner = { s: '이제 실전이에요!', t: 0, c: '#ffd23f' }; } }
   cur() { return this.e.pat && this.e.pat[this.e.si]; }
   // --- 적의 공격이 닿는 순간 ---
   land(a) {

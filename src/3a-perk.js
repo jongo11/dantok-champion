@@ -6,17 +6,18 @@ const PERK = {
   multi3: ['검풍', '3단계부터 공격이 한 대씩 더 맞아요', 1, 4, 1],
   crit: ['급소 노리기', '12% 확률로 피해가 2배가 돼요', 4, 5, 0],
   fast: ['빠른 담금질', '무기 강화에 필요한 콤보가 2 줄어요', 2, 4, 1],
-  heart: ['강철 심장', '최대 체력이 한 칸 늘어요', 3, 5, 0],
+  heart: ['강철 심장', '최대 체력이 한 칸 늘어요', 2, 5, 0],
   grd: ['방패 숙련', '막을 수 있는 시간이 15% 길어져요', 3, 5, 0],
   thorn: ['가시 방패', '완벽하게 막으면 적도 피해를 입어요', 3, 4, 0],
   stun: ['묵직한 일격', '적이 비틀거리는 시간이 20% 길어져요', 3, 4, 0],
   keep: ['꺾이지 않는 기세', '맞아도 콤보가 절반 남아요', 1, 3, 1],
   vamp: ['피의 갈증', '40콤보마다 체력을 한 칸 회복해요', 1, 3, 1],
-  exec: ['마무리 일격', '체력이 20% 아래인 적은 바로 쓰러져요', 1, 3, 1],
+  exec: ['마무리 일격', '체력이 5% 아래인 적은 바로 쓰러져요', 1, 3, 1],
   life: ['불사조의 깃털', '쓰러져도 체력 두 칸으로 한 번 일어나요', 1, 3, 1],
   score: ['명예', '얻는 점수가 15% 늘어요', 3, 4, 0],
-  coin: ['황금 손', '얻는 코인이 50% 늘어요', 3, 3, 0]
+  coin: ['황금 손', '얻는 코인이 10% 늘어요', 3, 3, 0]
 };
+const HPMAX = 7; // 최대 체력은 이번 판 능력과 영구 능력을 더해 7칸까지
 const PERM = { // 영구 능력: 다음 판에도 이어진다
   atk: ['타고난 힘', '공격력이 영구히 4% 올라요', 10],
   hp: ['단단한 몸', '시작 체력이 영구히 한 칸 늘어요', 2],
@@ -28,7 +29,8 @@ const cleanPm = p => { const o = {}; for (const k in PERM) { const v = Math.max(
 const maxPm = (a, b) => { const o = {}; for (const k in PERM) { const v = Math.max(a[k] | 0, b[k] | 0); if (v) o[k] = v; } return o; };
 // 이번 판 능력 둘과 영구 능력 하나를 뽑는다. 다 찍은 능력은 빼고, 모자라면 다른 쪽에서 채운다
 function rollPerks(pk) {
-  const run = Object.keys(PERK).filter(k => (pk[k] | 0) < PERK[k][2]), pm = Object.keys(PERM).filter(k => (SAVE.me.pm[k] | 0) < PERM[k][2]), out = [];
+  const full = 5 + (SAVE.me.pm.hp | 0) + (pk.heart | 0) >= HPMAX;
+  const run = Object.keys(PERK).filter(k => (pk[k] | 0) < PERK[k][2] && !(full && k === 'heart')), pm = Object.keys(PERM).filter(k => (SAVE.me.pm[k] | 0) < PERM[k][2] && !(full && k === 'hp')), out = [];
   const draw = () => { let n = Math.random() * run.reduce((a, k) => a + PERK[k][3], 0), i = 0; while (i < run.length - 1 && (n -= PERK[run[i]][3]) > 0) i++; out.push({ k: run.splice(i, 1)[0] }); }; const perm = () => out.push({ k: pm.splice(Math.random() * pm.length | 0, 1)[0], pm: 1 });
   for (let i = 0; i < 2; i++) if (run.length) draw(); if (pm.length) perm(); while (out.length < 3 && run.length) draw(); while (out.length < 3 && pm.length) perm(); while (out.length < 3) out.push({ k: 'bag' }); return out;
 }

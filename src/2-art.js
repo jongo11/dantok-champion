@@ -30,7 +30,25 @@ const FOE = {
   imp: { n: '그림자 암살자', k: .96, c: ['#3a3452', '#a8323c'], hp: 50, top: 45 },
   dark: { n: '타락한 기사', k: 1.14, c: ['#3b4052', '#8d2430'], hp: 92, top: 51 },
   ogre: { n: '오우거 대왕', k: 1.72, c: ['#8a6a9a', '#5a3a2c'], hp: 210, boss: 1, top: 52 },
-  demon: { n: '마왕의 검', k: 1.6, c: ['#2a2030', '#c23a1f'], hp: 230, boss: 1, top: 52 }
+  demon: { n: '마왕의 검', k: 1.6, c: ['#2a2030', '#c23a1f'], hp: 230, boss: 1, top: 52 },
+  zombie: { n: '되살아난 시체', k: 1.04, c: ['#8fae8a', '#5a5470'], hp: 54, top: 46 },
+  shroom: { n: '독버섯', k: 1, c: ['#a83a8c', '#c8f07a'], hp: 50, top: 50 },
+  lizard: { n: '늪 도마뱀', k: 1.06, c: ['#3f9a86', '#e8703a'], hp: 72, top: 51 },
+  wolf: { n: '서리 늑대', k: 1.08, c: ['#8fa3bc', '#e4edf6'], hp: 66, top: 52 },
+  frost: { n: '얼음 병사', k: 1.04, c: ['#86c8ec', '#c8f0ff'], hp: 76, top: 54 },
+  bat: { n: '동굴 박쥐', k: 1.02, c: ['#6a4a8c', '#a04a86'], hp: 50, top: 54 },
+  crys: { n: '수정 도깨비', k: 1.1, c: ['#b070e0', '#7fe4f4'], hp: 88, top: 58 },
+  mummy: { n: '미라', k: 1, c: ['#e2d2a2', '#1f8a8a'], hp: 56, top: 46 },
+  jackal: { n: '자칼 전사', k: 1.12, c: ['#3a3648', '#e8b03a'], hp: 86, top: 57 },
+  hell: { n: '지옥 졸개', k: 1.02, c: ['#c8382e', '#4a3440'], hp: 54, top: 53 },
+  garg: { n: '가고일', k: 1.1, c: ['#8b90a8', '#5a5f78'], hp: 88, top: 51 },
+  valk: { n: '날개 기사', k: 1.08, c: ['#d8dcea', '#3458b0'], hp: 84, top: 55 },
+  reaper: { n: '묘지의 사신', k: 1.62, c: ['#34304a', '#5af0c0'], hp: 215, boss: 1, top: 54 },
+  toad: { n: '두꺼비 대왕', k: 1.66, c: ['#7d9a34', '#e8e0a0'], hp: 220, boss: 1, top: 55 },
+  yeti: { n: '설원의 거인', k: 1.7, c: ['#dfe9f4', '#6f9cc8'], hp: 225, boss: 1, top: 52 },
+  golem: { n: '수정 거인', k: 1.72, c: ['#4b4a72', '#ff7ad0'], hp: 235, boss: 1, top: 57 },
+  pharaoh: { n: '잠에서 깬 파라오', k: 1.64, c: ['#e8b03a', '#2a4a9a'], hp: 225, boss: 1, top: 54 },
+  seraph: { n: '타락한 천사', k: 1.62, c: ['#54407c', '#e8b03a'], hp: 235, boss: 1, top: 54 }
 };
 // --- 작은 조각 ---
 { const im = (n, w, h, f) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = f(x + .5 - w / 2, y + .5 - h / 2); if (v) d.set([255, 255, 255, v * 255], (y * w + x) * 4); } addImg(n, w, h, d); };
