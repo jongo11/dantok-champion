@@ -102,18 +102,46 @@ for i,id in enumerate(('none','fur','azure','hood','ghost','star','scale','wing'
 rag=item('cape',0)
 for id,c in(('red',['#14040a','#5a0c18','#b81e2a','#f04a3e','#ff9a7a','#ffe0c0']),('navy',['#060a1c','#122a5a','#2450a0','#4a80d8','#9ac0f8','#f0f8ff']),('green',['#06120a','#143c20','#2a7038','#54a84c','#a8dc80','#f0ffd8']),('royal',['#0e061c','#3a1660','#6a30a8','#a05ae0','#d8a8ff','#fbeeff']),('night',['#07060e','#1c1a30','#38345a','#5e5886','#a09cc4','#e8e6f8']),('white',['#1a1620','#6a6470','#b0a89c','#e0d8c4','#faf6e8','#ffffff'])):
     a=np.array(rag)[...,:3].astype(int);show('cape_'+id,ramp(rag,c,(a[...,0]>a[...,1]*1.6),.62))
-# 망토 위에 덧대는 어깨 장식. 시안 그림의 어깨 부분만 쓰고, 목 자리를 (0, 0)에 맞춘다
-def mantle(id,i,y,cx,cy,s,**o): a=np.array(item('cape',i,**o));a[y:]=0;im=trim(tidy(Image.fromarray(a)));b=item('cape',i,**o).getbbox();S['m_'+id]=(im,(cx-b[0])*1.3,(cy-b[1])*1.3,s/1.3)
-mantle('fur',1,82,67,34,.2);mantle('scale',6,62,68,38,.2)
+# 천사 날개 망토의 날개. 목 자리가 (0, 0)이고 기사 뒤에 그린다
 W=item('shield',4);l=trim(tidy(keep(W,[(0,0),(31,0),(31,60),(38,140),(0,140)]),1.8));cv=Image.new('RGBA',(300,220));put(cv,l.rotate(18,Image.NEAREST,expand=True),40,20);put(cv,l.transpose(Image.FLIP_LEFT_RIGHT).rotate(-18,Image.NEAREST,expand=True),165,20);S['m_wing']=(edge(cv),150,140,.145)
 # ===== 크기 맞추기: 꾸미기 장비가 공격 효과를 가리지 않게 기사의 기본 장비(투구 32x31, 칼 24, 방패 21칸)와 비슷한 크기로 줄인다 =====
-BASE=(np.array(kni('c00h'))[...,3]>0).sum()*.04 # 기본 투구가 덮는 넓이
+# 그림 한 점이 기사 그림 한 점과 똑같이 .2칸이 되도록 미리 줄여 둔다. 화면에서 줄이면 선이 끊겨 깨져 보인다
+Q=.2;BASE=(np.array(kni('c00h'))[...,3]>0).sum()*Q*Q # 기본 투구가 덮는 넓이
+def fine(im,k): # k=그림 한 점이 차지할 칸 수
+    a=trim(im);return edge(size(a,(a.width*k/Q-2)/a.width,(a.height*k/Q-2)/a.height))
+SH={};KIND={'h_':'helm_','w_':'weapon_','s_':'shield_'}
 for n,(im,px,py,s) in list(S.items()):
+    if n[:2] in KIND and n!='w_volt':q=trim(im);q=size(q,min(1,140/max(q.size)));S['u_'+KIND[n[:2]]+n[2:]]=(q,0,0,Q) # 물건 칸에 놓을 선명한 정면 그림
     x0,y0,x1,y1=im.getbbox();w,h=x1-x0,y1-y0
-    if n[:2]=='h_':a=(np.array(im)[...,3]>0).sum();k=min(s,(BASE*1.04/a)**.5,40/max(w,h));S[n]=(im,EX[n]-6.1/k,y1-1.4/k,k) # 턱 끝을 기본 투구의 턱에 맞춘다
-    elif n=='w_volt':S[n]=(im,px,py,.12)
-    elif n[:2]=='w_':k=min(s,31/(py-y0),19/w/.86);S[n]=(im,px,py,k)
-    elif n[:2]=='s_':S[n]=(im,px,py,min(s,22/h,24/w))
+    if n[:2]=='h_':a=(np.array(im)[...,3]>0).sum();k=min(s,(BASE*1.04/a)**.5,40/max(w,h));px,py=EX[n]-6.1/k,y1-1.4/k # 턱 끝을 기본 투구의 턱에 맞춘다
+    elif n=='w_volt':k=.103
+    elif n[:2]=='w_':k=min(s*.86,26.7/(py-y0),19/w)
+    elif n[:2]=='s_':SH[n[2:]]=im;continue
+    elif n[:2]=='m_':k=s
+    else:continue
+    f=fine(im,k);S[n]=(f,(px-x0)*k/Q,(py-y0)*k/Q,Q)
+# ===== 방패: 기본 방패처럼 비스듬히 옆에서 본 모습으로 눕힌다. s_는 앞, t_는 들고 있는 쪽에서 본 뒷모습 =====
+def slant(im,H,rim,th,body=(0,1)): # rim=옆면 색, th=두께(점), body=두께가 있는 가로 범위(날개 제외)
+    im=trim(im);W=max(8,round(im.width/im.height*H*.72));b=size(im,H/im.height).resize((round(im.width/im.height*H),H),0);a=np.array(b).astype(float);t=(np.arange(W*3)+.5)/(W*3);u=t-.055*np.sin(np.pi*t);X=u*(b.width-1);x0=np.floor(X).astype(int);x1=np.minimum(x0+1,b.width-1);f=(X-x0)[None,:,None];p=a.copy();p[...,:3]*=p[...,3:]/255;q=p[:,x0]*(1-f)+p[:,x1]*f;q=q.reshape(H,W,3,4).mean(2);A=np.maximum(q[...,3:],1);sh=1.06-.2*np.abs(np.linspace(-.25,1,W))[None,:,None];face=np.dstack([np.clip(q[...,:3]/A*255*sh,0,255),np.where(q[...,3]>127,255,0)]).astype(np.uint8)
+    m=face[...,3]>0;o=np.zeros((H+4,W+th+4,4),np.uint8);C=np.array([[int(h[i:i+2],16) for i in(1,3,5)] for h in rim],float);r=m.copy();c0,c1=int(W*body[0]),int(W*body[1]);r[:,:c0]=0;r[:,c1:]=0
+    for d in range(th,0,-1): # 왼쪽으로 밀어 그린 옆면. 위는 밝고 아래는 어둡다
+        yy=np.nonzero(r)
+        L=np.clip(.86-.62*yy[0]/H-(.16 if d==th else 0)-(.3 if d==1 else 0),0,1)*(len(C)-1);k=np.minimum(L.astype(int),len(C)-2);o[yy[0]+2,yy[1]+2+th-d,:3]=C[k]+(C[k+1]-C[k])*(L-k)[:,None];o[yy[0]+2,yy[1]+2+th-d,3]=255
+    e=m&~nd.binary_erosion(m,np.ones((3,3)));face[e,:3]=face[e,:3]*.45;o[2:H+2,2+th:2+th+W][m]=face[m];return edge(Image.fromarray(o))
+def fist(): # 방패 손잡이를 쥔 손. 기사가 맞는 장면의 방패 뒷면에서 가져온다
+    a=np.array(turn(kni('b14s'),25));h,w=a.shape[:2];c=a[int(h*.3):int(h*.7),int(w*.2):int(w*.66)].astype(int);k=c[...,3]>0;w2=nd.gaussian_filter(k.astype(float),1.2);f=np.dstack([nd.gaussian_filter(c[...,i]*k*1.,1.2)/np.maximum(w2,1e-3) for i in range(3)]);c[~k,:3]=f[~k];Y,X=np.mgrid[:c.shape[0],:c.shape[1]];m=((X-c.shape[1]/2)/(c.shape[1]*.46))**2+((Y-c.shape[0]/2)/(c.shape[0]*.44))**2<1;return Image.fromarray(np.dstack([c[...,:3],m*255]).astype(np.uint8))
+FIST=fist()
+def rear(im,H,rim,th,body=(0,1)): # 뒷면: 어두운 나무판과 쇠테, 가죽끈, 손
+    im=trim(im);b=size(im,H/im.height);a=np.array(b);m=a[...,3]>0;w=b.width;inn=m.copy();inn[:,:int(w*body[0])]=0;inn[:,int(w*body[1]):]=0;d=nd.distance_transform_edt(np.pad(inn,1))[1:-1,1:-1];Y,X=np.mgrid[:b.height,:w];wd=np.array([[74,40,30],[86,48,34],[66,35,28]])[(X//13)%3]*(1.08-.3*Y/H)[...,None];C=np.array([[int(h[i:i+2],16) for i in(1,3,5)] for h in rim],float)
+    a[inn,:3]=wd[inn];g=inn&(X%13==0);a[g,:3]=(40,20,18);q=inn&(d<8);a[q,:3]=np.where((d<4)[...,None],C[2],C[1])[q];q=inn&(d>=8)&(d<9.5);a[q]=INK
+    for y0 in(.33,.62):q=inn&(np.abs(Y-H*y0)<3.2)&(d>8);a[q,:3]=(120,72,40);q=inn&((np.abs(np.abs(Y-H*y0)-3.8))<.9)&(d>8);a[q]=INK
+    if body!=(0,1):q=m&~inn;a[q,:3]=a[q,:3]*.72
+    b=Image.fromarray(a);cx=w*sum(body)/2;put(b,FIST,cx-FIST.width/2,H*.47-FIST.height/2);b=b.transpose(Image.FLIP_LEFT_RIGHT);return slant(b,H,rim,th,body).transpose(Image.FLIP_LEFT_RIGHT)
+SV=['#0c0e16','#39465a','#76879c','#b2c2d4','#f0f6ff'];GV=['#1a0c06','#6e3c10','#c08022','#f2c04a','#fff2b4'];DV=['#08060c','#2a2636','#4c465c','#7c7690','#b8b2c8'];IV=['#0c1c3c','#2c62a4','#58a6de','#a4e2fa','#ffffff']
+for id,h,rim,th,body in(('steel',106,SV,8,(0,1)),('cross',108,SV,8,(0,1)),('spike',92,DV,0,(0,1)),('round',104,DV,8,(.13,.87)),('ice',92,IV,7,(0,1)),('lion',106,GV,8,(0,1)),('roar',108,GV,8,(0,1)),('skull',106,SV,8,(0,1)),('gold',88,GV,8,(.27,.73)),('angel',98,GV,8,(.24,.76)),('demon',106,DV,8,(0,1))):
+    for p,f in(('s_',slant),('t_',rear)):
+        if id=='spike' and p=='t_':f=slant
+        q=f(SH[id],h,rim,th,body);S[p+id]=(q,q.width/2,q.height/2,Q)
 # ===== 한 장으로 모으기 =====
 W=2040;X=Y=1;H=0;J={};O=np.zeros((4096,W,4),np.uint8)
 for n in sorted(S,key=lambda n:-S[n][0].getbbox()[3]+S[n][0].getbbox()[1]):
