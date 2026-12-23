@@ -188,21 +188,21 @@ class Fight {
   }
   // 피버 동안 기사 발밑에서 불꽃 몇 점만 천천히 오른다
   feverAura(x, y) { const a = Math.min(1, this.fever / .4); spr('glow', x, y - 20, { mid: 1, k: 1.7, c: '#ff8a1a', a: .5 * a, ad: 1 }); for (let i = 0; i < 8; i++) { const v = (time * .7 + i * .377) % 1, z = Math.ceil(3 * (1 - v)); rect(Math.round(x + Math.sin(i * 2.4) * 19), Math.round(y - 2 - v * 44), z, z, '#ffb81a', a * (1 - v), 1); } }
-  // 피버 게이지: 칼 게이지 아래 왼쪽에 세로로 선 불기둥. 아래 화로에서 불이 차오르고, 피버가 되면 남은 시간만큼 줄어든다. 오래 켜져 있으므로 번쩍이거나 튀는 것은 넣지 않는다
+  // 피버 게이지: 왼쪽 아래에 세로로 선 불기둥. 기사를 가리지 않게 발밑보다 아래에 둔다. 아래 화로에서 불이 차오르고, 피버가 되면 남은 시간만큼 줄어든다. 오래 켜져 있으므로 번쩍이거나 튀는 것은 넣지 않는다
   feverUI(y) {
     const on = this.fever > 0, v = on ? this.fever / FEVER.time : this.fev / FEVER.need, f = this.fevG = on ? v : mix(this.fevG ?? 0, v, .2), hit = Math.max(0, 1 - this.fevT / .2), a = Math.min(1, this.fever / .4), near = !on && v > .8, hot = on || near;
     if (on) { for (let i = 0; i < 5; i++) { const w = 4 + i * 5; rect(0, 0, w, H, '#ff8a1a', .055 * a); rect(W - w, 0, w, H, '#ff8a1a', .055 * a); } } // 화면 양옆만 은은하게 물든다
-    const X = 27, y0 = Math.max(272, H * .388 + 48), y1 = Math.max(y0 + 120, Math.min(y - 52, y0 + 230)), box = (w, t, h, q, al) => rect(X - w, t, w * 2, h, q, al), t0 = y0 + 4, t1 = y1 - 4, len = t1 - t0, fy = snap(t1 - len * cl(f, 0, 1)), p = .5 + .5 * Math.sin(time * 3);
+    const X = 27, y1 = y - 32, y0 = Math.max(y1 - 110, Math.min(y1 - 44, toUI(this.hx, this.gy)[1] + 34)), box = (w, t, h, q, al) => rect(X - w, t, w * 2, h, q, al), t0 = y0 + 4, t1 = y1 - 4, len = t1 - t0, fy = snap(t1 - len * cl(f, 0, 1)), p = .5 + .5 * Math.sin(time * 3);
     if (hot) for (let i = 4; i--;) box(14 + i * 4, y0 - 4 - i * 4, y1 - y0 + 8 + i * 8, '#ff7a1a', .07 + .02 * p); // 빛 번짐
     box(13, y0 - 2, y1 - y0 + 4, INK); box(11, y0, y1 - y0, '#d9962e'); rect(X - 11, y0, 3, y1 - y0, '#ffd97a'); rect(X + 8, y0, 3, y1 - y0, '#8a4a1c'); box(8, y0 + 2, y1 - y0 - 4, INK); box(6, t0, len, '#2a1512');
     if (t1 - fy > 1) { // 관 속의 불
       const C = on ? ['#ff9a1a', '#ffc23a', '#ffe98a'] : ['#c8300c', '#f0641a', '#ffa02a'], h = t1 - fy; box(6, fy, h, C[0]); box(6, fy, h * .6, C[1]); box(6, fy, Math.min(h, 5), C[2]); rect(X - 5, fy, 2, h, '#ffffff', .4);
     }
-    for (let i = 1; i < 5; i++) { const Y = snap(t1 - len * i / 5); box(13, Y - 2, 5, INK); box(11, Y - 1, 3, '#d9962e'); rect(X - 11, Y - 1, 22, 1, '#ffe9a0'); } // 쇠고리 눈금
+    for (let i = 1, n = len > 70 ? 4 : 2; i < n; i++) { const Y = snap(t1 - len * i / n); box(13, Y - 2, 5, INK); box(11, Y - 1, 3, '#d9962e'); rect(X - 11, Y - 1, 22, 1, '#ffe9a0'); } // 쇠고리 눈금
     box(17, y0 - 8, 10, INK); box(15, y0 - 6, 6, '#d9962e'); box(15, y0 - 6, 2, '#ffd97a'); for (const d of [-1, 1]) { rect(X + d * 14 - 3, y0 - 14, 6, 8, INK); rect(X + d * 14 - 1, y0 - 12, 2, 6, '#ffd97a'); } // 뿔 달린 윗부분
     box(20, y1 - 2, 9, INK); box(18, y1, 5, '#d9962e'); box(18, y1, 2, '#ffd97a'); box(17, y1 + 5, 15, INK); box(15, y1 + 7, 11, '#5a3a2e'); box(15, y1 + 7, 3, '#8a5a3c'); box(11, y1 + 18, 7, INK); box(9, y1 + 19, 4, '#d9962e'); // 화로
     const fl = (Y, k, n) => spr('fl' + Math.floor(time * 7 + n) % 3, X, Y, { mid: 1, k }); fl(y1 + 1, 1.5 + .5 * f + .5 * hit + (hot ? .25 * p : 0), 0); if (hot) fl(y0 - 16, (on ? 1.7 : 1.1) + .25 * p, 1); // 화로의 불, 가득 차 가면 꼭대기에도 불이 붙는다
-    text(on ? Math.ceil(this.fever) + '초' : near ? '직전!' : '피버', X, y1 + 38, on || near ? 16 : 14, hot ? '#ffffff' : '#ffd97a', { al: 'c', ol: INK });
+    text(on ? Math.ceil(this.fever) + '초' : near ? '피버 직전!' : '피버', X + 25, y1 + 19, hot ? 18 : 16, hot ? '#ffffff' : '#ffd97a', { ol: INK });
   }
   // 콤보와 강화 단계: 콤보가 쌓이면 세로로 선 칼날이 아래부터 차오르고, 칼끝까지 차면 다음 단계가 된다
   comboUI() {
