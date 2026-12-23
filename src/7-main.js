@@ -6,7 +6,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 function frame(dt) {
   resize(); time += dt; SND.tick(); if (trn) { const b = trn.t < .25; trn.t += dt; if (b && trn.t >= .25) { scene = trn.s; if (scene.enter) scene.enter(); } if (trn.t >= .5) trn = null; }
   if (!scene.paused && !(trn && trn.t < .25)) scene.step(dt); beginScene(); scene.draw(); const s = FXS.shake * .55, dead = scene.dead ? cl(scene.h.t, 0, 1) * .8 : 0;
-  endScene({ sw: FXS.sw.map(w => [w.x, w.y, w.t * w.v, w.a * Math.max(0, 1 - w.t / .55)]), sx: Math.round(rn(-s, s)), sy: Math.round(rn(-s, s)), ch: FXS.ch, gr: dead, vg: .55, zm: FXS.zm, fc: FXS.fc, fa: FXS.fa }); hits = []; scene.ui(); drawToast(dt); drawTrn(); flush();
+  endScene({ sw: [], sx: Math.round(rn(-s, s)), sy: Math.round(rn(-s, s)), ch: 0, gr: dead, vg: .55, zm: FXS.zm, fc: FXS.fc, fa: FXS.fa }); hits = []; scene.ui(); drawToast(dt); drawTrn(); flush();
 }
 function loop(t) { if (window.__hold) return; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (!lost) frame(dt); requestAnimationFrame(loop); }
 // 시험용 손잡이

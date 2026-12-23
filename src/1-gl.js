@@ -59,7 +59,7 @@ function tw(s, size) { const px = Math.round(size * S); let w = 0; for (const ch
 function text(s, x, y, size, c = '#ffffff', o = {}) {
   const L = chars(s), px = Math.max(4, Math.round(size * S)); if (o.al === 'c') x -= tw(s, size) / 2; else if (o.al === 'r') x -= tw(s, size);
   const go = (dx, dy, col, c2) => { let cx = Math.round((x + dx) * S) / S; const ty = Math.round((y + dy - size * 1.05) * S) / S; for (const ch of L) { const g = glyph(ch, px); if (ch !== ' ') { const l = cx - 2 / S, w = g.r.w / S, h = g.r.h / S; quad([l, ty, l + w, ty, l + w, ty + h, l, ty + h], g.r, col, o.a ?? 1, g.em && col === c ? 0 : 1, 0, c2); } cx += Math.round(g.adv) / S; } };
-  if (o.ol) { const q = o.olw || size * .1, e = q * .72; for (const [i, j] of [[-q, 0], [q, 0], [0, -q], [0, q], [-e, -e], [e, -e], [-e, e], [e, e]]) go(i, j, o.ol); go(0, q * 1.9, o.ol); } go(0, 0, c, o.c2);
+  if (o.ol) { const q = o.olw || size * .1, e = q * .72; for (const [i, j] of [[-q, 0], [q, 0], [0, -q], [0, q], [-e, -e], [e, -e], [-e, e], [e, e]]) go(i, j, o.ol); go(0, q * 1.9, o.ol); } go(0, 0, c); // 글자는 번짐 없이 한 색으로 칠한다
 }
 function fit(s, size, w) { let L = chars(s); if (tw(s, size) <= w) return s; while (L.length && tw(L.join('') + '…', size) > w) L.pop(); return L.join('') + '…'; }
 // 도트 모서리 상자

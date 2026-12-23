@@ -6,7 +6,7 @@ class Art {
   constructor(w, h, k = 1) { k *= 2; this.k = k; // 한 칸을 두 배 촘촘하게 찍는다
     this.w = Math.ceil(w * k); this.h = Math.ceil(h * k); this.d = new Uint8ClampedArray(this.w * this.h * 4); }
   put(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d.set([c[0], c[1], c[2], 255], (y * this.w + x) * 4); }
-  fill(x0, y0, x1, y1, f, hex, o = {}) { const k = this.k, R = ramp(hex); for (let y = Math.floor(y0 * k); y <= y1 * k; y++) for (let x = Math.floor(x0 * k); x <= x1 * k; x++) { const n = f((x + .5) / k, (y + .5) / k); if (!n) continue; const l = o.flat ? .5 : n[0] * -.55 + n[1] * -.75; this.put(x, y, R[o.t ?? (l > .62 ? 0 : l > .22 ? 1 : l > -.28 ? 2 : l > -.72 ? 3 : 4)]); } return this; }
+  fill(x0, y0, x1, y1, f, hex, o = {}) { const k = this.k, R = ramp(hex); for (let y = Math.floor(y0 * k); y <= y1 * k; y++) for (let x = Math.floor(x0 * k); x <= x1 * k; x++) { const n = f((x + .5) / k, (y + .5) / k); if (!n) continue; const l = o.flat ? .5 : n[0] * -.55 + n[1] * -.75; this.put(x, y, R[o.t ?? (this.cel ? 2 : l > .62 ? 0 : l > .22 ? 1 : l > -.28 ? 2 : l > -.72 ? 3 : 4)]); } return this; }
   ell(cx, cy, rx, ry, c, o) { return this.fill(cx - rx, cy - ry, cx + rx, cy + ry, (x, y) => { const a = (x - cx) / rx, b = (y - cy) / ry; return a * a + b * b <= 1 ? [a, b] : 0; }, c, o); }
   poly(p, c, o) { const X = p.map(v => v[0]), Y = p.map(v => v[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); return this.fill(x0, y0, x1, y1, (x, y) => { let q = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [e, d] = p[j]; if ((b > y) !== (d > y) && x < (e - a) * (y - b) / (d - b) + a) q = !q; } return q ? [((x - x0) / (x1 - x0 || 1) - .5) * 1.5, ((y - y0) / (y1 - y0 || 1) - .5) * 1.5] : 0; }, c, o); }
   box(x, y, w, h, c, o) { return this.poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c, o); }
@@ -14,12 +14,12 @@ class Art {
   done(name, px, py, line = OUT) { // 바깥 테두리를 한 칸 두른다
     const T = 2, w = this.w + T * 2, h = this.h + T * 2, o = new Uint8ClampedArray(w * h * 4), on = (x, y) => x >= 0 && y >= 0 && x < this.w && y < this.h && this.d[(y * this.w + x) * 4 + 3];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, X = x - T, Y = y - T; if (on(X, Y)) o.set(this.d.subarray((Y * this.w + X) * 4, (Y * this.w + X) * 4 + 4), i); else if (line && (on(X - 1, Y) || on(X + 1, Y) || on(X, Y - 1) || on(X, Y + 1) || on(X - 2, Y) || on(X + 2, Y) || on(X, Y - 2) || on(X, Y + 2) || on(X - 1, Y - 1) || on(X + 1, Y - 1) || on(X - 1, Y + 1) || on(X + 1, Y + 1))) o.set([...line, 255], i); }
-    // 윤곽 안쪽에 빛과 그늘을 넣어 입체감을 준다
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (on(x, y)) { const m = !on(x, y + 2) || !on(x + 2, y) ? .68 : !on(x, y + 5) || !on(x + 4, y) ? .84 : !on(x, y - 2) || !on(x - 1, y - 1) ? 1.22 : 1, i = ((y + T) * w + x + T) * 4; if (m !== 1) for (let j = 0; j < 3; j++) o[i + j] = o[i + j] * m + (m > 1 ? 8 : 0); }
+    // 윤곽 안쪽 그늘. cel이면 오른쪽 아래만 한 단계 어둡게 해서 평평한 만화 칠로 둔다
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (on(x, y)) { const m = this.cel ? (!on(x, y + 3) || !on(x + 2, y) ? .7 : 1) : !on(x, y + 2) || !on(x + 2, y) ? .68 : !on(x, y + 5) || !on(x + 4, y) ? .84 : !on(x, y - 2) || !on(x - 1, y - 1) ? 1.22 : 1, i = ((y + T) * w + x + T) * 4; if (m !== 1) for (let j = 0; j < 3; j++) o[i + j] = o[i + j] * m + (m > 1 ? 8 : 0); }
     addImg(name, w, h, o, px * this.k + T, py * this.k + T, .5);
   }
 }
-const mkArt = (name, w, h, px, py, f, k = 1) => { const a = new Art(w, h, k); f(a); a.done(name, px, py); };
+const mkArt = (name, w, h, px, py, f, k = 1) => { const a = new Art(w, h, k); a.cel = 1; f(a); a.done(name, px, py); };
 const BLK = '#1a1626';
 const mixHex = (a, b, k) => '#' + mx(rgb(a), rgb(b), k).map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 // --- 적: 그림은 tools/5-draw-foes.py가 그린 art/foes.webp에서 온다. top=머리 끝 높이 ---
@@ -53,7 +53,7 @@ const FOE = {
 // --- 작은 조각 ---
 { const im = (n, w, h, f) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = f(x + .5 - w / 2, y + .5 - h / 2); if (v) d.set([255, 255, 255, v * 255], (y * w + x) * 4); } addImg(n, w, h, d); };
   im('glow', 64, 64, (x, y) => Math.max(0, Math.floor((1 - Math.hypot(x, y) / 32) ** 2 * 10) / 10)); im('ring', 64, 64, (x, y) => { const r = Math.hypot(x, y); return r < 31 && r > 27 ? 1 : 0; }); im('sh', 40, 12, (x, y) => (x / 20) ** 2 + (y / 6) ** 2 < 1 ? 1 : 0); im('spark', 13, 13, (x, y) => Math.abs(x * y) < 1.6 && Math.abs(x) + Math.abs(y) < 7 ? 1 : 0); im('puff', 10, 10, (x, y) => Math.hypot(x, y) < 4.8 ? 1 : 0);
-  mkArt('heart', 11, 10, 5.5, 5, a => { a.ell(3.2, 3.2, 3.1, 3.1, '#e8384a').ell(7.8, 3.2, 3.1, 3.1, '#e8384a').poly([[.4, 4.4], [10.6, 4.4], [5.5, 10]], '#d42a40'); a.box(2, 1.8, 2, 1.6, '#ffffff', { t: 0 }); }); mkArt('coin', 9, 9, 4.5, 4.5, a => { a.ell(4.5, 4.5, 4.4, 4.4, '#f2b63c'); a.box(3.8, 2.4, 1.6, 4.4, '#a86a18'); });
+  mkArt('heart', 11, 10, 5.5, 5, a => { a.ell(3.2, 3.2, 3.1, 3.1, '#e8384a').ell(7.8, 3.2, 3.1, 3.1, '#e8384a').poly([[.4, 4.4], [10.6, 4.4], [5.5, 10]], '#d42a40'); a.box(2, 1.8, 2, 1.6, '#ffffff', { t: 0 }); }); mkArt('coin', 12, 12, 6, 6, a => { a.ell(6, 6, 5.6, 5.6, '#c07a1c', { flat: 1 }).ell(5.6, 5.6, 4.7, 4.7, '#ffc233', { flat: 1 }).poly([[5.6, 2.4], [8, 5.6], [5.6, 8.8], [3.2, 5.6]], '#a8641a', { flat: 1 }).poly([[5.6, 4], [6.8, 5.6], [5.6, 7.2], [4.4, 5.6]], '#fff0a8', { flat: 1 }); });
   mkArt('chain', 9, 11, 4.5, 5.5, a => { a.ell(4.5, 4, 3.4, 3.8, '#aab6c8'); a.ell(4.5, 4.2, 1.6, 2, BLK, { t: 4 }); a.box(.6, 4.4, 8, 6, '#f2b63c'); }); }
 
 // --- 관절 인형: 부품 이름과 자세를 받아 그린다. 각도는 도(0=앞, -90=위) ---

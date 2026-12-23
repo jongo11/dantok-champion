@@ -2,7 +2,9 @@
 # 투구는 기사 GIF의 투구(knight.webp c00h)에 색을 입히고 뿔, 왕관, 불꽃을 앞뒤로 덧붙인다. 그래서 얼굴 각도가 기사와 꼭 맞는다
 import sys,json,numpy as np,scipy.ndimage as nd
 from PIL import Image,ImageDraw
+import dotart
 from dotart import *
+dotart.CEL=1 # 평평한 만화 칠
 OUT=sys.argv[1];S={}
 # ===== 투구: 좌표는 기사 투구 그림의 픽셀. 덧붙이는 장식은 두 픽셀을 한 점으로 그린다 =====
 X0,Y0,X1,Y1=-70,-100,230,180;MX,MY=-X0,-Y0;KR=json.load(open(OUT+'/knight.json'))['r']['c00h'];im=Image.open(OUT+'/knight.webp').convert('RGBA');x,y,w,h=KR[:4]
@@ -18,7 +20,7 @@ def grad(L,c):
 def shades(c): r=ramp(c);return [r[0]*.55,r[0],r[1],r[2],r[3],r[4]]
 def base(dome,visor,crest,ear,eyes):
     a=BASE.copy();a[PLUME]=0;lab,n=nd.label(a[...,3]>0);k=np.argmax(np.bincount(lab.ravel())[1:])+1;a[lab!=k]=0
-    c=a[...,:3].astype(float);M=c.max(2);r,g,b=c[...,0],c[...,1],c[...,2];ey=(b>r+26)&(g>r+30)&VIS;L=np.clip((M-26)/214,0,1);rust=(r>b+22)&~ey;L[rust]=np.clip(L[rust]*.95+.08,0,1);L=np.round(L*11)/11;out=np.zeros_like(c)
+    c=a[...,:3].astype(float);M=c.max(2);r,g,b=c[...,0],c[...,1],c[...,2];ey=(b>r+26)&(g>r+30)&VIS;L=np.clip((M-26)/214,0,1);rust=(r>b+22)&~ey;L[rust]=np.clip(L[rust]*.95+.08,0,1);L=nd.median_filter(L,5);L=np.array([.12,.42,.66,.86])[np.digitize(L,[.24,.52,.80])];out=np.zeros_like(c)
     for m,col in((np.ones_like(VIS),dome),(VIS,visor),(CREST,crest),(EAR,ear)):out[m]=grad(L,shades(col))[m]
     out[M<40]=INK;t=np.clip(M/255,0,1);out[ey]=grad(t,[(8,6,12),hexc(eyes)*.35,hexc(eyes),hexc(eyes)*.4+153,(255,255,255)])[ey];a[...,:3]=np.where(a[...,3:]>0,np.clip(out,0,255),0);return ink2(a)
 def orn(): return Art(X0,Y0,X1,Y1,.5/Q)
