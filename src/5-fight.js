@@ -143,10 +143,10 @@ class Fight {
     if (this.dead) { const k = Math.min(1, Math.max(0, h.t - .16) / .5); p = h.t < .05 ? 'b06' : h.t < .1 ? 'b08' : h.t < .16 ? 'b09' : 'b11'; o = { lean: -58 * eo(k), hop: Math.sin(k * 3.14) * 10 + 6 * k, dx: 26 * k }; }
     // 강화 5단계 동안은 때리지 않을 때도 그림자 전사다. 단계가 떨어지면 기사로 돌아온다
     let cut = 1, ward = 0; if (this.lv === LV.length && h.k !== 'atk') {
-      const fl = loopAt(['n00', 'n01', 'n11'], t * 9), ou = h.ouch < .45 && !this.guard && h.k !== 'par' ? 1 - h.ouch / .45 : 0;
-      if (this.dead) { p = 'n00'; o.fx = [fl, 1 - cl(h.t / .5, 0, 1)]; } else if (h.k === 'par' || h.k === 'guard' || this.guard) { p = 'n23'; o.fx = ['n23', 1]; ward = h.k === 'par' ? 1 - cl(h.t / .27, 0, 1) : .75; } else if (ou) { p = 'n00'; o = { lean: -18 * ou, dx: -4 * ou, fx: [fl, 1] }; } else { p = 'n00'; o = { sy: 1 + Math.sin(t * 3.2) * .012, fx: [fl, 1] }; if (this.walk) { o.step = t * 11; o.lean = 5; } }
+      const ou = h.ouch < .45 && !this.guard && h.k !== 'par' ? 1 - h.ouch / .45 : 0;
+      if (this.dead) { p = 'n00'; o.fl = 1 - cl(h.t / .5, 0, 1); } else if (h.k === 'par' || h.k === 'guard' || this.guard) { p = 'n23'; ward = h.k === 'par' ? 1 - cl(h.t / .27, 0, 1) : .75; } else if (ou) { p = 'n00'; o = { lean: -18 * ou, dx: -4 * ou }; } else { p = 'n00'; o = { sy: 1 + Math.sin(t * 3.2) * .012 }; if (this.walk) { o.step = t * 11; o.lean = 5; } }
     }
-    if (p[0] === 'n' && h.k === 'atk') { cut = 1 - cl((h.t - this.mv.end + .12) / .12, 0, 1); if (cut < 1) o.fx = [loopAt(['n00', 'n01', 'n11'], t * 9), 1 - cut]; }
+    if (p[0] === 'n' && h.k === 'atk') cut = 1 - cl((h.t - this.mv.end + .12) / .12, 0, 1);
     if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && sl[0] < 'm' && h.up !== 4 && LV[h.up - 1][2], cut]; if (p[0] === 'n' && !sl) this.sl[0] = ''; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); if (this.lv > 1 && !this.dead) o.glow = [LV[this.lv - 1][1], this.lv]; knight(SAVE.me.look, p, X, y, 1, o);
     if (ward) for (const [r, w, c] of [[24, 7, '#4a22a0'], [23, 5, '#4fb8ff'], [22, 2.4, '#eafcff']]) for (let i = 0; i < 12; i++) { const P = [i, i + 1].map(j => [(-64 + j * 128 / 12) * RAD, w * Math.sin(j / 12 * 3.1416)]), at = (a, d) => [X - 2 + Math.cos(a) * d, y - 20 + Math.sin(a) * d]; poly4([...at(P[0][0], r), ...at(P[1][0], r), ...at(P[1][0], r - P[1][1]), ...at(P[0][0], r - P[0][1])], c, ward); } // 막기: 불꽃 방패
   }
