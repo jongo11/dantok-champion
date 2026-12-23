@@ -1,11 +1,11 @@
 // ===== 저장, 카카오 로그인, 랭킹 서버 =====
 const CFG = { url: 'https://tdwcracmthlaivhjrzlq.supabase.co', key: 'sb_publishable_IDWcRhV7moRROaSRAvKZNA_z7uOYoLc' };
 const ITEMS = { // [이름, 코인]
-  helm: { t: '투구', i: { iron: ['낡은 기사 투구', 0], pot: ['냄비 투구', 80], viking: ['바이킹 투구', 200], plume: ['붉은 깃 투구', 350], samurai: ['무사 투구', 600], skull: ['해골 투구', 900], king: ['황금 왕관 투구', 1600], dragon: ['흑룡 투구', 2500] } },
+  helm: { t: '투구', i: { iron: ['낡은 기사 투구', 0], pot: ['해골 병사 투구', 80], viking: ['바이킹 투구', 200], plume: ['붉은 깃 투구', 350], samurai: ['발키리 투구', 600], skull: ['사신 두건', 900], king: ['황금 왕관 투구', 1600], dragon: ['마왕 투구', 2500] } },
   armor: { t: '갑옷', i: { leather: ['낡은 갑옷', 0], steel: ['강철 갑옷', 150], blue: ['왕실 갑옷', 300], crimson: ['진홍 갑옷', 500], shadow: ['그림자 갑옷', 900], gold: ['황금 갑옷', 1800] } },
   cape: { t: '망토', i: { none: ['낡은 망토', 0], red: ['붉은 망토', 60], navy: ['남색 망토', 120], green: ['숲의 망토', 180], royal: ['보라 망토', 400], night: ['밤의 망토', 700], white: ['하얀 망토', 1000] } },
-  weapon: { t: '무기', i: { sword: ['기사 검', 0], bat: ['가시 방망이', 120], hammer: ['전쟁 망치', 280], axe: ['전투 도끼', 420], katana: ['장도', 700], flame: ['불꽃 검', 1300], beam: ['광선검', 2200] } },
-  shield: { t: '방패', i: { wood: ['나무 방패', 0], steel: ['강철 방패', 160], spike: ['가시 방패', 380], lion: ['사자 방패', 750], gold: ['황금 방패', 1500] } }
+  weapon: { t: '무기', i: { sword: ['기사 검', 0], bat: ['가시 방망이', 120], hammer: ['전쟁 망치', 280], axe: ['전투 도끼', 420], katana: ['장도', 700], flame: ['불꽃 검', 1300], beam: ['수정 대검', 2200] } },
+  shield: { t: '방패', i: { wood: ['나무 방패', 0], steel: ['강철 방패', 160], spike: ['가시 철구 방패', 380], ice: ['얼음 방패', 550], lion: ['왕실 방패', 750], skull: ['해골 방패', 1000], gold: ['날개 방패', 1500], demon: ['마왕 방패', 2300] } }
 };
 const FREE = { helm: 'iron', armor: 'leather', cape: 'none', weapon: 'sword', shield: 'wood' };
 const int = (v, m = 1e9) => Math.max(0, Math.min(m, Math.floor(+v) || 0));
@@ -13,7 +13,7 @@ const cleanLook = l => { const o = {}; for (const k in FREE) o[k] = l && ITEMS[k
 const weekKey = (d = new Date()) => { const k = new Date(d.getTime() + 9 * 36e5), w = (k.getUTCDay() + 6) % 7; k.setUTCDate(k.getUTCDate() - w); return k.toISOString().slice(0, 10); }; // 한국 시간 월요일
 const blank = () => ({ best: 0, wk: weekKey(), wkBest: 0, wave: 0, coin: 0, own: [], look: { ...FREE }, pm: {} });
 const clean = d => { d = d || {}; const o = blank(); o.best = int(d.best); o.wave = int(d.wave, 9999); o.coin = int(d.coin, 1e7); if (d.wk === o.wk) o.wkBest = int(d.wkBest); o.own = Array.isArray(d.own) ? [...new Set(d.own.filter(s => typeof s === 'string' && /^\w+:\w+$/.test(s)))].slice(0, 80) : []; o.look = cleanLook(d.look); o.pm = cleanPm(d.pm); return o; };
-const LS = 'makgo-v1', SAVE = (() => { let r = {}; try { r = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { } return { me: clean(r.me), uid: r.uid || null, dirty: !!r.dirty, snd: r.snd !== false, vib: r.vib !== false, tut: r.tut | 0, red: r.red | 0 }; })();
+const LS = 'makgo-v1', SAVE = (() => { let r = {}; try { r = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { } return { me: clean(r.me), uid: r.uid || null, dirty: !!r.dirty, snd: r.snd !== false, vib: r.vib !== false, tut: r.tut | 0, red: r.red | 0, day: r.day || null }; })();
 const keep = () => { try { localStorage.setItem(LS, JSON.stringify(SAVE)); } catch (e) { } };
 const has = (s, k) => ITEMS[s].i[k][1] === 0 || SAVE.me.own.includes(s + ':' + k);
 const NET = { sb: null, uid: null, nick: '', st: 'load', rows: [], raw: null, err: '', busy: false };
