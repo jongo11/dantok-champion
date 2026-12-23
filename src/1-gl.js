@@ -23,7 +23,7 @@ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
 { const ix = new Uint16Array(MAXQ * 6); for (let i = 0; i < MAXQ; i++) ix.set([0, 1, 2, 0, 2, 3].map(v => v + i * 4), i * 6); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); }
 gl.bindBuffer(gl.ARRAY_BUFFER, fsq); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, vb.byteLength, gl.DYNAMIC_DRAW);
-const atlas = tex(AW, AT), FXW = 4096, FXH = 3072, atlasFx = tex(FXW, FXH); let useFx = 0, fxx = 1, fxy = 1, fxh = 0; // atlasFx: 큰 칼자국과 3단계 자세를 담는 두 번째 그림판. 첫 그림판에 글자와 틀이 들어갈 자리를 남긴다
+const atlas = tex(AW, AT), FXW = 4096, FXH = 3362, MAPY = 2600, atlasFx = tex(FXW, FXH); let useFx = 0, fxx = 1, fxy = 1, fxh = 0; // atlasFx: 큰 칼자국과 3단계 자세를 담는 두 번째 그림판. 첫 그림판에 글자와 틀이 들어갈 자리를 남긴다
 let ax = 1, ay = 1, ah = 0, glyphTop = 0, GLY = new Map(); const REG = {};
 function place(w, h) { if (ax + w + 1 > AW) { ax = 1; ay += ah + 1; ah = 0; } if (ay + h + 1 > AT) return null; const r = { x: ax, y: ay, w, h }; ax += w + 1; ah = Math.max(ah, h); return r; }
 function addImg(name, w, h, data, px = w / 2, py = h, s = 1) { const r = place(w, h); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer)); r.px = px; r.py = py; r.s = s; REG[name] = r; return r; }
