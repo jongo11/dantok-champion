@@ -380,7 +380,6 @@ const PERK = {
   crit: ['급소 노리기', '12% 확률로 피해가 2배가 돼요', 4, 5, 0],
   fast: ['빠른 담금질', '무기 강화에 필요한 콤보가 2 줄어요', 2, 4, 1],
   heart: ['강철 심장', '최대 체력이 한 칸 늘어요', 2, 5, 0],
-  grd: ['방패 숙련', '막을 수 있는 시간이 15% 길어져요', 3, 5, 0],
   thorn: ['가시 방패', '완벽하게 막으면 적도 피해를 입어요', 3, 4, 0],
   stun: ['묵직한 일격', '적이 비틀거리는 시간이 20% 길어져요', 3, 4, 0],
   keep: ['꺾이지 않는 기세', '맞아도 콤보가 절반 남아요', 1, 3, 1],
@@ -394,7 +393,6 @@ const HPMAX = 7; // 최대 체력은 이번 판 능력과 영구 능력을 더�
 const PERM = { // 영구 능력: 다음 판에도 이어진다
   atk: ['타고난 힘', '공격력이 영구히 4% 올라요', 10],
   hp: ['단단한 몸', '시작 체력이 영구히 한 칸 늘어요', 2],
-  grd: ['타고난 눈', '막을 수 있는 시간이 영구히 4% 길어져요', 5],
   crit: ['날카로운 감각', '피해 2배 확률이 영구히 2% 올라요', 5],
   coin: ['장사꾼의 피', '얻는 코인이 영구히 10% 늘어요', 5]
 };
@@ -411,14 +409,13 @@ const perkInfo = (c, pk) => { if (c.k === 'bag') return { n: '금화 주머니',
 // --- 능력 그림 ---
 { const I = (n, f) => mkArt('p_' + n, 24, 24, 12, 12, f), ST = '#aeb8c8', GO = '#e8b03a', WD = '#7a4e2c';
   const blade = (a, x0, y0, x1, y1, w = 2.2, c = ST) => { const L = Math.hypot(x1 - x0, y1 - y0), u = (x1 - x0) / L, v = (y1 - y0) / L, q = 5; a.poly([[x0 - v * w, y0 + u * w], [x1 - u * q - v * w, y1 - v * q + u * w], [x1, y1], [x1 - u * q + v * w, y1 - v * q - u * w], [x0 + v * w, y0 - u * w]], c).ln(x0 - v * 4.4, y0 + u * 4.4, x0 + v * 4.4, y0 - u * 4.4, 1.3, GO).ln(x0, y0, x0 - u * 4.6, y0 - v * 4.6, 1.4, WD); };
-  const heart = (a, c, x = 12, y = 12, k = 1) => a.ell(x - 4.4 * k, y - 3.4 * k, 5 * k, 5 * k, c).ell(x + 4.4 * k, y - 3.4 * k, 5 * k, 5 * k, c).poly([[x - 9.2 * k, y - 1.6 * k], [x + 9.2 * k, y - 1.6 * k], [x, y + 9.4 * k]], c), shield = (a, c, c2) => a.poly([[3, 3], [12, 1], [21, 3], [20.4, 13], [12, 23], [3.6, 13]], c).poly([[6, 5.4], [12, 4], [18, 5.4], [17.6, 12], [12, 19], [6.4, 12]], c2);
+  const heart = (a, c, x = 12, y = 12, k = 1) => a.ell(x - 4.4 * k, y - 3.4 * k, 5 * k, 5 * k, c).ell(x + 4.4 * k, y - 3.4 * k, 5 * k, 5 * k, c).poly([[x - 9.2 * k, y - 1.6 * k], [x + 9.2 * k, y - 1.6 * k], [x, y + 9.4 * k]], c);
   I('atk', a => { blade(a, 7, 17, 21, 3, 2.6); a.poly([[17, 13], [19, 17], [23, 18], [19, 19.4], [17, 23], [15.4, 19.4], [12, 18], [15.4, 17]], '#ffe27a', { flat: 1 }); });
   I('multi', a => { for (const [x, y, c] of [[0, 0, '#7f8aa0'], [4.4, 1, '#aeb8c8'], [9, 2, '#dfe8f4']]) a.poly([[2 + x, 20 + y - 2], [7 + x, 8 + y], [14 + x, 1 + y], [10 + x, 11 + y]], c); });
   I('multi3', a => { for (const [o, c] of [[0, '#4fc6e8'], [6, '#a8f0ff']]) a.poly([[3 + o, 3], [12 + o, 6], [16 + o, 12], [12 + o, 18], [3 + o, 21], [8 + o, 16], [10 + o, 12], [8 + o, 8]], c); });
   I('crit', a => a.ell(12, 12, 10, 10, '#c8301e').ell(12, 12, 7.2, 7.2, '#f4ead0', { flat: 1 }).ell(12, 12, 4.6, 4.6, '#c8301e').ell(12, 12, 1.8, 1.8, '#ffe27a', { flat: 1 }).box(11, 0, 2, 5, '#3a3440').box(11, 19, 2, 5, '#3a3440').box(0, 11, 5, 2, '#3a3440').box(19, 11, 5, 2, '#3a3440'));
   I('fast', a => a.poly([[13, 0], [20, 9], [16, 9.4], [21, 17], [12, 24], [3, 17], [6, 9], [9, 11]], '#e8501e').poly([[12.6, 8], [16.4, 16], [12, 22], [7, 16.4]], '#ffb03a', { flat: 1 }).poly([[12, 14], [14, 18], [12, 21], [9.6, 18]], '#fff0a8', { flat: 1 }));
   I('heart', a => { heart(a, '#d8303a'); a.ell(7, 7, 1.8, 1.4, '#ffc8c8', { flat: 1 }); });
-  I('grd', a => { shield(a, '#8c96a8', '#3c6cae'); a.box(11, 5, 2, 13, '#dfe8f4').box(7, 9, 10, 2, '#dfe8f4'); });
   I('thorn', a => { for (const [x, y, u, v] of [[12, 0, 0, 1], [1, 4, 1, .6], [23, 4, -1, .6], [0, 13, 1, 0], [24, 13, -1, 0], [12, 24, 0, -1]]) a.poly([[x, y], [x + u * 8 - v * 2.6, y + v * 8 + u * 2.6], [x + u * 8 + v * 2.6, y + v * 8 - u * 2.6]], '#c9d2e0'); a.ell(12, 12, 7.6, 7.6, '#7a3a2c').ell(12, 12, 3.4, 3.4, GO); });
   I('stun', a => a.ln(6, 22, 14, 9, 1.8, WD).poly([[5, 5], [15, 0], [21, 10], [11, 15]], '#8c96a8').poly([[18, 15], [19.4, 18], [23, 18.6], [20, 20.4], [19, 24], [17, 20.4], [14, 19], [17, 18]], '#ffe27a', { flat: 1 }));
   I('keep', a => a.ln(5, 1, 5, 23, 1.3, WD).poly([[6, 2], [22, 4], [17, 8.6], [22, 14], [6, 14]], '#c03a2a').poly([[10, 5], [13.4, 8], [10, 11], [8, 8]], GO, { flat: 1 }));
@@ -527,7 +524,7 @@ class Fight {
   stageName() { this.banner = { s: `${this.sn + 1}스테이지  ${STG[this.st].n}`, t: 0, c: '#ffffff' }; }
   enter() { SND.play('fight'); SND.fx('go'); }
   get gy() { return Math.round(SH * .53); } get hx() { return Math.round(SW / 2 - 31 - (this.ox || 0) + this.h.x); } get ex() { return Math.round(SW / 2 + 25 + this.e.x); }
-  next() { this.w++; const id = kindOf(this.w), f = FOE[id], z = this.w; this.f = f; const hp = Math.round(f.hp * (1 + .11 * (z - 1)) * (1 + .6 * this.sn)); this.e = { id, hp, max: hp, sh: hp, ...IDLE, x: 110, k: 'in', t: 0, f: 0, lean: 0, kb: 0, pi: 0, si: 0, poke: 0, gap: this.tut ? 1 : .7 }; this.walk = 1; this.rate = Math.max(.42, 1 - .026 * (z - 1)); const gk = (1 + .15 * this.p('grd')) * (1 + .04 * (SAVE.me.pm.grd | 0)); this.blk = Math.max(.17, BLOCK - .006 * (z - 1)) * gk; this.prf = Math.max(.08, PERF - .002 * (z - 1)) * gk; const st = ROAD[this.sn % ROAD.length]; if (st !== this.st) { this.st = st; this.stageName(); } if (f.boss) { this.banner = { s: f.n, t: 0, c: '#ff6a4a', b: 1 }; SND.play('boss'); SND.fx('red'); } else SND.play('fight'); }
+  next() { this.w++; const id = kindOf(this.w), f = FOE[id], z = this.w; this.f = f; const hp = Math.round(f.hp * (1 + .11 * (z - 1)) * (1 + .6 * this.sn)); this.e = { id, hp, max: hp, sh: hp, ...IDLE, x: 110, k: 'in', t: 0, f: 0, lean: 0, kb: 0, pi: 0, si: 0, poke: 0, gap: this.tut ? 1 : .7 }; this.walk = 1; this.rate = Math.max(.42, 1 - .026 * (z - 1)); this.blk = Math.max(.17, BLOCK - .006 * (z - 1)); this.prf = Math.max(.08, PERF - .002 * (z - 1)); const st = ROAD[this.sn % ROAD.length]; if (st !== this.st) { this.st = st; this.stageName(); } if (f.boss) { this.banner = { s: f.n, t: 0, c: '#ff6a4a', b: 1 }; SND.play('boss'); SND.fx('red'); } else SND.play('fight'); }
   mul() { return 1 + Math.min(240, this.combo) / 60; }
   add(n) { this.score += Math.round(n * this.mul() * (1 + .15 * this.p('score'))); }
   get lv() { return Math.min(LV.length, 1 + Math.floor(this.combo / this.up)); }
@@ -560,8 +557,8 @@ class Fight {
   land(a) {
     const e = this.e, h = this.h, x = this.hx + 19, y = this.gy - 19; this.late = null; const last = e.si >= e.pat.length - 1, on = this.guard && this.gT <= this.blk;
     if (!a.r && on) { const p = this.gT <= this.prf || this.lateT > 0; e.good += p ? 1 : 0; this.gCd = 0; h.push = a.h ? 7 : 4; h.k = 'par'; h.t = 0; h.par = this.gT <= this.prf || this.lateT > 0; this.guard = 0;
-      if (p) { this.perf++; this.add(30); FXS.stop = a.h ? .14 : .1; FXS.shake = a.h ? 7 : 4; FXS.ch = 2.6; FXS.zm = 1.045; wave(x, y, .9); flash('#ffffff', .22); SND.fx('parry'); buzz(25); sparks(x, y, 18, ['#ffffff', '#ffe08a', '#8fe8ff'], 220); part({ x, y, img: 'ring', k: .15, gr: 3.4, l: .2, ad: 1 }); float('완벽!', x - 14, y - 37, 26, '#7fe8ff'); if (this.p('thorn')) { const d = Math.round(this.pow() * 1.4 * this.p('thorn')); hitNum(d, this.ex - 6, this.gy - 24 * this.f.k, 1.6, 'w'); burst(this.ex - 6, this.gy - 18 * this.f.k, .9); e.f = .08; this.hurt(d); if (e.k === 'dead') return; } }
-      else { this.add(10); FXS.stop = .05; FXS.shake = 3; SND.fx('block'); buzz(12); sparks(x, y, 7, ['#ffffff', '#ffe08a'], 120); dust(this.hx, this.gy, 4); float('막음', x - 14, y - 36, 19, '#ffffff'); }
+      if (p) { this.perf++; FXS.stop = a.h ? .14 : .1; FXS.shake = a.h ? 7 : 4; FXS.ch = 2.6; FXS.zm = 1.045; wave(x, y, .9); flash('#ffffff', .22); SND.fx('parry'); buzz(25); sparks(x, y, 18, ['#ffffff', '#ffe08a', '#8fe8ff'], 220); part({ x, y, img: 'ring', k: .15, gr: 3.4, l: .2, ad: 1 }); float('완벽!', x - 14, y - 37, 26, '#7fe8ff'); if (this.p('thorn')) { const d = Math.round(this.pow() * 1.4 * this.p('thorn')); hitNum(d, this.ex - 6, this.gy - 24 * this.f.k, 1.6, 'w'); burst(this.ex - 6, this.gy - 18 * this.f.k, .9); e.f = .08; this.hurt(d); if (e.k === 'dead') return; } }
+      else { FXS.stop = .05; FXS.shake = 3; SND.fx('block'); buzz(12); sparks(x, y, 7, ['#ffffff', '#ffe08a'], 120); dust(this.hx, this.gy, 4); float('막음', x - 14, y - 36, 19, '#ffffff'); }
       if (last) { this.stun(e.good === e.pat.filter(q => !q.f).length ? 2.02 : 1.12); e.kb = p ? 7 : 3; } else { e.k = 'rec'; e.t = 0; } return;
     }
     this.hp--; this.combo = this.p('keep') ? this.combo >> 1 : 0; h.k = 'hurt'; h.t = 0; h.ouch = 0; h.f = .05; this.guard = 0; h.push = 3; FXS.stop = .12; FXS.shake = 10; FXS.ch = 3; flash('#ff2a2a', .42); SND.fx('hurt'); buzz([40, 20, 40]); debris(this.hx, y, 12, ['#ff5a5a', '#ffffff', '#8e9bb0'], 110); float(a.r && this.guard ? '막을 수 없어요!' : '-1', this.hx, y - 36, 24, '#ff5a5a'); if (a.r && !SAVE.red) this.redTip = 3; e.k = last ? 'gap' : 'rec'; e.t = last ? -.35 : -.12; e.poke = 0;
