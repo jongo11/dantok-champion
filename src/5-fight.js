@@ -13,11 +13,11 @@ const sparks = (x, y, n, cs, sp = 170) => { for (let i = 0; i < n; i++) { const 
 const dust = (x, y, n = 6) => { for (let i = 0; i < n; i++) part({ x: x + rn(-6, 6), y, vx: rn(-34, 34), vy: rn(-18, -2), l: rn(.25, .5), img: 'puff', c: '#efe6cf', k: rn(.4, .9), gr: -1 }); };
 function stepFx(dt, raw) {
   for (let i = P.length; i--;) { const p = P[i]; p.t += dt; if (p.t > p.l) { P.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.k += p.gr * dt; if (p.y > p.fl) { p.y = p.fl; p.vy *= -.4; p.vx *= .5; } } for (let i = F.length; i--;) if ((F[i].t += raw) > .95) F.splice(i, 1);
-  for (let i = BUR.length; i--;) if ((BUR[i].t += raw) > .2) BUR.splice(i, 1); FXS.shake = Math.max(0, FXS.shake - raw * 22); FXS.fa = Math.max(0, FXS.fa - raw * 5); FXS.zm = mix(FXS.zm, 1, Math.min(1, raw * 9));
+  for (let i = BUR.length; i--;) if ((BUR[i].t += raw) > .2) BUR.splice(i, 1); stepBlasts(raw); FXS.shake = Math.max(0, FXS.shake - raw * 22); FXS.fa = Math.max(0, FXS.fa - raw * 5); FXS.zm = mix(FXS.zm, 1, Math.min(1, raw * 9));
 }
 const drawParts = () => { for (const p of P) { const k = 1 - p.t / p.l; if (p.ln) line(p.x, p.y, p.x - p.vx * p.ln, p.y - p.vy * p.ln, p.k * (.4 + k * .6), p.c, 1, p.ad * .6); else if (p.img) spr(p.img, p.x, p.y, { k: Math.max(.1, p.k), rot: p.rot, c: p.c, a: Math.min(1, k * 2), mid: 1, ad: p.ad }); else rect(Math.round(p.x - p.k / 2), Math.round(p.y - p.k / 2), Math.ceil(p.k), Math.ceil(p.k), p.c, Math.min(1, k * 3)); } };
 const toUI = (x, y) => [x * PX / S, y * PX / S];
-const drawFloats = () => { for (const f of F) if (f.d) { const t = Math.max(0, f.t - .03), [x, y] = toUI(f.x + f.vx * t, f.y - f.vy * t + 205 * t * t); dmgNum(f.s, x, Math.max(y, 128), f.size, f.d, f.t, cl((410 * t - f.vy) / 420, -.3, .4)); } else { const k = Math.min(1, f.t / .14), [x, y] = toUI(f.x + f.vx * f.t, f.y - 20 * eo(Math.min(1, f.t / .5))); text(f.s, cl(x, 40, W - 40), y, f.size * (k < 1 ? 1.7 - .7 * k : 1), f.c, { al: 'c', ol: INK, olw: f.size * .11, a: f.t > .7 ? (.95 - f.t) / .25 : 1 }); } };
+const drawFloats = () => { for (const f of F) if (f.d) { const t = Math.max(0, f.t - .03), [x, y] = toUI(f.x + f.vx * t, f.y - f.vy * t + 205 * t * t); dmgNum(f.s, cl(x, 34, W - 34), Math.max(y, 128), f.size, f.d, f.t, cl((410 * t - f.vy) / 420, -.3, .4)); } else { const k = Math.min(1, f.t / .14), [x, y] = toUI(f.x + f.vx * f.t, f.y - 20 * eo(Math.min(1, f.t / .5))); text(f.s, cl(x, 40, W - 40), y, f.size * (k < 1 ? 1.7 - .7 * k : 1), f.c, { al: 'c', ol: INK, olw: f.size * .11, a: f.t > .7 ? (.95 - f.t) / .25 : 1 }); } };
 // 휘두른 자국: 흰 초승달
 function arc(x, y, r, a0, a1, w, c, a) { const n = 12; for (let i = 0; i < n; i++) { const q = i / n, p = (i + 1) / n, z0 = mix(a0, a1, q) * RAD, z1 = mix(a0, a1, p) * RAD, w0 = w * Math.sin(q ** 1.5 * 2.7) * .9, w1 = w * Math.sin(p ** 1.5 * 2.7) * .9; poly4([x + Math.cos(z0) * r, y + Math.sin(z0) * r, x + Math.cos(z1) * r, y + Math.sin(z1) * r, x + Math.cos(z1) * (r - w1), y + Math.sin(z1) * (r - w1), x + Math.cos(z0) * (r - w0), y + Math.sin(z0) * (r - w0)], c, a * (.35 + .65 * p)); } }
 const IDLE = { arm: 52, wa: -40 };
@@ -35,7 +35,7 @@ const MOVES = [
   [{ hit: .07, more: [.13, .2, .28], next: .37, end: .5, pow: .75, add: .2, T: [.025, .05, .07, .16, .27], L: ANI.fist1 }, { hit: .05, more: [.13, .21, .29], next: .39, end: .52, pow: .75, add: .24, T: [.055, .11, .17, .23, .29, .36], L: ANI.fist2 },
     { hit: .19, more: [.26, .33, .4, .47], next: .58, end: .74, pow: 1.1, lastPow: 1.6, add: .53, big: 2, T: [.09, .18, .22, .26, .32, .38, .44, .5, .57, .65], L: ANI.fist3 }]
 ];
-const UP = 10, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a'], [1.9, '#ffd23f', '#ffb81a']]; // 10콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
+const UP = 30, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a'], [1.9, '#ffd23f', '#ffb81a']]; // 30콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
 const PERF = .13, BLOCK = .32, LATE = .07; // 완벽하게 막는 시간, 그냥 막는 시간, 살짝 늦어도 봐주는 시간
 // 공격 묶음: w=준비 시간, r=빨간 공격(막지 말고 때려야 함), h=묵직함, f=속임수
 const w_ = (w, o = {}) => ({ w, ...o }), PAT = {
@@ -53,16 +53,17 @@ const FOES = {
 };
 const kindOf = w => FOES[ROAD[Math.floor((w - 1) / 5) % ROAD.length]][(w - 1) % 5];
 class Fight {
+  get sw() { return 122; } // 전투는 다른 화면보다 크게 보여 준다
   constructor() { this.pk = {}; this.st = 0; this.wipe = 9; this.cam = 0; this.w = 0; this.hp = this.maxHp; this.score = 0; this.combo = 0; this.maxc = 0; this.perf = 0; this.kills = 0; this.coin = 0; this.shown = 0; this.h = { ...IDLE, x: -70, k: 'idle', t: 9, hurt: 0, f: 0, n: 0 }; this.gT = 9; this.gCd = 0; this.guard = 0; this.press = { g: 0, a: 0 }; this.banner = null; this.tut = SAVE.tut ? 0 : 1; this.go = 0; this.next(); if (!this.tut) this.stageName(); }
   get sn() { return Math.floor((this.w - 1) / 5); } // 스테이지(0부터). 다섯째마다 보스가 나온다
   stageName() { this.banner = { s: `${this.sn + 1}스테이지  ${STG[this.st].n}`, t: 0, c: '#ffffff' }; }
   enter() { SND.play('fight'); SND.fx('go'); }
-  get gy() { return Math.round(SH * .53); } get hx() { return Math.round(SW / 2 - 31 - (this.ox || 0) + this.h.x); } get ex() { return Math.round(SW / 2 + 25 + this.e.x); }
+  get gy() { return Math.round(SH * .6); } get hx() { return Math.round(SW / 2 - 31 - (this.ox || 0) + this.h.x); } get ex() { return Math.round(SW / 2 + 25 + this.e.x); }
   next() { this.w++; const id = kindOf(this.w), f = FOE[id], z = this.w; this.f = f; const hp = Math.round(f.hp * (1 + .11 * (z - 1)) * (1 + .6 * this.sn)); this.e = { id, hp, max: hp, sh: hp, ...IDLE, x: 110, k: 'in', t: 0, f: 0, lean: 0, kb: 0, pi: 0, si: 0, poke: 0, gap: this.tut ? 1 : .7 }; this.walk = 1; this.rate = Math.max(.42, 1 - .026 * (z - 1)); this.blk = Math.max(.17, BLOCK - .006 * (z - 1)); this.prf = Math.max(.08, PERF - .002 * (z - 1)); const st = ROAD[this.sn % ROAD.length]; if (st !== this.st) { this.st = st; this.stageName(); } if (f.boss) { this.banner = { s: f.n, t: 0, c: '#ff6a4a', b: 1 }; SND.play('boss'); SND.fx('red'); } else SND.play('fight'); }
   mul() { return 1 + Math.min(240, this.combo) / 60; }
   add(n) { this.score += Math.round(n * this.mul() * (1 + .15 * this.p('score'))); }
   get lv() { return Math.min(LV.length, 1 + Math.floor(this.combo / this.up)); }
-  get up() { return UP - 2 * this.p('fast'); }
+  get up() { return UP - 5 * this.p('fast'); }
   p(k) { return this.pk[k] | 0; } // 이번 판에 고른 능력의 단계
   get maxHp() { return Math.min(HPMAX, 5 + (SAVE.me.pm.hp | 0) + this.p('heart')); }
   get crit() { return this.p('crit') * .12 + (SAVE.me.pm.crit | 0) * .02; }
@@ -76,7 +77,7 @@ class Fight {
   doAttack() { if (this.reward) { this.pick(this.reward.i); return; } this.press.a = 1; const h = this.h, e = this.e; if (h.k === 'atk' && h.done) this.next1 = this.mv.more ? .2 : .12; if (this.dead || h.k === 'hurt' || (h.k === 'atk' && h.t < this.mv.next) || this.walk || this.freeze === 'g') return; this.next1 = 0; this.freeze = 0; h.n = e.k === 'stun' ? h.n % 3 + 1 : 1; h.k = 'atk'; h.t = 0; h.done = 0; h.up = this.lv; e.stunT += this.mv.add; SND.fx('swing'); if (this.late && this.late.r) { h.done = 1; this.counter(); } }
   // --- 내 공격이 닿는 순간 ---
   strike() {
-    const e = this.e, h = this.h, x = this.ex - 6, y = this.gy - 20 * this.f.k; if (e.k === 'dead' || e.k === 'in') return; const cur = e.k === 'wind' ? this.cur() : null;
+    const e = this.e, h = this.h, x = this.ex - 6, y = this.gy - 20 * this.f.k; if (h.up === 5) { const m = this.mv, n = h.done - 1; fistBlast(h.n, n, n >= (m.more ? m.more.length : 0), this.hx, this.gy, x); } if (e.k === 'dead' || e.k === 'in') return; const cur = e.k === 'wind' ? this.cur() : null;
     if ((cur && cur.r && e.T - e.t < .24) || (this.late && this.late.r)) { this.counter(); return; }
     if (e.k !== 'stun') { const d = Math.max(1, Math.round(this.pow() * .2)); this.hurt(d); FXS.stop = .03; SND.fx('weak'); hitNum(d, x, y - 8, .9, 'w'); sparks(x, y, 4, ['#ffffff', '#c9d2e0'], 90); e.kb = 2; if (e.k === 'gap' && ++e.poke >= 2) { e.poke = 0; e.t = e.gap; } return; }
     const crit = Math.random() < this.crit, m = this.mv, n = h.done - 1, last = !m.more || n >= m.more.length, big = last ? m.big || 0 : 0, multi = !!m.more, hot = h.up > 3, d = Math.round(this.pow() * m.pow * (last && m.lastPow || 1) * LV[h.up - 1][0] * rn(.9, 1.12) * (crit ? 2 : 1)); this.hurt(d); this.add(big ? 25 : 10); e.f = multi && !last ? .05 : .11; e.kb = big ? 15 : 6; e.sq = 1;
@@ -100,8 +101,8 @@ class Fight {
   land(a) {
     const e = this.e, h = this.h, x = this.hx + 19, y = this.gy - 19; this.late = null; const last = e.si >= e.pat.length - 1, on = this.guard && this.gT <= this.blk;
     if (!a.r && on) { const p = this.gT <= this.prf || this.lateT > 0; e.good += p ? 1 : 0; this.gCd = 0; h.push = a.h ? 7 : 4; h.k = 'par'; h.t = 0; h.par = this.gT <= this.prf || this.lateT > 0; this.guard = 0; this.bump(GUARDCOMBO);
-      if (p) { this.perf++; FXS.stop = a.h ? .14 : .1; FXS.shake = a.h ? 7 : 4; FXS.zm = 1.045; wave(x, y, .9); flash('#ffffff', .22); SND.fx('parry'); buzz(25); sparks(x, y, 18, ['#ffffff', '#ffe08a', '#8fe8ff'], 220); part({ x, y, img: 'ring', k: .15, gr: 3.4, l: .2, ad: 1 }); float('완벽!', x - 14, y - 37, 26, '#7fe8ff'); if (this.p('thorn')) { const d = Math.round(this.pow() * 1.4 * this.p('thorn')); hitNum(d, this.ex - 6, this.gy - 24 * this.f.k, 1.6, 'w'); burst(this.ex - 6, this.gy - 18 * this.f.k, .9); e.f = .08; this.hurt(d); if (e.k === 'dead') return; } }
-      else { FXS.stop = .05; FXS.shake = 3; SND.fx('block'); buzz(12); sparks(x, y, 7, ['#ffffff', '#ffe08a'], 120); dust(this.hx, this.gy, 4); float('막음', x - 14, y - 36, 19, '#ffffff'); }
+      if (p) { this.perf++; FXS.stop = a.h ? .14 : .1; FXS.shake = a.h ? 7 : 4; FXS.zm = 1.045; wave(x, y, .9); flash('#ffffff', .22); SND.fx('parry'); buzz(25); sparks(x, y, 18, ['#ffffff', '#ffe08a', '#8fe8ff'], 220); part({ x, y, img: 'ring', k: .15, gr: 3.4, l: .2, ad: 1 }); float('완벽!', x + 6, y - 40, 26, '#7fe8ff'); if (this.p('thorn')) { const d = Math.round(this.pow() * 1.4 * this.p('thorn')); hitNum(d, this.ex - 6, this.gy - 24 * this.f.k, 1.6, 'w'); burst(this.ex - 6, this.gy - 18 * this.f.k, .9); e.f = .08; this.hurt(d); if (e.k === 'dead') return; } }
+      else { FXS.stop = .05; FXS.shake = 3; SND.fx('block'); buzz(12); sparks(x, y, 7, ['#ffffff', '#ffe08a'], 120); dust(this.hx, this.gy, 4); float('막음', x + 6, y - 38, 19, '#ffffff'); }
       if (last) { this.tryStun(e.good === e.pat.filter(q => !q.f).length); e.kb = p ? 7 : 3; } else { e.k = 'rec'; e.t = 0; } return;
     }
     this.hp--; this.combo = this.p('keep') ? this.combo >> 1 : 0; h.k = 'hurt'; h.t = 0; h.ouch = 0; h.f = .05; this.guard = 0; h.push = 3; FXS.stop = .12; FXS.shake = 10; flash('#ff2a2a', .42); SND.fx('hurt'); buzz([40, 20, 40]); debris(this.hx, y, 12, ['#ff5a5a', '#ffffff', '#8e9bb0'], 110); float(a.r && this.guard ? '막을 수 없어요!' : '-1', this.hx, y - 36, 24, '#ff5a5a'); if (a.r && !SAVE.red) this.redTip = 3; e.k = last ? 'gap' : 'rec'; e.t = last ? -.35 : -.12; e.poke = 0;
@@ -172,7 +173,7 @@ class Fight {
     spr('glow', gx, gy, { mid: 1, k: .3 + .4 * z, c, a: .8 * fk, ad: 1 }); if (now) { const q = 1 - left / .24, s = Math.sin(Math.min(1, q * 1.25) * 3.14); spr('flare', gx, gy, { mid: 1, k: .5 + 1.5 * s, rot: .3 + q * .9, c, ad: .5 }); spr('flare', gx, gy, { mid: 1, k: .3 + .9 * s, rot: .3 + q * .9, c: '#ffffff', ad: .3 }); }
   }
   draw() {
-    const y = this.gy; ground(this.st, this.cam, y); this.hero(this.hx, y); this.foe(this.ex, y); slash(...this.sl.slice(0, 2), y, ...this.sl.slice(2)); drawBursts(); drawParts(); weather(this.st);
+    const y = this.gy; ground(this.st, this.cam, y); if (BL.length) rect(0, 0, SW, SH, '#0c0818', .42); drawBlasts(1); this.hero(this.hx, y); this.foe(this.ex, y); drawBlasts(); slash(...this.sl.slice(0, 2), y, ...this.sl.slice(2)); drawBursts(); drawParts(); weather(this.st);
   }
   ui() {
     const e = this.e, f = this.f; grad(0, 0, W, 92, '#0c0908', .45, '#0c0908', 0); n9('tag', 24, 53, Math.max(86, tw(`${this.sn + 1}스테이지 ${(this.w - 1) % 5 + 1}/5`, 14) + 34), 28); text(`${this.sn + 1}스테이지 ${(this.w - 1) % 5 + 1}/5`, 24 + Math.max(86, tw(`${this.sn + 1}스테이지 ${(this.w - 1) % 5 + 1}/5`, 14) + 34) / 2, 71.5, 14, CREAM, { al: 'c', ol: INK }); n9('wood', 11, 17, 131, 39); const mh = this.maxHp, hs = Math.min(22.3, 92 / (mh - 1)); for (let i = 0; i < mh; i++) icon(i < this.hp ? 'heart1' : 'heart0', (mh > 5 ? 30 : 32) + i * hs, 36.5, UK * Math.min(1, .42 + hs / 38), { z: this.hl && i >= this.hl[0] && i < this.hp && time - this.hl[1] < .6 ? 1 + .7 * Math.sin((time - this.hl[1]) / .6 * 3.14) : i < this.hp && this.hp === 1 ? 1 + .12 * Math.sin(time * 10) : 1 });

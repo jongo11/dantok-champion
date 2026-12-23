@@ -13,7 +13,7 @@ const cv = document.getElementById('c');
 const gl = cv.getContext('webgl', { alpha: false, antialias: false });
 const W = 360; let H = 680;                        // 글자·버튼용 논리 좌표
 let VX = 0, VY = 0, VW = 720, VH = 1360, S = 2;    // 실제 화면 영역
-let PX = 5, SW = 144, SH = 272;                    // 도트 한 칸 크기, 전투 장면 크기
+let PX = 5, SW = 146, SH = 272;                    // 도트 한 칸 크기, 전투 장면 크기
 const RES = 5, AW = 4096, AT = 4096;
 function prog(vs, fs) {
   const p = gl.createProgram();
@@ -98,8 +98,12 @@ const UC = {}; for (const n of ['t', 'sz', 'sw', 'sh', 'ch', 'gr', 'vg', 'zm', '
 function resize() {
   const d = Math.min(window.devicePixelRatio || 1, 3), w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); if (cv.width === w && cv.height === h && fbF) return;
   cv.width = w; cv.height = h; VH = h; VW = Math.min(w, Math.round(h / 1.778)); if (h / VW > 2.3) VH = Math.round(VW * 2.3); VX = (w - VW) >> 1; VY = (h - VH) >> 1; S = VW / W; H = VH / S;
-  SW = 146; PX = VW / SW; SH = Math.ceil(VH / PX);
-  if (fbT) { gl.deleteTexture(fbT); gl.deleteFramebuffer(fbF); } fbT = tex(SW * RES, SH * RES, gl.LINEAR); fbF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbT, 0); resetGlyphs();
+  view(SW); resetGlyphs();
+}
+// 장면에 보이는 가로 칸 수를 정한다. 적을수록 크게 보인다
+function view(w) {
+  SW = w; PX = VW / SW; SH = Math.ceil(VH / PX);
+  if (fbT) { gl.deleteTexture(fbT); gl.deleteFramebuffer(fbF); } fbT = tex(SW * RES, SH * RES, gl.LINEAR); fbF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbT, 0);
 }
 function beginScene() { gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.viewport(0, 0, SW * RES, SH * RES); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); TW = SW; TH = SH; flipY = -1; }
 function endScene(o) {
@@ -322,7 +326,9 @@ function knight(l, n, x, y, dir, o = {}) {
   const back = S2 && S2[5]; if (back && l.shield !== 'wood') shield(); raw('c', DYE[l.cape] && [3, DYE[l.cape]]); raw('b', TINT[l.armor] && [l.armor === 'gold' ? 2.4 : 2.2, TINT[l.armor]]); if (back && l.shield === 'wood') shield(); weapon(); helm(); if (!back) shield();
 }
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다
-const slash = (n, x, y, tint, a = 1) => { const r = KX[n]; if (r) spr('x_' + n, x + (r[4] - 318) * .2, y + (r[5] - 303) * .2, tint ? { d: [n > 'k' ? 4 : 3, tint] } : { a }); };
+// 5단계 효과는 주먹을 중심으로 키워, 원본 GIF의 잘린 오른쪽 끝이 화면 밖으로 나가게 한다
+const FXZ = n => n[0] !== 'n' ? [1, 0, 0] : n < 'n18' ? [1.6, 432, 210] : n < 'n30' ? [2, 432, 232] : [1.55, 432, 303];
+const slash = (n, x, y, tint, a = 1) => { const r = KX[n], [z, u, v] = FXZ(n); if (r) spr('x_' + n, x + (u + (r[4] - u) * z - 318) * .2, y + (v + (r[5] - v) * z - 303) * .2, tint ? { d: [n > 'k' ? 4 : 3, tint] } : { a, k: z }); };
 
 // ===== 데미지 그래픽: 카툰 도트 숫자와 터지는 별. 글꼴 없이 도트로 찍어 그림판에 올린다 =====
 // 숫자 모양: 칼로 벤 듯 끝이 뾰족한 다각형. 가로 0~9, 세로 0~14 칸이고 둘째부터는 뚫린 구멍이다
@@ -394,7 +400,7 @@ const PERK = {
   multi: ['연속 베기', '1·2단계 공격이 한 대씩 더 맞아요', 2, 6, 1],
   multi3: ['검풍', '3단계부터 공격이 한 대씩 더 맞아요', 1, 4, 1],
   crit: ['급소 노리기', '12% 확률로 피해가 2배가 돼요', 4, 5, 0],
-  fast: ['빠른 담금질', '무기 강화에 필요한 콤보가 2 줄어요', 2, 4, 1],
+  fast: ['빠른 담금질', '무기 강화에 필요한 콤보가 5 줄어요', 2, 4, 1],
   heart: ['강철 심장', '최대 체력이 한 칸 늘어요', 2, 5, 0],
   thorn: ['가시 방패', '완벽하게 막으면 적도 피해를 입어요', 3, 4, 0],
   daze: ['울리는 방패', '막았을 때 적이 기절할 확률이 4% 올라요', 5, 5, 0],
@@ -503,11 +509,11 @@ const sparks = (x, y, n, cs, sp = 170) => { for (let i = 0; i < n; i++) { const 
 const dust = (x, y, n = 6) => { for (let i = 0; i < n; i++) part({ x: x + rn(-6, 6), y, vx: rn(-34, 34), vy: rn(-18, -2), l: rn(.25, .5), img: 'puff', c: '#efe6cf', k: rn(.4, .9), gr: -1 }); };
 function stepFx(dt, raw) {
   for (let i = P.length; i--;) { const p = P[i]; p.t += dt; if (p.t > p.l) { P.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.k += p.gr * dt; if (p.y > p.fl) { p.y = p.fl; p.vy *= -.4; p.vx *= .5; } } for (let i = F.length; i--;) if ((F[i].t += raw) > .95) F.splice(i, 1);
-  for (let i = BUR.length; i--;) if ((BUR[i].t += raw) > .2) BUR.splice(i, 1); FXS.shake = Math.max(0, FXS.shake - raw * 22); FXS.fa = Math.max(0, FXS.fa - raw * 5); FXS.zm = mix(FXS.zm, 1, Math.min(1, raw * 9));
+  for (let i = BUR.length; i--;) if ((BUR[i].t += raw) > .2) BUR.splice(i, 1); stepBlasts(raw); FXS.shake = Math.max(0, FXS.shake - raw * 22); FXS.fa = Math.max(0, FXS.fa - raw * 5); FXS.zm = mix(FXS.zm, 1, Math.min(1, raw * 9));
 }
 const drawParts = () => { for (const p of P) { const k = 1 - p.t / p.l; if (p.ln) line(p.x, p.y, p.x - p.vx * p.ln, p.y - p.vy * p.ln, p.k * (.4 + k * .6), p.c, 1, p.ad * .6); else if (p.img) spr(p.img, p.x, p.y, { k: Math.max(.1, p.k), rot: p.rot, c: p.c, a: Math.min(1, k * 2), mid: 1, ad: p.ad }); else rect(Math.round(p.x - p.k / 2), Math.round(p.y - p.k / 2), Math.ceil(p.k), Math.ceil(p.k), p.c, Math.min(1, k * 3)); } };
 const toUI = (x, y) => [x * PX / S, y * PX / S];
-const drawFloats = () => { for (const f of F) if (f.d) { const t = Math.max(0, f.t - .03), [x, y] = toUI(f.x + f.vx * t, f.y - f.vy * t + 205 * t * t); dmgNum(f.s, x, Math.max(y, 128), f.size, f.d, f.t, cl((410 * t - f.vy) / 420, -.3, .4)); } else { const k = Math.min(1, f.t / .14), [x, y] = toUI(f.x + f.vx * f.t, f.y - 20 * eo(Math.min(1, f.t / .5))); text(f.s, cl(x, 40, W - 40), y, f.size * (k < 1 ? 1.7 - .7 * k : 1), f.c, { al: 'c', ol: INK, olw: f.size * .11, a: f.t > .7 ? (.95 - f.t) / .25 : 1 }); } };
+const drawFloats = () => { for (const f of F) if (f.d) { const t = Math.max(0, f.t - .03), [x, y] = toUI(f.x + f.vx * t, f.y - f.vy * t + 205 * t * t); dmgNum(f.s, cl(x, 34, W - 34), Math.max(y, 128), f.size, f.d, f.t, cl((410 * t - f.vy) / 420, -.3, .4)); } else { const k = Math.min(1, f.t / .14), [x, y] = toUI(f.x + f.vx * f.t, f.y - 20 * eo(Math.min(1, f.t / .5))); text(f.s, cl(x, 40, W - 40), y, f.size * (k < 1 ? 1.7 - .7 * k : 1), f.c, { al: 'c', ol: INK, olw: f.size * .11, a: f.t > .7 ? (.95 - f.t) / .25 : 1 }); } };
 // 휘두른 자국: 흰 초승달
 function arc(x, y, r, a0, a1, w, c, a) { const n = 12; for (let i = 0; i < n; i++) { const q = i / n, p = (i + 1) / n, z0 = mix(a0, a1, q) * RAD, z1 = mix(a0, a1, p) * RAD, w0 = w * Math.sin(q ** 1.5 * 2.7) * .9, w1 = w * Math.sin(p ** 1.5 * 2.7) * .9; poly4([x + Math.cos(z0) * r, y + Math.sin(z0) * r, x + Math.cos(z1) * r, y + Math.sin(z1) * r, x + Math.cos(z1) * (r - w1), y + Math.sin(z1) * (r - w1), x + Math.cos(z0) * (r - w0), y + Math.sin(z0) * (r - w0)], c, a * (.35 + .65 * p)); } }
 const IDLE = { arm: 52, wa: -40 };
@@ -525,7 +531,7 @@ const MOVES = [
   [{ hit: .07, more: [.13, .2, .28], next: .37, end: .5, pow: .75, add: .2, T: [.025, .05, .07, .16, .27], L: ANI.fist1 }, { hit: .05, more: [.13, .21, .29], next: .39, end: .52, pow: .75, add: .24, T: [.055, .11, .17, .23, .29, .36], L: ANI.fist2 },
     { hit: .19, more: [.26, .33, .4, .47], next: .58, end: .74, pow: 1.1, lastPow: 1.6, add: .53, big: 2, T: [.09, .18, .22, .26, .32, .38, .44, .5, .57, .65], L: ANI.fist3 }]
 ];
-const UP = 10, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a'], [1.9, '#ffd23f', '#ffb81a']]; // 10콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
+const UP = 30, LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a'], [1.9, '#ffd23f', '#ffb81a']]; // 30콤보마다 오르는 강화 단계: [공격력, 글자 색, 칼자국 색]
 const PERF = .13, BLOCK = .32, LATE = .07; // 완벽하게 막는 시간, 그냥 막는 시간, 살짝 늦어도 봐주는 시간
 // 공격 묶음: w=준비 시간, r=빨간 공격(막지 말고 때려야 함), h=묵직함, f=속임수
 const w_ = (w, o = {}) => ({ w, ...o }), PAT = {
@@ -543,16 +549,17 @@ const FOES = {
 };
 const kindOf = w => FOES[ROAD[Math.floor((w - 1) / 5) % ROAD.length]][(w - 1) % 5];
 class Fight {
+  get sw() { return 122; } // 전투는 다른 화면보다 크게 보여 준다
   constructor() { this.pk = {}; this.st = 0; this.wipe = 9; this.cam = 0; this.w = 0; this.hp = this.maxHp; this.score = 0; this.combo = 0; this.maxc = 0; this.perf = 0; this.kills = 0; this.coin = 0; this.shown = 0; this.h = { ...IDLE, x: -70, k: 'idle', t: 9, hurt: 0, f: 0, n: 0 }; this.gT = 9; this.gCd = 0; this.guard = 0; this.press = { g: 0, a: 0 }; this.banner = null; this.tut = SAVE.tut ? 0 : 1; this.go = 0; this.next(); if (!this.tut) this.stageName(); }
   get sn() { return Math.floor((this.w - 1) / 5); } // 스테이지(0부터). 다섯째마다 보스가 나온다
   stageName() { this.banner = { s: `${this.sn + 1}스테이지  ${STG[this.st].n}`, t: 0, c: '#ffffff' }; }
   enter() { SND.play('fight'); SND.fx('go'); }
-  get gy() { return Math.round(SH * .53); } get hx() { return Math.round(SW / 2 - 31 - (this.ox || 0) + this.h.x); } get ex() { return Math.round(SW / 2 + 25 + this.e.x); }
+  get gy() { return Math.round(SH * .6); } get hx() { return Math.round(SW / 2 - 31 - (this.ox || 0) + this.h.x); } get ex() { return Math.round(SW / 2 + 25 + this.e.x); }
   next() { this.w++; const id = kindOf(this.w), f = FOE[id], z = this.w; this.f = f; const hp = Math.round(f.hp * (1 + .11 * (z - 1)) * (1 + .6 * this.sn)); this.e = { id, hp, max: hp, sh: hp, ...IDLE, x: 110, k: 'in', t: 0, f: 0, lean: 0, kb: 0, pi: 0, si: 0, poke: 0, gap: this.tut ? 1 : .7 }; this.walk = 1; this.rate = Math.max(.42, 1 - .026 * (z - 1)); this.blk = Math.max(.17, BLOCK - .006 * (z - 1)); this.prf = Math.max(.08, PERF - .002 * (z - 1)); const st = ROAD[this.sn % ROAD.length]; if (st !== this.st) { this.st = st; this.stageName(); } if (f.boss) { this.banner = { s: f.n, t: 0, c: '#ff6a4a', b: 1 }; SND.play('boss'); SND.fx('red'); } else SND.play('fight'); }
   mul() { return 1 + Math.min(240, this.combo) / 60; }
   add(n) { this.score += Math.round(n * this.mul() * (1 + .15 * this.p('score'))); }
   get lv() { return Math.min(LV.length, 1 + Math.floor(this.combo / this.up)); }
-  get up() { return UP - 2 * this.p('fast'); }
+  get up() { return UP - 5 * this.p('fast'); }
   p(k) { return this.pk[k] | 0; } // 이번 판에 고른 능력의 단계
   get maxHp() { return Math.min(HPMAX, 5 + (SAVE.me.pm.hp | 0) + this.p('heart')); }
   get crit() { return this.p('crit') * .12 + (SAVE.me.pm.crit | 0) * .02; }
@@ -566,7 +573,7 @@ class Fight {
   doAttack() { if (this.reward) { this.pick(this.reward.i); return; } this.press.a = 1; const h = this.h, e = this.e; if (h.k === 'atk' && h.done) this.next1 = this.mv.more ? .2 : .12; if (this.dead || h.k === 'hurt' || (h.k === 'atk' && h.t < this.mv.next) || this.walk || this.freeze === 'g') return; this.next1 = 0; this.freeze = 0; h.n = e.k === 'stun' ? h.n % 3 + 1 : 1; h.k = 'atk'; h.t = 0; h.done = 0; h.up = this.lv; e.stunT += this.mv.add; SND.fx('swing'); if (this.late && this.late.r) { h.done = 1; this.counter(); } }
   // --- 내 공격이 닿는 순간 ---
   strike() {
-    const e = this.e, h = this.h, x = this.ex - 6, y = this.gy - 20 * this.f.k; if (e.k === 'dead' || e.k === 'in') return; const cur = e.k === 'wind' ? this.cur() : null;
+    const e = this.e, h = this.h, x = this.ex - 6, y = this.gy - 20 * this.f.k; if (h.up === 5) { const m = this.mv, n = h.done - 1; fistBlast(h.n, n, n >= (m.more ? m.more.length : 0), this.hx, this.gy, x); } if (e.k === 'dead' || e.k === 'in') return; const cur = e.k === 'wind' ? this.cur() : null;
     if ((cur && cur.r && e.T - e.t < .24) || (this.late && this.late.r)) { this.counter(); return; }
     if (e.k !== 'stun') { const d = Math.max(1, Math.round(this.pow() * .2)); this.hurt(d); FXS.stop = .03; SND.fx('weak'); hitNum(d, x, y - 8, .9, 'w'); sparks(x, y, 4, ['#ffffff', '#c9d2e0'], 90); e.kb = 2; if (e.k === 'gap' && ++e.poke >= 2) { e.poke = 0; e.t = e.gap; } return; }
     const crit = Math.random() < this.crit, m = this.mv, n = h.done - 1, last = !m.more || n >= m.more.length, big = last ? m.big || 0 : 0, multi = !!m.more, hot = h.up > 3, d = Math.round(this.pow() * m.pow * (last && m.lastPow || 1) * LV[h.up - 1][0] * rn(.9, 1.12) * (crit ? 2 : 1)); this.hurt(d); this.add(big ? 25 : 10); e.f = multi && !last ? .05 : .11; e.kb = big ? 15 : 6; e.sq = 1;
@@ -590,8 +597,8 @@ class Fight {
   land(a) {
     const e = this.e, h = this.h, x = this.hx + 19, y = this.gy - 19; this.late = null; const last = e.si >= e.pat.length - 1, on = this.guard && this.gT <= this.blk;
     if (!a.r && on) { const p = this.gT <= this.prf || this.lateT > 0; e.good += p ? 1 : 0; this.gCd = 0; h.push = a.h ? 7 : 4; h.k = 'par'; h.t = 0; h.par = this.gT <= this.prf || this.lateT > 0; this.guard = 0; this.bump(GUARDCOMBO);
-      if (p) { this.perf++; FXS.stop = a.h ? .14 : .1; FXS.shake = a.h ? 7 : 4; FXS.zm = 1.045; wave(x, y, .9); flash('#ffffff', .22); SND.fx('parry'); buzz(25); sparks(x, y, 18, ['#ffffff', '#ffe08a', '#8fe8ff'], 220); part({ x, y, img: 'ring', k: .15, gr: 3.4, l: .2, ad: 1 }); float('완벽!', x - 14, y - 37, 26, '#7fe8ff'); if (this.p('thorn')) { const d = Math.round(this.pow() * 1.4 * this.p('thorn')); hitNum(d, this.ex - 6, this.gy - 24 * this.f.k, 1.6, 'w'); burst(this.ex - 6, this.gy - 18 * this.f.k, .9); e.f = .08; this.hurt(d); if (e.k === 'dead') return; } }
-      else { FXS.stop = .05; FXS.shake = 3; SND.fx('block'); buzz(12); sparks(x, y, 7, ['#ffffff', '#ffe08a'], 120); dust(this.hx, this.gy, 4); float('막음', x - 14, y - 36, 19, '#ffffff'); }
+      if (p) { this.perf++; FXS.stop = a.h ? .14 : .1; FXS.shake = a.h ? 7 : 4; FXS.zm = 1.045; wave(x, y, .9); flash('#ffffff', .22); SND.fx('parry'); buzz(25); sparks(x, y, 18, ['#ffffff', '#ffe08a', '#8fe8ff'], 220); part({ x, y, img: 'ring', k: .15, gr: 3.4, l: .2, ad: 1 }); float('완벽!', x + 6, y - 40, 26, '#7fe8ff'); if (this.p('thorn')) { const d = Math.round(this.pow() * 1.4 * this.p('thorn')); hitNum(d, this.ex - 6, this.gy - 24 * this.f.k, 1.6, 'w'); burst(this.ex - 6, this.gy - 18 * this.f.k, .9); e.f = .08; this.hurt(d); if (e.k === 'dead') return; } }
+      else { FXS.stop = .05; FXS.shake = 3; SND.fx('block'); buzz(12); sparks(x, y, 7, ['#ffffff', '#ffe08a'], 120); dust(this.hx, this.gy, 4); float('막음', x + 6, y - 38, 19, '#ffffff'); }
       if (last) { this.tryStun(e.good === e.pat.filter(q => !q.f).length); e.kb = p ? 7 : 3; } else { e.k = 'rec'; e.t = 0; } return;
     }
     this.hp--; this.combo = this.p('keep') ? this.combo >> 1 : 0; h.k = 'hurt'; h.t = 0; h.ouch = 0; h.f = .05; this.guard = 0; h.push = 3; FXS.stop = .12; FXS.shake = 10; flash('#ff2a2a', .42); SND.fx('hurt'); buzz([40, 20, 40]); debris(this.hx, y, 12, ['#ff5a5a', '#ffffff', '#8e9bb0'], 110); float(a.r && this.guard ? '막을 수 없어요!' : '-1', this.hx, y - 36, 24, '#ff5a5a'); if (a.r && !SAVE.red) this.redTip = 3; e.k = last ? 'gap' : 'rec'; e.t = last ? -.35 : -.12; e.poke = 0;
@@ -662,7 +669,7 @@ class Fight {
     spr('glow', gx, gy, { mid: 1, k: .3 + .4 * z, c, a: .8 * fk, ad: 1 }); if (now) { const q = 1 - left / .24, s = Math.sin(Math.min(1, q * 1.25) * 3.14); spr('flare', gx, gy, { mid: 1, k: .5 + 1.5 * s, rot: .3 + q * .9, c, ad: .5 }); spr('flare', gx, gy, { mid: 1, k: .3 + .9 * s, rot: .3 + q * .9, c: '#ffffff', ad: .3 }); }
   }
   draw() {
-    const y = this.gy; ground(this.st, this.cam, y); this.hero(this.hx, y); this.foe(this.ex, y); slash(...this.sl.slice(0, 2), y, ...this.sl.slice(2)); drawBursts(); drawParts(); weather(this.st);
+    const y = this.gy; ground(this.st, this.cam, y); if (BL.length) rect(0, 0, SW, SH, '#0c0818', .42); drawBlasts(1); this.hero(this.hx, y); this.foe(this.ex, y); drawBlasts(); slash(...this.sl.slice(0, 2), y, ...this.sl.slice(2)); drawBursts(); drawParts(); weather(this.st);
   }
   ui() {
     const e = this.e, f = this.f; grad(0, 0, W, 92, '#0c0908', .45, '#0c0908', 0); n9('tag', 24, 53, Math.max(86, tw(`${this.sn + 1}스테이지 ${(this.w - 1) % 5 + 1}/5`, 14) + 34), 28); text(`${this.sn + 1}스테이지 ${(this.w - 1) % 5 + 1}/5`, 24 + Math.max(86, tw(`${this.sn + 1}스테이지 ${(this.w - 1) % 5 + 1}/5`, 14) + 34) / 2, 71.5, 14, CREAM, { al: 'c', ol: INK }); n9('wood', 11, 17, 131, 39); const mh = this.maxHp, hs = Math.min(22.3, 92 / (mh - 1)); for (let i = 0; i < mh; i++) icon(i < this.hp ? 'heart1' : 'heart0', (mh > 5 ? 30 : 32) + i * hs, 36.5, UK * Math.min(1, .42 + hs / 38), { z: this.hl && i >= this.hl[0] && i < this.hp && time - this.hl[1] < .6 ? 1 + .7 * Math.sin((time - this.hl[1]) / .6 * 3.14) : i < this.hp && this.hp === 1 ? 1 + .12 * Math.sin(time * 10) : 1 });
@@ -679,6 +686,42 @@ class Fight {
 const tip = s => { const w = tw(s, 15) + 44; n9('tag', W / 2 - w / 2, H * .66 - 5, w, 42); text(s, W / 2, H * .66 + 21, 15, CREAM, { al: 'c', ol: INK }); };
 function ground(i, cam, y) { if (!REG['bg' + i]) mkMap(i); const s = STG[i], oy = y - 192, wrap = v => -((v % BW) + BW) % BW, x = wrap(cam); rect(0, 0, SW, SH, s.sky[0]); for (let k = wrap(cam * .3); k < SW; k += BW) spr('f' + (i === 4 ? 0 : i), k + BW / 2, oy + 166); for (let k = x; k < SW; k += BW) { spr('bg' + i, k + BW / 2, oy + BH); s.tor.forEach(([u, v], n) => { const X = k + u; if (X < -30 || X > SW + 30) return; const f = Math.floor(time * 9 + n * 1.7) % 3; spr('glow', X, oy + v - 5, { mid: 1, k: 1 + Math.sin(time * 11 + n * 2) * .06, c: '#ff8a34', a: .5, ad: 1 }); spr('fl' + f, X, oy + v + 2); }); } if (oy + BH < SH) rect(0, oy + BH, SW, SH, '#0b090b'); }
 function weather(i) { const s = STG[i]; if (s.snow) for (let k = 0; k < 46; k++) { const v = 14 + k % 5 * 7; rect(Math.round((k * 47 + Math.sin(time + k) * 7 + time * 5) % SW), Math.round((k * 31 + time * v) % SH), k % 6 ? 1 : 2, k % 6 ? 1 : 2, '#ffffff', .85); } if (s.fog) for (let k = 0; k < 7; k++) spr('glow', (k * 47 + time * (5 + k % 3 * 3)) % (SW + 120) - 60, SH * .5 + (k % 3) * 9, { mid: 1, sx: 2.4, sy: .5, c: s.fog, a: .3 }); if (s.sand) for (let k = 0; k < 34; k++) { const v = 60 + k % 5 * 22; rect(Math.round((k * 53 + time * v) % (SW + 20)) - 10, Math.round((k * 37 + Math.sin(time * 1.5 + k) * 6) % SH), 2 + k % 3 * 2, 1, '#f4d9a0', .28 + k % 3 * .12); } if (s.mote) for (let k = 0; k < 26; k++) { const a = Math.sin(time * 2 + k * 1.7); if (a > 0) rect(Math.round((k * 53 + Math.sin(time * .8 + k) * 8) % SW), Math.round(SH - (k * 41 + time * (5 + k % 4 * 3)) % SH), 1 + (k % 5 ? 0 : 1), 1 + (k % 5 ? 0 : 1), s.mote, a * .85, 1); } if (s.lava || i === 0) for (let k = 0; k < (i ? 24 : 10); k++) rect(Math.round((k * 53 + Math.sin(time * 2 + k) * 6) % SW), Math.round(SH - (k * 37 + time * (16 + k % 4 * 9)) % SH), 1, 1, k % 2 ? '#ffb03a' : '#ff6a2a', i ? 1 : .7); }
+
+// ===== 5단계 공격의 큰 이펙트: 화면 끝까지 닿는 빛살, 번개, 초승달, 빛줄기, 땅에서 솟는 불기둥. 그림 없이 평평한 다각형으로 그린다 =====
+const BL = [], GOLD = ['#6b3a0c', '#ffb81a', '#ffe98a', '#ffffff']; // 바깥 테두리부터 속까지 네 색
+const blast = (k, o) => { BL.push({ k, t: 0, l: .3, s: Math.random() * 99, ...o }); if (BL.length > 26) BL.shift(); };
+const hsh = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); }; // 같은 수에는 늘 같은 값이 나오는 난수
+const beat = b => Math.floor(b.t * 22) + b.s; // 그림을 한 장씩 넘기듯 끊어서 바뀌게 한다
+const DRAW = {
+  // 맞은 자리에서 화면 밖까지 뻗는 뾰족한 빛살
+  ray(b) { const q = b.t / b.l, n = b.n || 18, R = b.r || 190, in0 = R * .9 * q ** 1.6, f = beat(b); for (const [i0, w] of [[0, 1], [1, .72], [3, .34]]) for (let i = 0; i < n; i++) { const a = (i + hsh(i + f) * .7) / n * 6.2832, L = R * (.45 + .55 * hsh(i * 3 + f)), r = in0 * (.7 + .5 * hsh(i * 7 + f)); if (r >= L) continue; const m = r + (L - r) * .3, W2 = (2.2 + 5.5 * hsh(i * 5 + f)) * w * (1 - q * .6) * (b.w || 1), c = Math.cos(a), s = Math.sin(a), p = (d, e) => [b.x + c * d - s * e, b.y + s * d + c * e]; poly4([...p(r, 0), ...p(m, W2), ...p(L * (.8 + .2 * w), 0), ...p(m, -W2)], GOLD[i0]); } },
+  // 꺾인 번개
+  bolt(b) { const q = b.t / b.l, f = beat(b), n = 9, dx = b.x1 - b.x, dy = b.y1 - b.y, d = Math.hypot(dx, dy) || 1, P2 = []; for (let i = 0; i <= n; i++) { const e = i && i < n ? (hsh(i + f * 13) - .5) * d * .2 : 0; P2.push([b.x + dx * i / n - dy / d * e, b.y + dy * i / n + dx / d * e]); } for (const [c, w] of [[0, 6], [1, 4.4], [3, 2]]) for (let i = 0; i < n; i++) { const z = w * (b.w || 1) * (1 - q * .7) * (.7 + .6 * hsh(i + f)); line(...P2[i], ...P2[i + 1], z, GOLD[c]); if (i % 3 === 1) { const u = P2[i], a = Math.atan2(dy, dx) + (hsh(i * 9 + f) - .5) * 2.4, L = d * .16; line(...u, u[0] + Math.cos(a) * L, u[1] + Math.sin(a) * L, z * .6, GOLD[c]); } } },
+  // 오른쪽으로 날아가며 커지는 초승달
+  moon(b) { const q = b.t / b.l, r = b.r * (.5 + .8 * eo(q)), x = b.x + b.v * eo(q), th = b.r * .42 * (1 - q) ** .7, n = 16; for (const [c, w, g] of [[0, 1.2, 1.5], [1, 1, 0], [2, .68, -1], [3, .4, -2]]) for (let i = 0; i < n; i++) { const e = [i, i + 1].map(j => { const u = j / n * 2 - 1, a = u * 1.45 + b.rot, h = th * w * (1 - u * u); return [x + Math.cos(a) * (r + g), b.y + Math.sin(a) * (r + g), x + Math.cos(a) * (r - h), b.y + Math.sin(a) * (r - h)]; }); poly4([e[0][0], e[0][1], e[1][0], e[1][1], e[1][2], e[1][3], e[0][2], e[0][3]], GOLD[c]); } },
+  // 주먹에서 화면 끝까지 뻗는 굵은 빛줄기
+  beam(b) { const q = b.t / b.l, h = b.h * Math.min(1, q * 9) * (1 - Math.max(0, q - .45) / .55) ** .8, f = beat(b), n = 11, x1 = SW + 8; for (const [c, w] of [[0, 1.12], [1, 1], [2, .7], [3, .42]]) for (let i = 0; i < n; i++) { const e = [i, i + 1].map(j => { const u = j / n, y = h * w * Math.min(1, .25 + u * 1.7) * (.84 + .32 * hsh(j * 3 + f)); return [mix(b.x, x1, u), y]; }); poly4([e[0][0], b.y - e[0][1], e[1][0], b.y - e[1][1], e[1][0], b.y + e[1][1], e[0][0], b.y + e[0][1]], GOLD[c]); } },
+  // 땅에서 차례로 솟는 불기둥
+  pillar(b) { const n = b.n || 9; for (const [c, w] of [[0, 1], [1, .84], [2, .56], [3, .3]]) for (let i = 0; i < n; i++) { const q = cl((b.t - i * .018) / (b.l - n * .018), 0, 1); if (q <= 0 || q >= 1) continue; const x = mix(b.x, b.x1, (i + .5) / n), h = b.h * (.5 + .5 * hsh(i * 11 + b.s)) * Math.sin(Math.min(1, q * 1.6) * 1.57) * (1 - q) ** .35 * (.55 + .45 * w), z = (8 + 6 * hsh(i * 5 + b.s)) * w * (1 - q) ** .6, k = (hsh(i + beat(b)) - .5) * 6; const B2 = b.y + 4 + h * .1; poly4([x, B2, x - z, b.y - h * .12, x + k * .4, b.y - h, x + z, b.y - h * .12], GOLD[c]); poly4([x - z * .3, b.y, x + k - z * 1.25, b.y - h * .3, x + k * 1.4 - z * 1.1, b.y - h * .66, x + z * .2, b.y - h * .3], GOLD[c]); } },
+  // 바닥을 따라 화면 끝까지 퍼지는 납작한 고리
+  floor(b) { const q = b.t / b.l, R = 120 * eo(q), w = 13 * (1 - q); for (const [c, z] of [[0, 1.25], [1, 1], [3, .45]]) for (let i = 0; i < 28; i++) { const e = [i, i + 1].map(j => { const a = j / 28 * 6.2832; return [Math.cos(a), Math.sin(a) * .26]; }), o = R + w * z / 2, n = Math.max(0, R - w * z / 2); poly4([b.x + e[0][0] * o, b.y + e[0][1] * o, b.x + e[1][0] * o, b.y + e[1][1] * o, b.x + e[1][0] * n, b.y + e[1][1] * n, b.x + e[0][0] * n, b.y + e[0][1] * n], GOLD[c]); } }
+};
+const stepBlasts = raw => { for (let i = BL.length; i--;) if ((BL[i].t += raw) >= BL[i].l) BL.splice(i, 1); };
+const drawBlasts = back => { for (const b of BL) if (!b.back === !back) DRAW[b.k](b); };
+// 5단계 공격이 닿을 때마다 부른다. n=몇 번째 공격, i=그 공격의 몇 번째 타격, last=마지막 타격, (hx, y)=기사 발, x=적
+function fistBlast(n, i, last, hx, y, x) {
+  const fy = y - 20, top = -6, side = i % 2 ? 1 : -1;
+  if (n < 3) {
+    blast('ray', { x, y: fy, r: 78 + 14 * i, n: 13, w: .8, l: .17, back: 1 }); blast('moon', { x: hx + 6, y: fy - 2, r: 46 + 9 * i, v: 62, rot: side * (n === 1 ? .16 : .42), l: .26 });
+    if (n === 2 || i % 2) { const u = rn(10, SW - 10); blast('bolt', { x: u, y: top, x1: x + rn(-8, 8), y1: y - 6, l: .2 }); } if (n === 2) blast('bolt', { x: hx + 20, y: fy, x1: SW + 6, y1: rn(y - 110, y + 30), l: .18, w: .8 });
+    if (last) { blast('floor', { x, y, l: .34, back: 1 }); blast('pillar', { x: hx + 22, x1: SW + 4, y: y + 2, h: 66, n: 7, l: .36, back: 1 }); }
+  } else {
+    blast('ray', { x: x - 14, y: fy, r: 215, n: 20, w: last ? 1.9 : 1.25, l: last ? .3 : .19, back: 1 }); if (!i) blast('beam', { x: hx + 20, y: fy, h: 27, l: .5 }); if (last) blast('beam', { x: hx + 20, y: fy, h: 44, l: .36 });
+    if (i % 2 === 0) blast('pillar', { x: i ? -4 : hx + 24, x1: SW + 4, y: y + 3, h: last ? 160 : 100, n: last ? 11 : 8, l: last ? .5 : .4, back: 1 }); blast('floor', { x: x - 10, y: y + 1, l: .4, back: 1 });
+    for (let k = 0; k < (last ? 4 : 2); k++) blast('bolt', { x: rn(0, SW), y: top, x1: rn(hx + 25, SW), y1: y + rn(-10, 40), l: .22, w: 1.15 }); if (last) { blast('moon', { x: hx + 4, y: fy - 8, r: 104, v: 74, rot: 0, l: .34 }); debris(x, y - 4, 40, ['#ffb81a', '#ffe98a', '#ffffff', '#8f7f6a'], 260); }
+  }
+  sparks(x, fy, last ? 26 : 12, ['#ffffff', '#ffe98a', '#ffb81a'], last ? 330 : 240);
+}
 
 // ===== 첫 화면, 꾸미기, 랭킹, 결과 =====
 let time = 0, scene = null, trn = null, hits = [], msg = null;
@@ -767,7 +810,7 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (scene.doGuard && !scene.dead) scene.paused = 1; SND.set(false); } else SND.set(SAVE.snd); });
 function frame(dt) {
   resize(); time += dt; SND.tick(); if (trn) { const b = trn.t < .25; trn.t += dt; if (b && trn.t >= .25) { scene = trn.s; if (scene.enter) scene.enter(); } if (trn.t >= .5) trn = null; }
-  if (!scene.paused && !(trn && trn.t < .25)) scene.step(dt); beginScene(); scene.draw(); const s = FXS.shake * .55, dead = scene.dead ? cl(scene.h.t, 0, 1) * .8 : 0;
+  if (!scene.paused && !(trn && trn.t < .25)) scene.step(dt); if ((scene.sw || 146) !== SW) view(scene.sw || 146); beginScene(); scene.draw(); const s = FXS.shake * .55, dead = scene.dead ? cl(scene.h.t, 0, 1) * .8 : 0;
   endScene({ sw: [], sx: Math.round(rn(-s, s)), sy: Math.round(rn(-s, s)), ch: 0, gr: dead, vg: .55, zm: FXS.zm, fc: FXS.fc, fa: FXS.fa }); hits = []; scene.ui(); drawToast(dt); drawTrn(); flush();
 }
 function loop(t) { if (window.__hold) return; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (!lost) frame(dt); requestAnimationFrame(loop); }

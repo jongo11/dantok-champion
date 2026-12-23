@@ -3,7 +3,7 @@ const cv = document.getElementById('c');
 const gl = cv.getContext('webgl', { alpha: false, antialias: false });
 const W = 360; let H = 680;                        // 글자·버튼용 논리 좌표
 let VX = 0, VY = 0, VW = 720, VH = 1360, S = 2;    // 실제 화면 영역
-let PX = 5, SW = 144, SH = 272;                    // 도트 한 칸 크기, 전투 장면 크기
+let PX = 5, SW = 146, SH = 272;                    // 도트 한 칸 크기, 전투 장면 크기
 const RES = 5, AW = 4096, AT = 4096;
 function prog(vs, fs) {
   const p = gl.createProgram();
@@ -88,8 +88,12 @@ const UC = {}; for (const n of ['t', 'sz', 'sw', 'sh', 'ch', 'gr', 'vg', 'zm', '
 function resize() {
   const d = Math.min(window.devicePixelRatio || 1, 3), w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); if (cv.width === w && cv.height === h && fbF) return;
   cv.width = w; cv.height = h; VH = h; VW = Math.min(w, Math.round(h / 1.778)); if (h / VW > 2.3) VH = Math.round(VW * 2.3); VX = (w - VW) >> 1; VY = (h - VH) >> 1; S = VW / W; H = VH / S;
-  SW = 146; PX = VW / SW; SH = Math.ceil(VH / PX);
-  if (fbT) { gl.deleteTexture(fbT); gl.deleteFramebuffer(fbF); } fbT = tex(SW * RES, SH * RES, gl.LINEAR); fbF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbT, 0); resetGlyphs();
+  view(SW); resetGlyphs();
+}
+// 장면에 보이는 가로 칸 수를 정한다. 적을수록 크게 보인다
+function view(w) {
+  SW = w; PX = VW / SW; SH = Math.ceil(VH / PX);
+  if (fbT) { gl.deleteTexture(fbT); gl.deleteFramebuffer(fbF); } fbT = tex(SW * RES, SH * RES, gl.LINEAR); fbF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbT, 0);
 }
 function beginScene() { gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.viewport(0, 0, SW * RES, SH * RES); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); TW = SW; TH = SH; flipY = -1; }
 function endScene(o) {
