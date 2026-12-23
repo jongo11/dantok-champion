@@ -486,7 +486,7 @@ const FXS = { shake: 0, fa: 0, fc: '#ffffff', stop: 0, slow: 0, zm: 1, gr: 0 }, 
 const part = o => { if (P.length < 420) P.push({ x: 0, y: 0, vx: 0, vy: 0, g: 0, t: 0, l: .5, c: '#ffffff', k: 1, img: null, rot: 0, vr: 0, ad: 0, gr: 0, fl: 1e9, ...o }); };
 const float = (s, x, y, size, c, o = {}) => F.push({ s, x, y, size, c, t: 0, vx: rn(-14, 14), ...o });
 // 데미지 숫자: 맞은 자리에서 오른쪽 위로 튀어 올라 포물선을 그리며 떨어진다. 이어지는 숫자는 세기를 조금씩 달리해 겹치지 않게 한다
-const hitNum = (d, x, y, size, c, n = 0) => float(d, x, y, size, 0, { d: c, vx: [58, 78, 42, 68, 50][n % 5] + rn(-4, 4), vy: [150, 128, 178, 142, 176][n % 5] + rn(-5, 5) });
+const hitNum = (d, x, y, size, c, n = 0) => float(d, x, y, size, 0, { d: c, vx: [58, 78, 42, 68, 50, 90, 26, 80][n % 8] + rn(-4, 4), vy: [150, 128, 178, 142, 176, 112, 196, 160][n % 8] + rn(-5, 5) });
 // 충격 고리: 화면을 유리처럼 휘게 하지 않고 평평한 고리 두 겹만 퍼진다
 const wave = (x, y, a = 1, v = 190) => { part({ x, y, img: 'ring', k: .25, gr: v / 58 * Math.min(1.2, a), l: .3, c: '#ffffff' }); part({ x, y, img: 'ring', k: .1, gr: v / 80 * Math.min(1.2, a), l: .3, c: '#ffd23f' }); };
 const flash = (c, a) => { FXS.fc = c; FXS.fa = Math.max(FXS.fa, a); };
@@ -514,8 +514,8 @@ const MOVES = [
   [{ hit: .055, more: [.1, .15], next: .19, end: .29, pow: .75, add: .03, T: T1, L: ANI.one }, { hit: .09, more: [.14, .19], next: .225, end: .32, pow: .75, add: .07, T: [.03, .06, .088, .115, .145, .175, .205, .25], L: ANI.two }, { hit: .3, more: [.36, .42], next: .5, end: .68, pow: 1.1, lastPow: 1.6, add: .43, big: 2, T: [.04, .09, .14, .19, .24, .29, .325, .36, .41, .46, .52, .59], L: ANI.final }],
   [{ hit: .06, more: [.11, .25, .3], next: .37, end: .48, pow: .75, add: .2, T: [.04, .08, .115, .15, .19, .235, .275, .31, .345, .38, .42], L: ANI.flame1 }, { hit: .055, more: [.12, .18, .275], next: .39, end: .5, pow: .75, add: .24, T: [.04, .08, .11, .14, .165, .22, .26, .3, .34, .38], L: ANI.flame2 },
     { hit: .2, more: [.26, .32, .38, .44], next: .58, end: .72, pow: 1.1, lastPow: 1.6, add: .53, big: 2, T: [.07, .17, .225, .27, .32, .37, .42, .47, .53, .6], L: ANI.flame3 }],
-  [{ hit: .07, more: [.13, .2, .28], next: .37, end: .5, pow: .75, add: .2, T: [.025, .05, .07, .16, .27], L: ANI.fist1 }, { hit: .05, more: [.13, .21, .29], next: .39, end: .52, pow: .75, add: .24, T: [.055, .11, .17, .23, .29, .36], L: ANI.fist2 },
-    { hit: .19, more: [.26, .33, .4, .47], next: .58, end: .74, pow: 1.1, lastPow: 1.6, add: .53, big: 2, T: [.09, .18, .205, .235, .27, .31, .35, .395, .44, .49, .54, .59, .65], L: ANI.fist3 }]
+  [{ hit: .07, more: [.12, .17, .22, .27, .32], next: .37, end: .5, pow: .75, add: .2, T: [.025, .05, .07, .16, .27], L: ANI.fist1 }, { hit: .05, more: [.11, .17, .23, .28, .33], next: .39, end: .52, pow: .75, add: .24, T: [.055, .11, .17, .23, .29, .36], L: ANI.fist2 },
+    { hit: .19, more: [.24, .29, .34, .39, .44, .48, .52], next: .58, end: .74, pow: 1.1, lastPow: 1.6, add: .53, big: 2, T: [.09, .18, .205, .235, .27, .31, .35, .395, .44, .49, .54, .59, .65], L: ANI.fist3 }]
 ];
 const UP = [30, 30, 60, 120], LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c79aff'], [1.7, '#ff8a6a'], [1.9, '#ffd23f', '#ffb81a']]; // UP: 1~4단계에서 다음 단계로 오르는 데 필요한 콤보(모두 30, 60, 120, 240콤보에 오름). LV: 단계별 [공격력, 글자 색, 칼자국 색]
 const PERF = .13, BLOCK = .24, LATE = .07; // 완벽하게 막는 시간, 그냥 막는 시간, 살짝 늦어도 봐주는 시간
@@ -563,8 +563,8 @@ class Fight {
     if ((cur && cur.r && e.T - e.t < .24) || (this.late && this.late.r)) { this.counter(); return; }
     if (e.k !== 'stun') { const d = Math.max(1, Math.round(this.pow() * .2)); this.hurt(d); FXS.stop = .03; SND.fx('weak'); hitNum(d, x, y - 8, .9, 'w'); sparks(x, y, 4, ['#ffffff', '#c9d2e0'], 90); e.kb = 2; if (e.k === 'gap' && ++e.poke >= 2) { e.poke = 0; e.t = e.gap; } return; }
     const crit = Math.random() < this.crit, m = this.mv, n = h.done - 1, last = !m.more || n >= m.more.length, big = last ? m.big || 0 : 0, multi = !!m.more, hot = h.up > 3, d = Math.round(this.pow() * m.pow * (last && m.lastPow || 1) * LV[h.up - 1][0] * rn(.9, 1.12) * (crit ? 2 : 1)); this.hurt(d); this.add(big ? 25 : 10); e.f = multi && !last ? .05 : .11; e.kb = big ? 15 : 6; e.sq = 1;
-    FXS.stop = multi && !last ? .035 : [.04, .09, .14][big]; FXS.shake = multi && !last ? 5 : [3, 7, 11][big]; if (big > 1) { flash('#fff0d0', .35); SND.fx('kill'); debris(x, this.gy - 4, 26, ['#ffb03a', '#ffe9a0', '#8f7f6a'], 190); dust(this.ex - 12, this.gy, 12); } if (big) { FXS.zm = 1.05; } SND.fx(big ? 'heavy' : 'hit'); buzz(big ? 35 : 12); debris(x, y, big ? 18 : 9, [FOE[e.id].c[0], FOE[e.id].c[1], '#fff3c4', '#ffffff'], big ? 150 : 100); sparks(x, y, big ? 14 : 7, ['#ffffff', '#ffe08a']); if (big) dust(this.ex, this.gy, 10);
-    if (h.up < 5) burst(x + (multi ? rn(-7, 7) : 0), y + (multi ? rn(-7, 7) : 0), [.85, 1.2, 1.6][big] + (hot ? .15 : 0), hot || big ? 'b' : 'a'); hitNum(d, x, y - 8, (multi && !last ? 1.3 : [1.35, 1.9, 2.4][big]) + h.up * .06 + (crit ? .55 : 0), crit ? 'c' : hot || big ? 'r' : 'y', n); if (crit) sparks(x, y, 10, ['#8fecff', '#ffffff'], 210);
+    FXS.stop = multi && !last ? h.up === 5 ? .022 : .035 : [.04, .09, .14][big]; FXS.shake = multi && !last ? 5 : [3, 7, 11][big]; if (big > 1) { flash('#fff0d0', .35); SND.fx('kill'); debris(x, this.gy - 4, 26, ['#ffb03a', '#ffe9a0', '#8f7f6a'], 190); dust(this.ex - 12, this.gy, 12); } if (big) { FXS.zm = 1.05; } SND.fx(big ? 'heavy' : 'hit'); buzz(big ? 35 : 12); debris(x, y, big ? 18 : 9, [FOE[e.id].c[0], FOE[e.id].c[1], '#fff3c4', '#ffffff'], big ? 150 : 100); sparks(x, y, big ? 14 : 7, ['#ffffff', '#ffe08a']); if (big) dust(this.ex, this.gy, 10);
+    if (h.up < 5) burst(x + (multi ? rn(-7, 7) : 0), y + (multi ? rn(-7, 7) : 0), [.85, 1.2, 1.6][big] + (hot ? .15 : 0), hot || big ? 'b' : 'a'); hitNum(d, x, y - 8, (multi && !last ? h.up === 5 ? 1.12 : 1.3 : [1.35, 1.9, 2.4][big]) + h.up * .06 + (crit ? .55 : 0), crit ? 'c' : hot || big ? 'r' : 'y', n); if (crit) sparks(x, y, 10, ['#8fecff', '#ffffff'], 210);
   }
   pow() { return 13 * (1 + .2 * this.p('atk')) * (1 + .04 * (SAVE.me.pm.atk | 0)); }
   heal() { const m = this.maxHp; if (this.hp >= m) return; this.hl = [this.hp, time]; this.hp = this.hp + 1; float('체력 +1', this.hx + 24, this.gy - 50, 20, '#ff8a9a'); sparks(this.hx, this.gy - 22, 12, ['#ff8a9a', '#ffffff', '#ffd0d8'], 110); }
@@ -704,8 +704,8 @@ const FINAL = [18, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 2
 // 5단계 공격이 닿을 때마다 부른다. n=몇 번째 공격, i=그 공격의 몇 번째 타격, last=마지막 타격, (hx, y)=기사 발
 function fistBlast(n, i, last, hx, y) {
   const x = hx + 23, fy = y - 19, sy = i % 2 ? -1 : 1, at0 = { u: 432, v: 208, x, y: fy, back: 1 };
-  if (n === 1) blast({ ...at0, L: span(8, 10), z: 1.8 + .15 * i, sy, l: last ? .3 : .2 });
-  else if (n === 2) blast({ ...at0, L: [span(11, 13), span(12, 14), span(14, 16), span(15, 17)][Math.min(3, i)], z: 1.9 + .12 * i, sy, l: last ? .32 : .2 });
+  if (n === 1) blast({ ...at0, L: span(8, 10), z: 1.8 + .09 * i, sy, l: last ? .3 : .15 });
+  else if (n === 2) blast({ ...at0, L: [span(11, 13), span(12, 14), span(14, 16), span(15, 17)][Math.min(3, i * .67 | 0)], z: 1.9 + .07 * i, sy, l: last ? .32 : .15 });
   else { // 파이널: 큰 폭발은 한 번만 처음부터 끝까지 보여 주고(인물 뒤), 나머지 타격은 적 앞에 작은 칼날 빛을 하나씩 얹는다
     if (!i) blast({ ...at0, L: FINAL, x: x + 4, z: 1.8, l: .84, dim: .6 });
     else blast({ L: last ? span(11, 13) : span(8, 10), u: 480, v: 208, x: hx + 42, y: fy - (last ? 0 : [4, -5, 2][i % 3]), z: last ? 1.5 : 1, sy, l: last ? .2 : .11, dim: .6 });
