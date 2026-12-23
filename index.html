@@ -571,9 +571,9 @@ const w_ = (w, o = {}) => ({ w, ...o }), PAT = {
   reaper: [[w_(1, { h: 1 })], [w_(.6), w_(.45)], [w_(.55, { f: 1 }), w_(.5, { h: 1 })], [w_(.9, { r: 1 })]], toad: [[w_(1.1, { h: 1 })], [w_(.6), w_(.5), w_(.6, { h: 1 })], [w_(.9, { r: 1 })]], yeti: [[w_(1, { h: 1 })], [w_(.7), w_(.5, { h: 1 })], [w_(.9, { r: 1 }), w_(.6)]], golem: [[w_(1.15, { h: 1 })], [w_(.8, { h: 1 }), w_(.55, { h: 1 })], [w_(.9, { r: 1 })], [w_(.6, { f: 1 }), w_(.6, { h: 1 })]],
   pharaoh: [[w_(.55), w_(.4), w_(.5, { h: 1 })], [w_(.8, { r: 1 })], [w_(.5, { f: 1 }), w_(.45)], [w_(.95, { h: 1 })]], seraph: [[w_(.5), w_(.32), w_(.32), w_(.6, { h: 1 })], [w_(.75, { r: 1 }), w_(.45)], [w_(.45, { f: 1 }), w_(.4), w_(.4)], [w_(.85, { h: 1 })]]
 };
-// 배경 번호마다 나오는 적: 앞의 넷이 차례로 나오고 마지막이 보스다
+// 배경 번호마다 나오는 적: 앞의 넷이 차례로 나오고 마지막이 보스다. 빠른 암살자(imp)는 3스테이지부터 나온다
 const FOES = {
-  0: ['goblin', 'goblin', 'imp', 'orc', 'ogre'], 1: ['zombie', 'skel', 'zombie', 'skel', 'reaper'], 5: ['shroom', 'lizard', 'goblin', 'lizard', 'toad'], 2: ['wolf', 'frost', 'wolf', 'frost', 'yeti'],
+  0: ['goblin', 'goblin', 'skel', 'orc', 'ogre'], 1: ['zombie', 'skel', 'zombie', 'skel', 'reaper'], 5: ['shroom', 'lizard', 'imp', 'lizard', 'toad'], 2: ['wolf', 'frost', 'wolf', 'frost', 'yeti'],
   6: ['bat', 'crys', 'bat', 'crys', 'golem'], 7: ['mummy', 'jackal', 'mummy', 'jackal', 'pharaoh'], 3: ['hell', 'dark', 'hell', 'dark', 'demon'], 8: ['garg', 'valk', 'garg', 'valk', 'seraph']
 };
 const kindOf = w => FOES[ROAD[Math.floor((w - 1) / 5) % ROAD.length]][(w - 1) % 5];
