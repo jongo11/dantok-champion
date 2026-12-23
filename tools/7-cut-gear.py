@@ -25,7 +25,8 @@ GOLD=['#120a08','#5a3410','#b87a1e','#eebc48','#fff0b4','#fffbe8'];STEEL=['#0c0e
 def put(cv,im,x,y): cv.alpha_composite(im,(round(x),round(y)))
 # ===== 투구. 눈 사이 가운데를 기사 투구의 눈(119.5, 98)에 맞춘다. z=그림 한 점이 기사 그림 몇 점인지 =====
 def trim(im): return im.crop(im.getbbox())
-def helm(id,im,ex,ey,z): im=edge(lone(im));S['h_'+id]=(im,ex+1-30.5/z,ey+1+52/z,.2*z)
+EX={}
+def helm(id,im,ex,ey,z): im=edge(lone(im));EX['h_'+id]=ex+1;S['h_'+id]=(im,ex+1-30.5/z,ey+1+52/z,.2*z)
 helm('plume',keep(foe('b_dark'),[(0,0),(210,0),(210,95),(185,100),(185,133),(176,139),(170,171),(155,174),(138,174),(108,158),(96,140),(70,136),(45,126),(45,140),(0,140)]),145,118,1.14)
 helm('dragon',keep(foe('b_demon'),[(0,0),(242,0),(242,116),(207,126),(206,160),(199,168),(196,186),(186,201),(170,206),(150,212),(122,200),(112,186),(92,172),(76,170),(71,132),(30,125),(0,120)]),158,151,.96)
 helm('skull',keep(foe('b_reaper'),[(15,0),(200,0),(200,146),(186,150),(170,158),(150,178),(135,182),(100,170),(70,152),(50,152),(28,130),(15,60)]),139,106,.9)
@@ -81,10 +82,43 @@ ic=foe('w_yeti');shield('ice',ramp(trim(lone(ic)),ICE,None,.9),.205)
 o=np.array(foe('w_ogre'));l,n=nd.label(o[...,3]>0,np.ones((3,3)));k=1+np.argmax(np.bincount(l.ravel())[1:]);o[l!=k]=0;ball=trim(Image.fromarray(o));shield('spike',ball,.205)
 shield('lion',kite(RED,GOLD,edge(cr),.46,-3),.225)
 wg=edge(lone(keep(foe('b_valk'),[(115,0),(134,0),(150,40),(162,52),(160,64),(150,70),(148,90),(140,94),(130,92),(116,60)])));g=on(disc(BLUE,GOLD),star,1.25);cv=Image.new('RGBA',(200,150));W=size(wg,1.15).rotate(12,Image.NEAREST,expand=True);W=trim(W);put(cv,W,18,6);put(cv,W.transpose(Image.FLIP_LEFT_RIGHT),182-W.width,6);put(cv,g,100-g.width/2,26);shield('gold',trim(cv),.25)
+# ===== 종성님이 준 꾸미기 시안(art/dress-*.webp)에서 물건 그림을 오려 낸다. u_로 시작하는 것은 물건 칸에 놓을 그림 =====
+DR={n:np.asarray(Image.open(f'{OUT}/dress-{n}.webp').convert('RGB')).astype(int) for n in('helm','shield','weapon','cape','armor')}
+def item(tab,i,th=30,peel=3,lim=105): # 종이 바탕을 지우고, 검은 윤곽 바깥에 남은 밝은 테를 벗긴다
+    x,y=[30,208,386,564][i%4]+12,[694,948][i//4]+13;c=DR[tab][y:y+170,x:x+140];bg=np.median(np.concatenate([c[2:8].reshape(-1,3),c[:,2:5].reshape(-1,3)]),0);near=np.abs(c-bg).max(2)<th;near[:,:2]=near[:,-3:]=1;l,n=nd.label(near);out=np.isin(l,list(set(np.unique(np.r_[l[0],l[-1],l[:,0],l[:,-1]]))-{0}));k=~out
+    for _ in range(peel):e=k&~nd.binary_erosion(k,np.ones((3,3)),border_value=0);k&=~(e&(c.max(2)>lim)&(np.abs(c-bg).max(2)<165))
+    k=nd.binary_opening(k,np.ones((2,2)));l,n=nd.label(k,np.ones((3,3)));z=np.bincount(l.ravel());z[0]=0;k=np.isin(l,np.nonzero(z>60)[0])&(l>0);return Image.fromarray(np.dstack([c,k*255]).astype(np.uint8))
+def tidy(im,k=1.3): return edge(size(im,k))
+def show(id,im): im=trim(edge(im));S['u_'+id]=(im,im.width/2,im.height/2,.2)
+SOFT=dict(th=62,peel=4,lim=150)
+for id,i,ex,ey,z in(('blaze',1,93,108,1.3),('horn',2,89,109,1.55),('crest',3,107,121,1.5),('ronin',4,84,116,1.35),('lich',5,91,115,1.5),('crown',6,96,121,1.42),('drake',7,86,114,1.5)):
+    im=item('helm',i);EX['h_'+id]=ex*1.3+1;S['h_'+id]=(tidy(im),ex*1.3+1-30.5/z*1.3,ey*1.3+1+52/z*1.3,.2*z/1.3)
+for id,i,t,h in(('club',1,40,137),('rune',2,40,133),('twin',3,41,132),('violet',4,46,137),('inferno',5,47,140),('frost',6,47,144)):
+    im=item('weapon',i,**(SOFT if id=='frost' else {}));weapon(id,trim(size(im,1.3)),t,(h-im.getbbox()[1])*1.3)
+im=item('weapon',7,**SOFT);show('weapon_volt',im);a=np.array(im);a[:,68:]=0;f=trim(Image.fromarray(a));f=tidy(f);S['w_volt']=(f,f.width/2,f.height*.42,.145)
+for id,i,s in(('cross',1,.225),('round',2,.215),('roar',3,.225),('angel',4,.25)): im=item('shield',i);shield(id,trim(size(im,1.3)),s/1.3)
+for i,id in enumerate(('leather','steel','blue','crimson','shadow','gold','ranger','holy')):show('armor_'+id,item('armor',i,**(SOFT if id=='holy' else {})))
+for i,id in enumerate(('none','fur','azure','hood','ghost','star','scale','wing')):show('cape_'+id,item('cape',i,**(dict(th=24,peel=1,lim=235) if id=='wing' else {})))
+rag=item('cape',0)
+for id,c in(('red',['#14040a','#5a0c18','#b81e2a','#f04a3e','#ff9a7a','#ffe0c0']),('navy',['#060a1c','#122a5a','#2450a0','#4a80d8','#9ac0f8','#f0f8ff']),('green',['#06120a','#143c20','#2a7038','#54a84c','#a8dc80','#f0ffd8']),('royal',['#0e061c','#3a1660','#6a30a8','#a05ae0','#d8a8ff','#fbeeff']),('night',['#07060e','#1c1a30','#38345a','#5e5886','#a09cc4','#e8e6f8']),('white',['#1a1620','#6a6470','#b0a89c','#e0d8c4','#faf6e8','#ffffff'])):
+    a=np.array(rag)[...,:3].astype(int);show('cape_'+id,ramp(rag,c,(a[...,0]>a[...,1]*1.6),.62))
+# 망토 위에 덧대는 어깨 장식. 시안 그림의 어깨 부분만 쓰고, 목 자리를 (0, 0)에 맞춘다
+def mantle(id,i,y,cx,cy,s,**o): a=np.array(item('cape',i,**o));a[y:]=0;im=trim(tidy(Image.fromarray(a)));b=item('cape',i,**o).getbbox();S['m_'+id]=(im,(cx-b[0])*1.3,(cy-b[1])*1.3,s/1.3)
+mantle('fur',1,82,67,34,.2);mantle('scale',6,62,68,38,.2)
+W=item('shield',4);l=trim(tidy(keep(W,[(0,0),(31,0),(31,60),(38,140),(0,140)]),1.8));cv=Image.new('RGBA',(300,220));put(cv,l.rotate(18,Image.NEAREST,expand=True),40,20);put(cv,l.transpose(Image.FLIP_LEFT_RIGHT).rotate(-18,Image.NEAREST,expand=True),165,20);S['m_wing']=(edge(cv),150,140,.145)
+# ===== 크기 맞추기: 꾸미기 장비가 공격 효과를 가리지 않게 기사의 기본 장비(투구 32x31, 칼 24, 방패 21칸)와 비슷한 크기로 줄인다 =====
+BASE=(np.array(kni('c00h'))[...,3]>0).sum()*.04 # 기본 투구가 덮는 넓이
+for n,(im,px,py,s) in list(S.items()):
+    x0,y0,x1,y1=im.getbbox();w,h=x1-x0,y1-y0
+    if n[:2]=='h_':a=(np.array(im)[...,3]>0).sum();k=min(s,(BASE*1.04/a)**.5,40/max(w,h));S[n]=(im,EX[n]-6.1/k,y1-1.4/k,k) # 턱 끝을 기본 투구의 턱에 맞춘다
+    elif n=='w_volt':S[n]=(im,px,py,.12)
+    elif n[:2]=='w_':k=min(s,31/(py-y0),19/w/.86);S[n]=(im,px,py,k)
+    elif n[:2]=='s_':S[n]=(im,px,py,min(s,22/h,24/w))
 # ===== 한 장으로 모으기 =====
-W=1500;X=Y=1;H=0;J={};O=np.zeros((4096,W,4),np.uint8)
+W=2040;X=Y=1;H=0;J={};O=np.zeros((4096,W,4),np.uint8)
 for n in sorted(S,key=lambda n:-S[n][0].getbbox()[3]+S[n][0].getbbox()[1]):
     im,px,py,s=S[n];x0,y0,x1,y1=im.getbbox();a=np.array(im)[y0:y1,x0:x1];a[a[...,3]==0]=0;h,w=a.shape[:2]
     if X+w+1>W:X=1;Y+=H+2;H=0
     O[Y:Y+h,X:X+w]=a;J[n]=[X,Y,w,h,round(float(px-x0),1),round(float(py-y0),1),round(float(s),4)];X+=w+2;H=max(H,h)
-O=O[:Y+H+1];Image.fromarray(O).save(OUT+'/gear.webp',lossless=True,quality=100,method=6);json.dump(J,open(OUT+'/gear.json','w'),separators=(',',':'));print(O.shape,J)
+O=O[:Y+H+1];O[...,:3]=O[...,:3]&0xFC|O[...,:3]>>6; # 눈에 안 보이는 차이를 버려 파일을 줄인다
+Image.fromarray(O).save(OUT+'/gear.webp',lossless=True,quality=100,method=6);json.dump(J,open(OUT+'/gear.json','w'),separators=(',',':'));print(O.shape,J)

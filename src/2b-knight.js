@@ -3,8 +3,42 @@
 // 조각 이름: 프레임 + b 몸, c 망토, w 칼, h 투구, s 방패 / KF: 프레임별 투구 [회전, x, y], 칼 [날밑, 끝], 방패 [x, y, 반지름, 회전, 뒷면]
 const KN = '%KNIGHT_PNG%', SL = '%SLASH_PNG%', KD = /*%KNIGHT_JSON%*/{}, KR = KD.r, KF = KD.f, KX = KD.x, CD = /*%COMBO_JSON%*/{}, LD = /*%FLAME_JSON%*/{};
 const ANI = { idle: Array.from({ length: 15 }, (_, i) => 'c' + String(i).padStart(2, '0')), walk: Array.from({ length: 15 }, (_, i) => 'd' + (10 + i)), atk: ['a16', 'a17', 'a18', 'a19', 'a20', 'a21', 'a22'], heavy: ['e08', 'e10', 'e12', 'e13', 'e14', 'e15', 'e16', 'e18', 'e20', 'e21', 'e22', 'e23', 'e25'], guard: 'a27', parry: ['a23', 'a24', 'a25', 'a26', 'a27'], hurt: ['b06', 'b08', 'b09', 'b11', 'b12', 'b13', 'b14', 'b15', 'b16', 'b18'] };
-const TINT = { steel: '#a9c4ea', blue: '#3f78dc', crimson: '#cc2f3e', shadow: '#5a4a90', gold: '#eba72c' };
-const DYE = { red: '#ff3a3a', navy: '#3568d8', green: '#3fa850', royal: '#9a4ae8', night: '#4a4468', white: '#f4f0e4' };
+// 갑옷과 망토는 기사 그림의 해당 조각을 장비 색과 무늬로 다시 칠해 쓴다. 처음 그려질 때 한 조각씩 칠해 그림판(TEXS의 넷째 칸)에 올린다
+const hexs = s => s.split(' ').map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)));
+const TINT = { // m 쇠판, l 가죽, t 테두리, 모두 어두운 색부터
+  steel: { m: hexs('0c0e16 34425a 7488a4 b4c4da eef4fc'), l: hexs('140c08 4a2c1a 80502c b07c48 e0b880'), t: hexs('5a3410 c88a24 ffd45a') },
+  blue: { m: hexs('080c20 16306e 2c5cc0 5490ec b4dcff'), l: hexs('140c08 4a2c1a 80502c b07c48 e0b880'), t: hexs('5a3410 d09428 ffdc68') },
+  crimson: { m: hexs('16060a 5a0e18 a81e28 e04a3c ffa07a'), l: hexs('10060a 38101a 641c26 943038 c86058'), t: hexs('4e280c b87a24 f8c456') },
+  shadow: { m: hexs('08060e 1e1a2e 3a3452 5e5680 a49cd0'), l: hexs('0a0614 28184a 4a2a86 7848c4 b894ff'), t: hexs('2c1458 7434c8 c884ff') },
+  gold: { m: hexs('1a0c06 744010 cc8a1e f6c444 fff4b8'), l: hexs('1a0808 5e1418 9c2824 cc4c34 f09468'), t: hexs('7a4210 ffd860 fffbe0') },
+  ranger: { m: hexs('100a06 40281a 74482a a4703e d8aa70'), l: hexs('08100a 1e3a1e 366a2e 5c9a40 a0d070'), t: hexs('241408 503018 8a6038') },
+  holy: { m: hexs('101c38 4a78b0 9cc8ec dcf2ff ffffff'), l: hexs('0a1c3c 20508c 3c88c8 78c8f0 d0f8ff'), t: hexs('6a4414 dca43c ffec9c') }
+};
+const DYE = { // c 천, p 무늬, t 끝단
+  red: { c: hexs('18060a 6a0c18 c02028 f0503c ffa078') }, navy: { c: hexs('080c1e 14306a 2854ac 4c84e0 a0c8ff') }, green: { c: hexs('08140c 16441e 2c7438 58ac4c acdc80') }, royal: { c: hexs('10061e 401a70 7034b4 a464e8 dcacff') }, night: { c: hexs('08060e 201e36 3e3862 645c90 a8a4cc') }, white: { c: hexs('1c1824 787078 bcb4a8 ece4d0 ffffff') },
+  fur: { c: hexs('14100e 46382e 7a6656 ac9884 e4d6c4'), p: 'fur' }, azure: { c: hexs('080c24 142e78 2450bc 4882ec a8d0ff'), t: hexs('6a4010 dca038 ffe48a') }, hood: { c: hexs('08140a 1c4a1c 3a8030 6cb44c b8e488'), t: hexs('0c2410 1e4c20 306c2c') }, ghost: { c: hexs('08080e 1c1c28 34323e 4c4856 787486'), p: 'ghost' },
+  star: { c: hexs('08061c 1a1650 2e2888 4c3cbc 8878ec'), p: 'star', t: hexs('585878 b0b4d4 f0f4ff') }, scale: { c: hexs('180608 6a1210 b42a1c e85c2c ffb05c'), p: 'scale' }, wing: { c: hexs('24344c 6c98c4 a8d4f0 e0f6ff ffffff'), t: hexs('7a5018 e4b048 fff0ac') }
+};
+const PIECE = {}, rampAt = (R, v) => { const k = cl(v, 0, .999) * (R.length - 1), i = k | 0, f = k - i; return R[i].map((c, j) => c + (R[i + 1][j] - c) * f); }; let wx = 1, wy = 1, wh = 0;
+const WEAR = 2048, worn = new Set();
+// 조각 key(k_…b 몸, k_…c 망토)를 장비 id의 색으로 칠한 그림의 이름을 돌려준다
+function wear(key, id, T, cape) {
+  const nm = key + ':' + id; if (REG[nm]) return nm; const s = PIECE[key]; if (!s) return key; const { w, h, d } = s, o = new Uint8Array(d.length), A = (x, y) => x >= 0 && y >= 0 && x < w && y < h ? d[(y * w + x) * 4 + 3] : 0, V = (x, y) => { const i = (y * w + x) * 4; return A(x, y) ? Math.max(d[i], d[i + 1], d[i + 2]) / 255 : 0; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; if (!d[i + 3]) continue; const r = d[i], g = d[i + 1], b = d[i + 2], M = Math.max(r, g, b) / 255, n = Math.min(r, g, b) / 255, gray = M - n < .16 || b > r; let c = [r, g, b];
+    if (cape) {
+      if (M > .1) { let v = cl((M - .06) / .8, 0, 1); const e = Math.min(1, y / h), Y = y + s.oy, X = x + s.ox;
+        if (T.p === 'fur') v += ((X * 7 + Y * 3 + ((Y / 5 | 0) * 13)) % 11 < 4 ? .16 : -.06); if (T.p === 'scale') { const q = Y / 11 | 0, u = ((X + (q & 1) * 7) % 14 + 14) % 14 - 7, z = Y % 11; v += u * u / 9 + z > 11.5 ? -.2 : z < 4 ? .14 : 0; }
+        c = rampAt(T.c, v); if (T.p === 'ghost') { const f = e + .16 * Math.sin(X * .23) + .1 * Math.sin(X * .61 + 1); if (f > .72) c = f > .93 ? [210, 255, 255] : f > .82 ? [70, 214, 246] : [32, 120, 200]; } if (T.p === 'star' && ((X * 73 ^ Y * 151) % 97 + 97) % 97 < 2) c = [255, 255, 255];
+        if (T.t && (!A(x, y + 7) || !A(x, y + 5)) && A(x, y + 2) && V(x, y) > .12) c = rampAt(T.t, .35 + v * .8); }
+    } else if (gray ? M > .13 : M > .16) {
+      const v = cl((M - .08) / .84, 0, 1); if (gray) { const e = V(x, y - 4) < .13 || V(x, y + 4) < .13 || V(x - 4, y) < .13 || V(x + 4, y) < .13; c = e && M > .3 ? rampAt(T.t, v * 1.05) : rampAt(T.m, v); } else c = rampAt(T.l, v * 1.1);
+    }
+    o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255;
+  }
+  if (!TEXS[4]) TEXS[4] = [tex(WEAR, WEAR), WEAR, WEAR]; if (wx + w + 1 > WEAR) { wx = 1; wy += wh + 1; wh = 0; } if (wy + h + 1 > WEAR) { flush(); for (const k of worn) delete REG[k]; worn.clear(); wx = wy = 1; wh = 0; }
+  gl.bindTexture(gl.TEXTURE_2D, TEXS[4][0]); gl.texSubImage2D(gl.TEXTURE_2D, 0, wx, wy, w, h, gl.RGBA, gl.UNSIGNED_BYTE, o); REG[nm] = { ...REG[key], x: wx, y: wy, w, h, fx: 4 }; worn.add(nm); wx += w + 1; wh = Math.max(wh, h); return nm;
+}
 const at = (L, k) => L[Math.max(0, Math.min(L.length - 1, Math.floor(k)))], loopAt = (L, k) => L[Math.floor(k) % L.length];
 // 강화 2단계부터 쓰는 평타: [자세, 칼자국]
 ANI.atkUp = [['f07', 'f07'], ['f09', 'f09'], ['f21', 'f10'], ['f21', 'f12'], ['f21', 'f14'], ['f21', 'f16'], ['f21', 'f18']];
@@ -25,7 +59,7 @@ ANI.fistIdle = [55, 56, 57, 58, 59, 58, 57, 56].map(i => 'n' + i);
 ANI.fistGuard = ['n37', 'n50', 'n51']; // 두 주먹을 앞에 모아 막는다. 막은 순간의 폭발은 5a-blast.js의 guardBlast가 그린다
 const HIPS = []; // 걸을 때 두 다리가 도는 엉덩이 자리 [왼쪽 x, 오른쪽 x, y]
 async function mkKnight() {
-  const load = async (src, R, pre) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h, , , z = 1] = R[n], d = g.getImageData(x, y, w, h).data; pre === 'x_' || n > 'h' ? addFx(pre + n, w, h, d, .2 * z) : addImg(pre + n, w, h, d, 0, 0, .2); } };
+  const load = async (src, R, pre) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h, ox, oy, z = 1] = R[n], d = g.getImageData(x, y, w, h).data; if (pre === 'k_' && 'bc'.includes(n.slice(-1))) PIECE[pre + n] = { w, h, d, ox, oy }; pre === 'x_' || n > 'h' ? addFx(pre + n, w, h, d, .2 * z) : addImg(pre + n, w, h, d, 0, 0, .2); } };
   PKM.src = '%PERK_PNG%'; await PKM.decode(); UIM.src = '%UI_PNG%'; await UIM.decode(); { const [x, y, w, h] = UJ.ninja, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(UIM, x, y, w, h, 0, 0, w, h); addImg('ninja', w, h, g.getImageData(0, 0, w, h).data, w / 2 + 2, h - 10, .193); }
   // 그림 한 장을 통째로 한 그림판(TEXS의 n번째 칸)에 올린다
   const sheet = async (src, n) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'), w = c.width = im.width, h = c.height = im.height, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); TEXS[n] = [tex(w, h), w, h]; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(g.getImageData(0, 0, w, h).data.buffer)); };
@@ -38,17 +72,22 @@ async function mkKnight() {
 // l=장비, n=프레임, (x, y)=발 위치, o.k=크기
 function knight(l, n, x, y, dir, o = {}) {
   const Z = o.k || 1, q = .2 * Z, ln = (o.lean || 0) * RAD, cs = Math.cos(ln), sn = Math.sin(ln), sx = o.sx ?? 1, sy = o.sy ?? 1, c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, hop = o.hop || 0, [H, W2, S2] = KF[n];
-  const put = (s, X, Y, e = {}) => { const u = (X - 318) * q * sx, v = (Y - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, k: (e.k || 1) * Z, rot: dir * (ln + (e.rot || 0)) }); }, raw = (k, d) => { const r = KR[n + k]; if (r) put('k_' + n + k, r[4], r[5], d ? { d } : {}); };
+  const put = (s, X, Y, e = {}) => { const u = (X - 318) * q * sx, v = (Y - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, k: (e.k || 1) * Z, rot: dir * (ln + (e.rot || 0)) }); }, raw = (k, id, T, cp) => { const r = KR[n + k]; if (r) put(T ? wear('k_' + n + k, id, T, cp) : 'k_' + n + k, r[4], r[5]); };
   const shield = () => { if (l.shield === 'wood') { raw('s'); return; } if (S2 && n !== 'b06') put('s_' + l.shield, S2[0], S2[1], { k: S2[3] / 52, rot: S2[4] * RAD, sx: sx * Math.max(.45, S2[2] / 31) }); };
   const blade = (dx, dy, e) => { if (l.weapon === 'sword') { const r = KR[n + 'w']; if (r) put('k_' + n + 'w', r[4] + dx, r[5] + dy, e); return; } if (!W2) return; const [a, b, e2, f] = W2, L = Math.hypot(e2 - a, f - b); put('w_' + l.weapon, a - (e2 - a) / L * 14 + dx, b - (f - b) / L * 14 + dy, { k: .86, rot: Math.atan2(f - b, e2 - a) + Math.PI / 2, ...e }); };
   // o.glow=[색, 강화 단계]: 단계가 오를수록 무기 둘레의 빛이 두껍고 밝아진다
-  const weapon = () => { const G = o.glow; if (G) { const p = .8 + .2 * Math.sin(time * 9); for (let m = G[1] - 1; m > 0; m--) for (let i = 0; i < 8; i++) blade(Math.cos(i * .785) * m * 2.4, Math.sin(i * .785) * m * 2.4, { c: G[0], f: 1, a: p * (m === 1 ? .8 : .16) }); } blade(0, 0, {}); if (G) blade(0, 0, { c: G[0], f: 1, ad: 1, a: .07 * G[1] }); };
+  const weapon = () => { const G = o.glow; if (G) { const p = .8 + .2 * Math.sin(time * 9); for (let m = G[1] - 1; m > 0; m--) for (let i = 0; i < 8; i++) blade(Math.cos(i * .785) * m * 2.4, Math.sin(i * .785) * m * 2.4, { c: G[0], f: 1, a: p * (m === 1 ? .8 : .16) }); } blade(0, 0, {}); if (G) blade(0, 0, { c: G[0], f: 1, ad: 1, a: .07 * G[1] }); volt(); };
   const helm = () => { if (l.helm === 'iron') { raw('h'); return; } const r = H[0] * RAD; if (H.length > 3) { put('h_' + l.helm, H[1], H[2], { rot: r, sx: H[3] ? -sx : sx }); return; } const u = 6, v = 76; put('h_' + l.helm, 310 + H[1] + u * Math.cos(r) - v * Math.sin(r), 120 + H[2] + u * Math.sin(r) + v * Math.cos(r), { rot: r }); };
+  const pt = (X, Y) => { const u = (X - 318) * q * sx, v = (Y - 303) * q * sy; return [x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs]; };
+  // 번개 건틀릿은 주먹에서 칼 길이만큼 번개가 뻗는다
+  const volt = () => { if (l.weapon !== 'volt' || !W2 || o.f) return; const [ax, ay] = pt(W2[0], W2[1]), [bx, by] = pt(W2[2], W2[3]), T = Math.floor(time * 16); for (let j = 0; j < 2; j++) { let u = ax, v = ay; for (let i = 1; i <= 5; i++) { const w = (6 - i) * .42 * Z * (Math.sin((T + j * 7) * 12.9 + i * 78.2) * 1.6), nx = (by - ay), ny = -(bx - ax), L = Math.hypot(nx, ny) || 1, X = ax + (bx - ax) * i / 5 + nx / L * w, Y = ay + (by - ay) * i / 5 + ny / L * w; line(u, v, X, Y, (2.4 - i * .3) * Z, '#3f9cf0', .5, 1); line(u, v, X, Y, (1.1 - i * .12) * Z, '#eaffff', .95); u = X; v = Y; } } };
+  // 망토의 어깨 장식과 날개는 목 자리에 붙는다
+  const back2 = (id, w) => { const r = (H[0] || 0) * RAD, f = H.length > 3 && H[3] ? -1 : 1; put('m_' + id, ...(H.length > 3 ? [H[1], H[2] + 6] : [306 + H[1], 203 + H[2]]), { rot: r * .6, sx: sx * f * w }); };
   if (n[0] === 'n') { // 불꽃 주먹 기사는 장비가 없고 불꽃이 몸 그림에 들어 있다. o.step=걷는 박자
     if (o.step === undefined) { raw('b'); return; } const w = Math.sin(o.step), F = 45, foot = (fx, a) => fx * Math.sin(a) + F * Math.cos(a), A = [-24 + 32 * w, 14 - 32 * w].map(v => v * RAD), up = Math.max(foot(-28, A[0]), foot(-4, A[0]), foot(2, A[1]), foot(25, A[1])) - F, [l, r0, hy] = HIPS; // 두 다리를 엇갈려 흔들고, 낮은 발이 땅에 닿도록 몸을 올린다
     for (const [k, X, a] of [['r', r0, A[1]], ['l', l, A[0]]]) { const R = REG['k_n58' + k], r = KR['n58' + k]; R.px = X - r[4]; R.py = hy - r[5]; put('k_n58' + k, X, hy - up, { rot: a }); } const r = KR.n58t; put('k_n58t', r[4], r[5] - up); return;
   }
-  const back = S2 && S2[5]; if (back && l.shield !== 'wood') shield(); raw('c', DYE[l.cape] && [3, DYE[l.cape]]); raw('b', TINT[l.armor] && [l.armor === 'gold' ? 2.4 : 2.2, TINT[l.armor]]); if (back && l.shield === 'wood') shield(); weapon(); helm(); if (!back) shield();
+  const back = S2 && S2[5]; if (back && l.shield !== 'wood') shield(); if (l.cape === 'wing') back2('wing', 1 + Math.sin(time * 3) * .04); raw('c', l.cape, DYE[l.cape], 1); raw('b', l.armor, TINT[l.armor]); if (REG['m_' + l.cape] && l.cape !== 'wing') back2(l.cape, 1); if (back && l.shield === 'wood') shield(); weapon(); helm(); if (!back) shield();
 }
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다
 // 5단계 효과는 주먹을 중심으로 키워, 원본 GIF의 잘린 오른쪽 끝이 화면 밖으로 나가게 한다
