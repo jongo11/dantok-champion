@@ -1,0 +1,90 @@
+# 꾸미기 장비를 만들어 art/gear.webp 한 장으로 모은다. 실행: python3 tools/7-cut-gear.py art
+# 새로 그리지 않고, 종성님이 준 몬스터 그림(foes.webp)의 투구와 무기를 기사(knight.webp)의 투구, 방패와 짜 맞춘다. 그래서 그림체가 게임과 같다
+import sys,json,numpy as np,scipy.ndimage as nd
+from PIL import Image,ImageDraw
+OUT=sys.argv[1];FJ=json.load(open(OUT+'/foes.json'));M=FJ.pop('M');FI=Image.open(OUT+'/foes.webp').convert('RGBA');KR=json.load(open(OUT+'/knight.json'))['r'];KI=Image.open(OUT+'/knight.webp').convert('RGBA');S={}
+foe=lambda n:FI.crop((FJ[n][0],FJ[n][1],FJ[n][0]+FJ[n][2],FJ[n][1]+FJ[n][3]));kni=lambda n:KI.crop((KR[n][0],KR[n][1],KR[n][0]+KR[n][2],KR[n][1]+KR[n][3]))
+INK=(20,17,27,255)
+def keep(im,p): # 다각형 안쪽만 남긴다
+    m=Image.new('L',im.size);ImageDraw.Draw(m).polygon(p,fill=255);a=np.array(im);a[np.asarray(m)==0]=0;return Image.fromarray(a)
+def lone(im): # 떨어져 나온 부스러기를 없앤다
+    a=np.array(im);l,n=nd.label(a[...,3]>0,np.ones((3,3)))
+    if n>1:s=np.bincount(l.ravel())[1:];a[~np.isin(l,1+np.nonzero(s>s.max()*.12)[0])]=0
+    return Image.fromarray(a)
+def edge(im,w=1): # 잘린 자리를 검은 윤곽으로 닫는다
+    a=np.pad(np.array(im),((w,w),(w,w),(0,0)));m=a[...,3]>0;e=nd.binary_dilation(m,np.ones((3,3)),iterations=w)&~m;a[e]=INK;return Image.fromarray(a)
+def size(im,k,ky=None): # 가장자리가 흐려지지 않게 크기를 바꾼다
+    w,h=max(1,round(im.width*k)),max(1,round(im.height*(ky or k)));a=np.array(im).astype(float);a[...,:3]*=a[...,3:]/255;f=lambda c:np.asarray(Image.fromarray(c.astype(np.float32)).resize((w,h),Image.LANCZOS));p=np.dstack([f(a[...,i]) for i in range(4)]);A=np.maximum(p[...,3:],1);return Image.fromarray(np.dstack([np.clip(p[...,:3]/A*255,0,255),np.where(p[...,3]>127,255,0)]).astype(np.uint8))
+def turn(im,deg):
+    a=im.resize((im.width*4,im.height*4),0).rotate(deg,Image.NEAREST,expand=True);return size(a,.25)
+def ramp(im,cols,m=None,g=1): # 밝기는 그대로 두고 색만 바꾼다. 붓 자국과 흠집이 살아 있다
+    a=np.array(im);c=a[...,:3]/255;L=(c@np.array([.35,.5,.15]))**g;C=np.array([[int(h[i:i+2],16) for i in(1,3,5)] for h in cols],float);t=np.linspace(0,1,len(C));n=np.dstack([np.interp(L,t,C[:,i]) for i in range(3)]);q=a[...,3]>0
+    if m is not None:q=q&m
+    a[q,:3]=n[q];return Image.fromarray(a)
+GOLD=['#120a08','#5a3410','#b87a1e','#eebc48','#fff0b4','#fffbe8'];STEEL=['#0c0e16','#2c3648','#66788f','#a4b6cc','#e2ecf8','#ffffff'];BRONZE=['#120a08','#4a2a16','#94602c','#cf9a50','#f4d594','#fff4d8'];RED=['#12060a','#4a0e18','#98202a','#d8463c','#f79a72','#ffe0c0'];BLUE=['#080a1c','#152a5c','#2a55a8','#4f8ae0','#a4d0ff','#f0faff']
+def put(cv,im,x,y): cv.alpha_composite(im,(round(x),round(y)))
+# ===== 투구. 눈 사이 가운데를 기사 투구의 눈(119.5, 98)에 맞춘다. z=그림 한 점이 기사 그림 몇 점인지 =====
+def trim(im): return im.crop(im.getbbox())
+def helm(id,im,ex,ey,z): im=edge(lone(im));S['h_'+id]=(im,ex+1-30.5/z,ey+1+52/z,.2*z)
+helm('plume',keep(foe('b_dark'),[(0,0),(210,0),(210,95),(185,100),(185,133),(176,139),(170,171),(155,174),(138,174),(108,158),(96,140),(70,136),(45,126),(45,140),(0,140)]),145,118,1.14)
+helm('dragon',keep(foe('b_demon'),[(0,0),(242,0),(242,116),(207,126),(206,160),(199,168),(196,186),(186,201),(170,206),(150,212),(122,200),(112,186),(92,172),(76,170),(71,132),(30,125),(0,120)]),158,151,.96)
+helm('skull',keep(foe('b_reaper'),[(15,0),(200,0),(200,146),(186,150),(170,158),(150,178),(135,182),(100,170),(70,152),(50,152),(28,130),(15,60)]),139,106,.9)
+helm('pot',keep(foe('b_skel'),[(0,0),(130,0),(130,100),(118,122),(100,130),(98,148),(75,152),(52,146),(44,128),(28,126),(5,118)]),80,100,1.2)
+v=keep(foe('b_valk'),[(115,0),(249,0),(249,60),(252,80),(250,130),(240,156),(224,161),(205,161),(180,150),(165,138),(148,134),(146,100),(130,92),(116,60)]);d=ImageDraw.Draw(v)
+for x,w in((193,8),(231,5)):
+    for r,c in((3,(24,58,84,255)),(1.6,(58,176,220,255)),(0,(190,250,255,255))):d.ellipse([x-w/2-r,106-2-r*.7,x+w/2+r,106+2+r*.7],fill=c)
+helm('samurai',v,212,106,1.2)
+# 기사 투구에서 깃을 떼어 낸 바탕
+def shell():
+    a=np.array(kni('c00h'));c=a[...,:3].astype(int);im=Image.new('L',(160,157));ImageDraw.Draw(im).polygon([(0,0),(100,0),(92,16),(74,22),(56,33),(42,50),(33,70),(0,72)],fill=1);a[np.asarray(im)>0]=0;Y,X=np.mgrid[:157,:160];a[(Y>132)&(c[...,0]>c[...,1]*1.7)&(c[...,0]>60)]=0;return lone(Image.fromarray(a))
+def eyes(im): a=np.array(im)[...,:3].astype(int);return (a[...,2]>a[...,0]+22)&(a[...,1]>a[...,0]+22)&(np.mgrid[:im.height,:im.width][0]>im.height*.5)
+b=shell();e=eyes(b);cv=Image.new('RGBA',(300,330));cr=keep(foe('b_ogre'),[(40,28),(50,18),(63,26),(62,43),(79,58),(91,32),(88,10),(100,3),(111,12),(107,28),(125,51),(144,28),(142,10),(158,0),(171,14),(167,28),(176,54),(184,47),(185,32),(196,31),(203,42),(197,60),(190,80),(194,101),(160,95),(125,92),(90,97),(50,108),(45,104),(59,92),(57,60),(52,45),(41,37)])
+put(cv,ramp(b,GOLD,~e,.9),60,130);c=edge(trim(turn(size(cr,.92),3)));put(cv,c,60+103-c.width/2,130+70-c.height);helm('king',cv,60+119.5,130+98,1)
+Z=1.2;cv=Image.new('RGBA',(280,260));ox,oy=80,80;y=foe('b_yeti');l=trim(edge(lone(keep(y,[(0,0),(42,0),(34,45),(62,52),(71,60),(71,90),(60,96),(0,97)]))));r=trim(edge(lone(keep(y,[(190,0),(230,0),(230,92),(199,92),(191,76),(185,60),(200,45)]))));B=size(shell(),1/Z)
+put(cv,r,ox+112,oy-44);put(cv,ramp(B,STEEL,~eyes(B),.85),ox,oy);dm=edge(keep(foe('b_skel'),[(0,0),(130,0),(130,82),(97,80),(97,103),(79,103),(79,80),(34,89),(34,124),(5,118),(0,90)]));put(cv,ramp(dm,BRONZE,None,.85),ox+119.5/Z-81,oy+98/Z-101);put(cv,l,ox-38,oy-38);helm('viking',cv,ox+119.5/Z,oy+98/Z,Z)
+# ===== 무기. 위로 세우고 (0, 0)을 쥔 손에 맞춘다 =====
+def up(n): t=M[n];return lone(turn(foe('w_'+n),np.degrees(np.arctan2(t[2],-t[3]))))
+def rows(im): return np.array(im)[...,3].any(1)
+def weapon(id,im,tip,hand): # tip=손에서 끝까지의 길이(장면 칸), hand=손이 놓일 줄
+    im=edge(lone(im));s=tip/(hand+1);a=np.array(im);y=int(min(im.height-1,hand+1));x=np.nonzero(a[max(0,y-3):y+4,:,3].any(0))[0];S['w_'+id]=(im,float(x.mean())+.5,hand+1,s)
+def grip(n,L): # 다른 무기의 자루 끝을 칼자루로 쓴다
+    im=trim(up(n));r=rows(im);g=np.nonzero(~r)[0];a=np.array(im)[g[-1]+1:];return trim(Image.fromarray(a[-L:]))
+def head(n,deg): # 무기 머리만 떼어 세운다
+    a=np.array(foe('w_'+n));l,k=nd.label(a[...,3]>0,np.ones((3,3)));a[l!=1+np.argmax(np.bincount(l.ravel())[1:])]=0;return trim(turn(Image.fromarray(a),deg))
+for id,n,deg,h,L,z,t,dy in(('bat','toad',49,'toad',92,1,43,8),('hammer','orc',50,'ogre',112,1.15,41,8),('axe','wolf',48,'ogre',104,1.05,42,44)): # 손에 가려 끊긴 자루는 다른 무기의 온전한 자루로 바꾼다
+    b=head(n,deg);g=edge(size(grip(h,L),z));cv=Image.new('RGBA',(b.width+60,b.height+g.height+20));a=np.array(b);w=np.nonzero(a[-9:-1,:,3].any(0))[0];x=30+w.mean();y=b.height-dy
+    if id=='axe':w=np.nonzero(a[-10:-1,:,3].any(0))[0];c=int(b.width*.52);a[-dy+6:,:c+9]=0;b=lone(Image.fromarray(a));x=30+c-3
+    put(cv,g,x-g.width/2,y);put(cv,b,30,0);im=trim(cv);weapon(id,im,t,im.height-34)
+for id,n,h,t in(('flame','demon','garg',46),('beam','crys','garg',45)):
+    b=trim(up(n));g=size(grip(h,44),1.1 if id=='flame' else 1);cv=Image.new('RGBA',(b.width+20,b.height+g.height));a=np.array(b);w=np.nonzero(a[-14:-6,:,3].any(0))[0];x=10+w.mean();put(cv,g,x-g.width/2,b.height-10);put(cv,b,10,0);weapon(id,trim(cv),t,b.height+8)
+im=trim(up('imp'));weapon('katana',im,45,im.height-14)
+b=ramp(trim(up('valk')),STEEL,None,.9);g=grip('ogre',44);cv=Image.new('RGBA',(b.width+20,b.height+g.height));a=np.array(b);x=10+np.nonzero(a[-14:-6,:,3].any(0))[0].mean();put(cv,g,x-g.width/2,b.height-10);put(cv,b,10,0);weapon('sword',trim(cv),42,b.height+8)
+# ===== 방패. 기사의 나무 방패를 정면으로 펴서 쇠와 색을 입히고 문장을 올린다. (0, 0)이 가운데 =====
+D=size(kni('a27s'),104/74,1);rgb=np.array(D)[...,:3].astype(int);Y,X=np.mgrid[:D.height,:D.width];WOOD=((X-D.width*.54)/(D.width*.36))**2+((Y-D.height*.49)/(D.height*.40))**2<1;BOSS=((X-D.width*.575)/(D.width*.15))**2+((Y-D.height*.5)/(D.height*.15))**2<1
+def shield(id,im,s=.262): im=edge(lone(im));S['s_'+id]=(im,im.width/2,im.height/2,s)
+star=edge(keep(foe('b_valk'),[(203,86),(212,72),(221,54),(230,72),(240,86),(230,102),(220,119),(211,102)]))
+def disc(face,rim): return ramp(ramp(D,face,WOOD,.62),rim,~WOOD,.8)
+def on(im,o,k=1,dy=0): o=size(o,k) if k!=1 else o;c=im.copy();b=o.getbbox();o=o.crop(b);put(c,o,D.width*.55-o.width/2,D.height*.49-o.height/2+dy);return c
+# 끝이 뾰족한 방패: 나무 방패의 판자 무늬를 채우고 두꺼운 쇠테를 두른다
+def kite(face,rim,o,k=1,dy=0,g=.62):
+    w,h=112,130;P=[(8,12),(30,14),(56,3),(82,14),(104,12),(106,52),(98,82),(80,108),(56,126),(32,108),(14,82),(6,52)];im=Image.new('L',(w*4,h*4));ImageDraw.Draw(im).polygon([(x*4,y*4) for x,y in P],fill=255);m=np.asarray(im.resize((w,h),Image.BOX))>127
+    tx=size(D.crop((28,30,80,48)),1).resize((w,h),Image.BICUBIC);tl=np.asarray(tx.convert('RGB')).astype(float)@np.array([.35,.5,.15]);wd=np.asarray(D.crop((22,14,84,90)).resize((w,h),Image.BICUBIC).convert('RGB')).astype(float)@np.array([.35,.5,.15])
+    d=nd.distance_transform_edt(np.pad(m,1))[1:-1,1:-1];gy,gx=np.gradient(nd.gaussian_filter(d,2));lit=(-gx*-.55+gy*.75);R=d<11;L=np.where(R,np.where(d<5.5,165+lit*62,120-lit*58),wd*.95+18);Y,X=np.mgrid[:h,:w];L=np.where(R,L,L*(1.12-.32*Y/h)+(X>w/2)*6);n=nd.gaussian_filter(np.random.default_rng(4).random((h,w)),1.3);L+=(n-n.mean())*110;L=np.round(np.clip(L,0,255)/12)*12
+    a=np.dstack([L,L,L,m*255]).clip(0,255).astype(np.uint8);t=ramp(ramp(Image.fromarray(a),face,~R,g),rim,R,.85);a=np.array(t);a[(d>=11)&(d<13)]=INK;a[(d>=13)&(d<17),:3]=a[(d>=13)&(d<17),:3]*.62;t=Image.fromarray(a);dr=ImageDraw.Draw(t)
+    for x,y in((13,20),(99,20),(56,115),(16,66),(96,66)):dr.ellipse([x-3.4,y-3.4,x+3.4,y+3.4],fill=INK);q=[tuple(int(v[i:i+2],16) for i in(1,3,5)) for v in rim];dr.ellipse([x-2,y-2,x+2,y+2],fill=q[3]);dr.point((x,y-1),fill=q[5])
+    o=size(o,k) if k!=1 else o;o=o.crop(o.getbbox());put(t,o,w/2-o.width/2,h*.47-o.height/2+dy);return t
+DARK=['#08060c','#1d1a28','#3a3648','#625c74','#9a94aa','#d8d4e4'];EMBER=['#0c0406','#3c0c0a','#7c1e12','#c8481c','#ff9a3a','#ffe6a0'];ICE=['#0a1430','#1f4a8a','#3f8ad0','#7fd0f4','#d4f6ff','#ffffff']
+shield('steel',kite(BLUE,STEEL,star,1.35),.225)
+sk=edge(lone(keep(foe('b_reaper'),[(120,46),(150,46),(172,66),(181,92),(176,120),(164,130),(158,152),(140,160),(118,156),(104,142),(100,131),(86,128),(82,112),(92,88)])));shield('skull',kite(DARK,STEEL,sk,.72),.235)
+dm=edge(lone(keep(foe('b_demon'),[(104,108),(140,122),(165,92),(185,122),(204,118),(206,160),(196,186),(170,206),(150,212),(122,200),(110,184)])));shield('demon',kite(EMBER,DARK,dm,.72,2),.235)
+ic=foe('w_yeti');shield('ice',ramp(trim(lone(ic)),ICE,None,.9),.205)
+o=np.array(foe('w_ogre'));l,n=nd.label(o[...,3]>0,np.ones((3,3)));k=1+np.argmax(np.bincount(l.ravel())[1:]);o[l!=k]=0;ball=trim(Image.fromarray(o));shield('spike',ball,.205)
+shield('lion',kite(RED,GOLD,edge(cr),.46,-3),.225)
+wg=edge(lone(keep(foe('b_valk'),[(115,0),(134,0),(150,40),(162,52),(160,64),(150,70),(148,90),(140,94),(130,92),(116,60)])));g=on(disc(BLUE,GOLD),star,1.25);cv=Image.new('RGBA',(200,150));W=size(wg,1.15).rotate(12,Image.NEAREST,expand=True);W=trim(W);put(cv,W,18,6);put(cv,W.transpose(Image.FLIP_LEFT_RIGHT),182-W.width,6);put(cv,g,100-g.width/2,26);shield('gold',trim(cv),.25)
+# ===== 한 장으로 모으기 =====
+W=1500;X=Y=1;H=0;J={};O=np.zeros((4096,W,4),np.uint8)
+for n in sorted(S,key=lambda n:-S[n][0].getbbox()[3]+S[n][0].getbbox()[1]):
+    im,px,py,s=S[n];x0,y0,x1,y1=im.getbbox();a=np.array(im)[y0:y1,x0:x1];a[a[...,3]==0]=0;h,w=a.shape[:2]
+    if X+w+1>W:X=1;Y+=H+2;H=0
+    O[Y:Y+h,X:X+w]=a;J[n]=[X,Y,w,h,round(float(px-x0),1),round(float(py-y0),1),round(float(s),4)];X+=w+2;H=max(H,h)
+O=O[:Y+H+1];Image.fromarray(O).save(OUT+'/gear.webp',lossless=True,quality=100,method=6);json.dump(J,open(OUT+'/gear.json','w'),separators=(',',':'));print(O.shape,J)

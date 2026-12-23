@@ -35,10 +35,10 @@ async function mkKnight() {
   { const E = /*%GEAR_JSON%*/{}, im = new Image(); im.src = '%GEAR_PNG%'; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n in E) { const [x, y, w, h, px, py, z] = E[n]; addFx(n, w, h, g.getImageData(x, y, w, h).data, z, px, py); } } // 꾸미기 장비
   REG.h_iron = { ...REG.k_c00h, px: 320 - KR.c00h[4], py: 205 - KR.c00h[5] }; REG.s_wood = { ...REG.k_a27s };
 }
-// l=장비, n=프레임, (x, y)=발 위치
+// l=장비, n=프레임, (x, y)=발 위치, o.k=크기
 function knight(l, n, x, y, dir, o = {}) {
-  const q = .2, ln = (o.lean || 0) * RAD, cs = Math.cos(ln), sn = Math.sin(ln), sx = o.sx ?? 1, sy = o.sy ?? 1, c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, hop = o.hop || 0, [H, W2, S2] = KF[n];
-  const put = (s, X, Y, e = {}) => { const u = (X - 318) * q * sx, v = (Y - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, rot: dir * (ln + (e.rot || 0)) }); }, raw = (k, d) => { const r = KR[n + k]; if (r) put('k_' + n + k, r[4], r[5], d ? { d } : {}); };
+  const Z = o.k || 1, q = .2 * Z, ln = (o.lean || 0) * RAD, cs = Math.cos(ln), sn = Math.sin(ln), sx = o.sx ?? 1, sy = o.sy ?? 1, c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, hop = o.hop || 0, [H, W2, S2] = KF[n];
+  const put = (s, X, Y, e = {}) => { const u = (X - 318) * q * sx, v = (Y - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, k: (e.k || 1) * Z, rot: dir * (ln + (e.rot || 0)) }); }, raw = (k, d) => { const r = KR[n + k]; if (r) put('k_' + n + k, r[4], r[5], d ? { d } : {}); };
   const shield = () => { if (l.shield === 'wood') { raw('s'); return; } if (S2 && n !== 'b06') put('s_' + l.shield, S2[0], S2[1], { k: S2[3] / 52, rot: S2[4] * RAD, sx: sx * Math.max(.45, S2[2] / 31) }); };
   const blade = (dx, dy, e) => { if (l.weapon === 'sword') { const r = KR[n + 'w']; if (r) put('k_' + n + 'w', r[4] + dx, r[5] + dy, e); return; } if (!W2) return; const [a, b, e2, f] = W2, L = Math.hypot(e2 - a, f - b); put('w_' + l.weapon, a - (e2 - a) / L * 14 + dx, b - (f - b) / L * 14 + dy, { k: .86, rot: Math.atan2(f - b, e2 - a) + Math.PI / 2, ...e }); };
   // o.glow=[색, 강화 단계]: 단계가 오를수록 무기 둘레의 빛이 두껍고 밝아진다
