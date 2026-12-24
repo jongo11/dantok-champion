@@ -24,7 +24,8 @@ const IDLE = { arm: 52, wa: -40 };
 const DAZE = [.35, .55, .15]; // 막기로 기절시킬 확률: 보통 막기, 모두 완벽하게 막기, 실패할 때마다 다음 막기에 더하는 값
 const GUARDCOMBO = 5, GCUT = .12; // 적의 공격을 한 번 막을 때 쌓이는 콤보, 공격을 끊고 막을 때 덜 기다리는 시간
 const QUICK = { first: .58, more: .42, fake: .62, after: .48, down: .09 }; // 적이 아무리 빨라져도 지키는 가장 짧은 준비 시간: 첫 공격, 이어지는 공격, 속임수, 속임수 다음 공격. 사람이 보고 막을 수 있어야 하고, 스테이지마다 9%씩만 짧아진다
-const RING = { hit: .62, v: 3.2, max: 2.9, gap: .24, fake: 1.5, turn: .62 }; // 예고 원: 맞는 크기, 1초에 줄어드는 크기, 처음 크기의 한도, 속임수 원이 닿기 얼마 전까지 줄어드는지, 속임수 다음 원의 빠르기 배수, 속임수 원이 다시 커지기 시작하는 때
+const REC = .06; // 연속 공격 사이에 숨을 고르는 시간
+const RING = { hit: .62, v: 3.2, max: 2.9, gap: .24, fake: 1.5, turn: .62, lead: 2.35, side: .5 }; // 예고 원: 맞는 크기, 1초에 줄어드는 크기, 처음 크기의 한도, 속임수 원이 닿기 얼마 전까지 줄어드는지, 속임수 다음 원의 빠르기 배수, 속임수 원이 다시 커지기 시작하는 때, 이어지는 공격이 있을 때 앞 원의 한도와 뒤 원이 떨어져 있는 거리
 const TOUGH = 1.5; // 몬스터 체력 배수. 기절하지 않아도 피해가 그대로 들어가는 만큼 올린 값
 // 피버: 때리거나 막으면 게이지가 찬다. 가득 차면 잠시 피버가 되고, 그동안 한 대 때릴 때마다 콤보가 mul개씩 쌓인다
 const FEVER = { need: 60, time: 12, hit: 2, big: 3, block: 3, perfect: 5, mul: 3 };
@@ -156,7 +157,7 @@ class Fight {
     if (e.k === 'gap') { if (!SAVE.pre && this.w === 1 && e.t > .3 && h.k === 'idle') { this.freeze = 'p'; return; } /* 처음 한 번은 멈추고, 공격이 오기 전에도 때릴 수 있다고 알려 준다 */ if (this.f.boss && !e.rage && e.hp > 0 && e.hp < e.max * .5) this.enrage(); if (e.t > e.gap) { let L = PAT[e.id]; if (this.w < 4) L = L.filter(p => !p.some(a => a.r)); e.pat = this.tut ? [w_(1)] : pick(L); if (e.rage && !e.pat[0].f && !e.pat[0].r && Math.random() < .35) e.pat = [w_(.5, { f: 1 }), ...e.pat]; e.si = 0; e.good = 0; this.wind(); } }
     else if (e.k === 'wind') { const a = this.cur(), left = e.T - e.t; if (!e.glint && left < (a.r ? .24 : this.blk) && !a.f) { e.glint = 1; SND.fx('cue'); } if (this.tut && left < .05 && !this.guard) { this.freeze = 'g'; return; } if (a.r && SAVE.red < 2 && left < .16 && h.k !== 'atk' && h.k !== 'hurt') { this.guard = 0; if (h.k === 'guard') h.k = 'idle'; this.freeze = 'r'; return; } // 처음 만난 빨간 공격은 멈추고 방법을 알려 준다
       if (e.t >= e.T) { e.glint = 0; if (a.f) { e.si++; this.wind(); return; } e.k = 'hit'; e.ht = 0; SND.fx('swing'); this.lateT = 0; const ok = a.r ? 0 : this.guard && this.gT <= this.blk; if (ok) this.land(a); else this.late = a; e.t = 0; } }
-    else if (e.k === 'rec') { if (e.t > .06) { e.si++; this.wind(); } }
+    else if (e.k === 'rec') { if (e.t > REC) { e.si++; this.wind(); } }
     else if (e.k === 'stun') { if (this.tut && e.t > .15 && !h.n && !holding(this)) { this.freeze = 'a'; return; } if (e.t > e.stunT) { e.k = 'gap'; e.t = 0; e.poke = 0; e.gap = rn(.25, .8) * this.rate + .1; } }
     else if (e.k === 'dead' && !this.fin && e.t > (this.f.boss || this.f.gold ? 1 : .5)) { if (this.f.boss || this.f.gold) { h.k = 'idle'; this.reward = { t: 0, c: rollPerks(this.pk), i: 1, done: 0 }; SND.fx('best'); } else this.next(); }
   }
@@ -180,9 +181,16 @@ class Fight {
   windT(i) { const L = this.e.pat, b = L[i - 1], q = L[i].f ? QUICK.fake : b && b.f ? QUICK.after : i ? QUICK.more : QUICK.first; return Math.max(q * (1 - QUICK.down * this.sn), L[i].w * this.rate); }
   // 지금 예고 원의 크기. 줄어드는 빠르기가 늘 같아서 눈으로 박자를 잴 수 있다. 속임수는 닿을 듯 줄다가 다시 커지고, 그다음 원은 1.5배 빠르게 줄어든다
   ringK() {
-    const e = this.e, a = this.cur(), b = e.pat[e.si - 1], left = e.T - e.t; if (!a.f) return RING.hit + (b && b.f ? RING.v * RING.fake * left : Math.min(RING.max - RING.hit, RING.v * left));
+    const e = this.e, a = this.cur(), b = e.pat[e.si - 1], left = e.T - e.t; if (!a.f) return RING.hit + (b && b.f ? RING.v * RING.fake * left : Math.min((e.pat[e.si + 1] ? RING.lead : RING.max) - RING.hit, RING.v * left));
     const u = e.t / e.T, lo = RING.hit + RING.v * RING.gap + .06, k0 = Math.max(lo, Math.min(RING.max, RING.hit + RING.v * e.T)); return u < RING.turn ? mix(k0, lo, u / RING.turn) : mix(lo, RING.hit + RING.v * RING.fake * this.windT(e.si + 1), eo((u - RING.turn) / (1 - RING.turn)));
   }
+  // 연속 공격의 다음 원. 앞 공격이 끝나기 전부터 바깥에 크게 보이고, 막는 동안에도 멈추지 않고 이어서 줄어든다. 속임수 때는 원이 다시 커지는 것이 신호라 보여 주지 않는다
+  ringNext() {
+    const e = this.e, i = e.si + 1, n = e.pat && e.pat[i], w = e.k === 'wind'; if (!n || n.f || !(w || e.k === 'hit' || e.k === 'rec') || w && this.cur().f) return null;
+    const t = (w ? e.T - e.t + REC : e.k === 'rec' ? REC - e.t : REC) + this.windT(i); return { k: Math.min(w ? Math.max(RING.max, this.ringK() + RING.side) : RING.max, RING.hit + RING.v * t), c: n.r ? '#ff3a24' : '#ff9a2a', w };
+  }
+  // 앞 공격이 남아 있으면 가늘고 흐리게, 앞 공격을 막고 나면 진하게 그린다
+  drawNext(y) { const n = this.ringNext(); if (!n) return; const hx = this.hx + 10, hy = y - 19, e = this.e; if (!n.w) spr('tgt', hx, hy, { mid: 1, k: RING.hit, rot: e.t * 1.2, c: n.c, a: .95 }); hoop(hx, hy, n.k * 31, n.w ? 2.2 : 3.4, n.c, n.w ? .55 * cl(e.t / .12, 0, 1) : 1); }
   // --- 그리기 ---
   hero(x, y) {
     const h = this.h, t = this.tm || 0; let p = loopAt(ANI.idle, t * 10), o = {}, sl; if (this.walk) { p = loopAt(ANI.walk, t * 20); }
@@ -208,13 +216,13 @@ class Fight {
     if (e.rage && e.k !== 'dead') { const q = .5 + .5 * Math.sin(t * 9); spr('glow', x, y - 24 * f.k, { mid: 1, k: f.k * (1.5 + .12 * q), c: '#8a2aff', a: .6, ad: 1 }); for (let i = 0; i < 20; i++) { const v = (t * (1.1 + i % 3 * .3) + i * .377) % 1, X = x + Math.sin(i * 2.4) * 24 * f.k + Math.sin(t * 5 + i) * 2, z = Math.ceil(3 * (1 - v)); rect(Math.round(X), Math.round(y - 2 - v * 58 * f.k), z, z, i % 3 ? '#a23aff' : '#f0a0ff', 1 - v, 1); } } // 빨간 공격 신호와 헷갈리지 않게 보랏빛 기운을 두른다
     if (e.f > 0) { o.f = e.fs ?? 1; o.fc = '#ffffff'; } o.sx = (o.sx || 1) * (1 - .14 * (e.sq || 0)); o.sy = (o.sy || 1) * (1 + .1 * (e.sq || 0)); if (e.sq > 0 && e.k !== 'dead') { o.lean = (o.lean || 0) - 11 * e.sq; o.head = (o.head || 0) - 9 * e.sq; } /* 맞으면 몸이 뒤로 젖혀진다 */ const X = Math.round(x + (e.kb || 0) + (o.dx || 0)); spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3 * (o.a ?? 1), k: f.k }); if (a) { const z = cl(e.t / e.T, 0, 1); spr('glow', X, y - 18 * f.k, { mid: 1, c: a.r ? '#ff2a1a' : '#ff9a2a', a: a.r ? .8 : .25 + .4 * z, ad: 1, k: f.k * (1 + .35 * z) }); } { const w = o.wa - IDLE.wa; o.wr = w < 0 ? Math.max(-54, w * .62) : Math.min(100, w); } // 뒤로 젖힐 때는 무기가 얼굴을 가리지 않을 만큼만 세운다
      const g = rig(e.id, X, y, -1, o); this.top = y - f.top * f.k;
-    if (o.arc) arc(X - 2, y - 17 * f.k, 36 * f.k, 180 + 165, 180 - 32, 10 * f.k, this.late && this.late.r ? '#ff8a6a' : '#ffffff', .9); if (a) this.warn(a, g, X, y);
+    if (o.arc) arc(X - 2, y - 17 * f.k, 36 * f.k, 180 + 165, 180 - 32, 10 * f.k, this.late && this.late.r ? '#ff8a6a' : '#ffffff', .9); this.drawNext(y); if (a) this.warn(a, g, X, y);
     if (e.k === 'stun') for (let i = 0; i < 3; i++) { const z = e.t * 6 + i * 2.1; spr('spark', X + 3 + Math.cos(z) * 11 * f.k, y - (f.top - 2) * f.k + Math.sin(z) * 3, { mid: 1, k: .6, c: '#ffe08a' }); }
   }
   // 공격 예고: 무기 끝에 기운이 모이고, 큰 원 하나가 기사에게 조여 온다. 막아도 되는 때가 되면 노랗고 굵게 바뀌고, 완벽하게 막을 때는 하얗다. 점선에 닿는 순간이 맞는 순간이다
   warn(a, g, X, y) {
     const e = this.e, left = e.T - e.t, z = cl(e.t / e.T, 0, 1), hx = this.hx + 10, hy = y - 19, ok = a.r ? .24 : this.blk, c = a.r ? '#ff3a24' : a.f ? '#ff9a2a' : left < this.prf ? '#ffffff' : left < ok ? '#ffe23a' : '#ff9a2a', fk = a.f ? cl((.6 - z) / .15, 0, 1) : 1, now = left < ok && !a.f, bl = Math.sin(e.t * 46) > 0, gx = cl(g[0], 9, SW - 9), gy = g[1]; // 무기 끝을 따라간다
-    const k = this.ringK(), back = a.f && e.t / e.T > RING.turn, b = e.pat[e.si - 1], R = 31, q = b && b.f ? 1 : cl(e.t / .1, 0, 1), rc = back ? '#8fe8ff' : c, tap = now ? cl(1 - (ok - left) / .14, 0, 1) : 0;
+    const k = this.ringK(), back = a.f && e.t / e.T > RING.turn, b = e.pat[e.si - 1], R = 31, q = b ? 1 : cl(e.t / .1, 0, 1), rc = back ? '#8fe8ff' : c, tap = now ? cl(1 - (ok - left) / .14, 0, 1) : 0;
     spr('tgt', hx, hy, { mid: 1, k: RING.hit * (1 + .1 * tap), rot: e.t * 1.2, c: now ? '#ffffff' : c, a: .95 }); if (now) spr('glow', hx, hy, { mid: 1, k: 1.25, c, a: .55, ad: 1 });
     hoop(hx, hy, k * R, now ? 5 : 3.4, rc, q);
     for (let i = 0; i < 7; i++) { const q = (e.t * 2.6 + i / 7) % 1, n = i * 2.4 + 1, r = 20 * (1 - q); line(gx + Math.cos(n) * r, gy + Math.sin(n) * r, gx + Math.cos(n) * (r + 5 * (1 - q) + 1), gy + Math.sin(n) * (r + 5 * (1 - q) + 1), 1.2, c, q * fk, .5); }
