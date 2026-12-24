@@ -24,6 +24,7 @@ const BLK = '#1a1626';
 const mixHex = (a, b, k) => '#' + mx(rgb(a), rgb(b), k).map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 // --- 적: 그림은 tools/5-cut-foes.py가 원본 그림(art/foes-sheet.png)에서 잘라낸 art/foes.webp에서 온다. top=머리 끝 높이 ---
 const FOE = {
+  gold: { n: '황금 고블린', k: 1.08, c: ['#ffd23f', '#b8701a'], hp: 60, top: 46, gold: 1 }, // 고블린을 금빛으로 칠한 것(tools/13-gold-goblin.py)
   goblin: { n: '고블린', k: 1, c: ['#4f8f3a', '#7a4a2c'], hp: 46, top: 46 },
   skel: { n: '해골 병사', k: 1, c: ['#cfc4a8', '#7a2a2a'], hp: 52, top: 51 },
   orc: { n: '오크 전사', k: 1.22, c: ['#5a6b4a', '#4a3a34'], hp: 88, top: 51 },

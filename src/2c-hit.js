@@ -37,6 +37,5 @@ function dmgNum(n, x, y, k, p, t, tilt = 0) {
 }
 // 공격 예고: 조여 오는 고리(apr), 막을 자리(tgt), 무기 끝의 섬광(flare)
 { const im = (n, z, f) => { const d = new Uint8ClampedArray(z * z * 4); for (let y = 0; y < z; y++) for (let x = 0; x < z; x++) { const u = x + .5 - z / 2, v = y + .5 - z / 2, q = f(u, v, Math.hypot(u, v), (Math.atan2(v, u) / 6.2832 + 1) % 1); if (q) d.set([q > 1 ? 24 : 255, q > 1 ? 12 : 255, q > 1 ? 16 : 255, 255], (y * z + x) * 4); } addImg(n, z, z, d, z / 2, z / 2, .5); };
-  im('apr', 128, (u, v, r, a) => { const g = Math.abs((a * 4 + .5) % 1 - .5), t = r > 61 || r < 48 ? 0 : g < .05 ? 0 : g < .065 || r > 59 || r < 50 ? 2 : 1; return t || (g < .11 && r < 50 && r > 40 + g * 60 ? (r < 42 + g * 60 ? 2 : 1) : 0); });
   im('tgt', 128, (u, v, r, a) => { const g = Math.abs((a * 24) % 1 - .5); return r < 62 && r > 56 && g > .16 ? 1 : 0; });
   im('flare', 96, (u, v) => { const x = Math.abs(u), y = Math.abs(v), k = Math.min(x, y), m = Math.max(x, y), w = 4.4 * (1 - m / 47) ** 1.2; return k < w ? 1 : x + y < 12 ? 1 : 0; }); }
