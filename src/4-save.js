@@ -13,7 +13,7 @@ const cleanLook = l => { const o = {}; for (const k in FREE) o[k] = l && ITEMS[k
 const weekKey = (d = new Date()) => { const k = new Date(d.getTime() + 9 * 36e5), w = (k.getUTCDay() + 6) % 7; k.setUTCDate(k.getUTCDate() - w); return k.toISOString().slice(0, 10); }; // 한국 시간 월요일
 const blank = () => ({ best: 0, wk: weekKey(), wkBest: 0, wave: 0, coin: 0, own: [], look: { ...FREE }, pm: {} });
 const clean = d => { d = d || {}; const o = blank(); o.best = int(d.best); o.wave = int(d.wave, 9999); o.coin = int(d.coin, 1e7); if (d.wk === o.wk) o.wkBest = int(d.wkBest); o.own = Array.isArray(d.own) ? [...new Set(d.own.filter(s => typeof s === 'string' && /^\w+:\w+$/.test(s)))].slice(0, 80) : []; o.look = cleanLook(d.look); o.pm = cleanPm(d.pm); return o; };
-const LS = 'makgo-v1', SAVE = (() => { let r = {}; try { r = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { } return { me: clean(r.me), uid: r.uid || null, dirty: !!r.dirty, snd: r.snd !== false, vib: r.vib !== false, tut: r.tut | 0, red: r.red | 0, pre: r.pre | 0, day: r.day || null }; })();
+const LS = 'makgo-v1', SAVE = (() => { let r = {}; try { r = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { } return { me: clean(r.me), uid: r.uid || null, dirty: !!r.dirty, snd: r.snd !== false, vib: r.vib !== false, tut: r.tut | 0, red: r.red | 0, pre: r.pre | 0, fv: r.fv | 0, day: r.day || null }; })();
 const keep = () => { try { localStorage.setItem(LS, JSON.stringify(SAVE)); } catch (e) { } };
 const has = (s, k) => ITEMS[s].i[k][1] === 0 || SAVE.me.own.includes(s + ':' + k);
 const NET = { sb: null, uid: null, nick: '', st: 'load', rows: [], raw: null, err: '', busy: false };
