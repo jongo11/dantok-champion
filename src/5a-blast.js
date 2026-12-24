@@ -1,10 +1,11 @@
 // ===== 5단계의 큰 이펙트: GIF에서 잘라낸 효과 장면(KX의 n07~n50)을 크게 키워 화면 끝까지 채운다 =====
 // 효과는 원본 GIF처럼 어두운 바탕에서 가장 잘 보이므로, 이펙트가 나오는 동안 배경만 어둡게 한다
-const BL = [], DIM = { v: 0 };
+// DIM.hold: 피버 마무리 일격처럼 이펙트 없이도 배경을 어둡게 잡아 둘 때 쓴다
+const BL = [], DIM = { v: 0, hold: 0 };
 const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => 'n' + String(a + i).padStart(2, '0'));
 // L=장면, (x, y)=그림 속 (u, v)가 놓일 자리, z=배율, sy=-1이면 위아래로 뒤집기, back=인물 뒤에 그리기
 const blast = o => { BL.push({ t: 0, l: .3, z: 2, sy: 1, a: 1, ...o }); if (BL.length > 10) BL.shift(); };
-const stepBlasts = raw => { for (let i = BL.length; i--;) if ((BL[i].t += raw) >= BL[i].l) BL.splice(i, 1); const g = BL.reduce((m, b) => Math.max(m, b.dim ?? .66), 0); DIM.v += (g - DIM.v) * Math.min(1, raw * (g ? 30 : 9)); };
+const stepBlasts = raw => { for (let i = BL.length; i--;) if ((BL[i].t += raw) >= BL[i].l) BL.splice(i, 1); const g = BL.reduce((m, b) => Math.max(m, b.dim ?? .66), DIM.hold); DIM.v += (g - DIM.v) * Math.min(1, raw * (g ? 30 : 9)); };
 const drawBlasts = back => { for (const b of BL) { if (!b.back !== !back) continue; const n = b.L[Math.min(b.L.length - 1, Math.floor(b.t / b.l * b.L.length))], r = KX[n]; if (r) spr('x_' + n, b.x + (r[4] - b.u) * .2 * b.z, b.y + (r[5] - b.v) * .2 * b.z * b.sy, { k: b.z, sy: b.sy, a: b.a * cl((b.l - b.t) / .08, 0, 1) }); } };
 const FINAL = [18, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 29].map(v => 'n' + v); // 번쩍임은 짧게, 연기와 고리는 길게
 // 5단계 공격이 닿을 때마다 부른다. n=몇 번째 공격, i=그 공격의 몇 번째 타격, last=마지막 타격, (hx, y)=기사 발

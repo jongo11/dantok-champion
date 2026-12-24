@@ -23,10 +23,13 @@ function arc(x, y, r, a0, a1, w, c, a) { const n = 12; for (let i = 0; i < n; i+
 const IDLE = { arm: 52, wa: -40 };
 const DAZE = [.35, .55, .15]; // 막기로 기절시킬 확률: 보통 막기, 모두 완벽하게 막기, 실패할 때마다 다음 막기에 더하는 값
 const GUARDCOMBO = 5, GCUT = .12; // 적의 공격을 한 번 막을 때 쌓이는 콤보, 공격을 끊고 막을 때 덜 기다리는 시간
-const QUICK = [.4, .31]; // 적이 아무리 빨라져도 지키는 가장 짧은 준비 시간: 첫 공격이나 속임수 다음 공격, 이어지는 공격. 사람이 보고 막을 수 있어야 하고, 스테이지마다 7%씩만 짧아진다
+const QUICK = { first: .58, more: .42, fake: .62, after: .48, down: .09 }; // 적이 아무리 빨라져도 지키는 가장 짧은 준비 시간: 첫 공격, 이어지는 공격, 속임수, 속임수 다음 공격. 사람이 보고 막을 수 있어야 하고, 스테이지마다 9%씩만 짧아진다
+const RING = { hit: .62, v: 3.2, max: 2.9, gap: .24, fake: 1.5, turn: .62 }; // 예고 원: 맞는 크기, 1초에 줄어드는 크기, 처음 크기의 한도, 첫째 원이 먼저 닿는 시간, 속임수 다음 원의 빠르기 배수, 속임수 원이 다시 커지기 시작하는 때
 const TOUGH = 1.5; // 몬스터 체력 배수. 기절하지 않아도 피해가 그대로 들어가는 만큼 올린 값
 // 피버: 때리거나 막으면 게이지가 찬다. 가득 차면 잠시 피버가 되고, 그동안 한 대 때릴 때마다 콤보가 mul개씩 쌓인다
 const FEVER = { need: 60, time: 12, hit: 2, big: 3, block: 3, perfect: 5, mul: 3 };
+const FINISH = { wait: .45, per: .01, max: 200 }; // 피버 마무리 일격: 힘을 모으는 시간, 쌓은 콤보 하나마다 더하는 세기, 세는 콤보의 한도. 그 단계의 세 번째 공격을 전부 맞힌 피해가 기본이다
+const GOLD = .05; // 보스가 아닌 적 대신 황금 고블린이 나올 확률. 한 스테이지에 한 번만 나온다
 const FAST = [.85, .82]; // 공격 동작을 재생하는 빠르기: 보통 공격, 세 번째 강한 공격
 // 공격 동작: L=장면, T=장면이 끝나는 시각, hit=맞는 시각, more=비틀거리는 적이 이어서 더 맞는 시각, lastPow=그중 마지막 한 대의 세기, next=다음 공격이 이어지는 시각, end=끝, pow=세기, add=적이 더 비틀거리는 시간
 const T1 = [.018, .045, .085, .125, .165, .21], T2 = [.04, .085, .125, .165, .21], HIT = { hit: .055, next: .17, end: .27, pow: 1, add: 0 }, BIG = { hit: .1, next: .285, end: .47, pow: 2.1, add: .16, big: 1 };
@@ -43,6 +46,7 @@ const UP = [30, 30, 60, 120], LV = [[1, '#ffffff'], [1.3, '#7fe8ff'], [1.5, '#c7
 const PERF = .13, BLOCK = .24, LATE = .07; // 완벽하게 막는 시간, 그냥 막는 시간, 살짝 늦어도 봐주는 시간
 // 공격 묶음: w=준비 시간, r=빨간 공격(막지 말고 때려야 함), h=묵직함, f=속임수
 const w_ = (w, o = {}) => ({ w, ...o }), PAT = {
+  gold: [[w_(1)], [w_(.85)]],
   goblin: [[w_(.85)], [w_(.65)]], skel: [[w_(.62), w_(.4)], [w_(.7)]], orc: [[w_(1.2, { h: 1 })], [w_(.8, { h: 1 })], [w_(.9, { r: 1 })]], imp: [[w_(.5)], [w_(.45, { f: 1 }), w_(.45)], [w_(.5), w_(.36), w_(.36)]],
   dark: [[w_(.62), w_(.4), w_(.42)], [w_(.85, { r: 1 })], [w_(1.1, { h: 1 })], [w_(.5, { f: 1 }), w_(.5, { h: 1 })]], ogre: [[w_(1.1, { h: 1 })], [w_(.75), w_(.55, { h: 1 })], [w_(.95, { r: 1 })]], demon: [[w_(.52), w_(.34), w_(.34), w_(.62, { h: 1 })], [w_(.75, { r: 1 }), w_(.5)], [w_(.5, { f: 1 }), w_(.42)], [w_(.9, { h: 1 })]],
   zombie: [[w_(1.05)], [w_(.8), w_(.6)]], shroom: [[w_(.7)], [w_(.55, { f: 1 }), w_(.5)]], lizard: [[w_(.55), w_(.42)], [w_(.8, { r: 1 })], [w_(.75)]], wolf: [[w_(.5), w_(.36)], [w_(.45, { f: 1 }), w_(.42)], [w_(.7)]], frost: [[w_(.9, { h: 1 })], [w_(.6), w_(.5)], [w_(.9, { r: 1 })]], bat: [[w_(.42), w_(.34)], [w_(.42, { f: 1 }), w_(.38)], [w_(.55)]],
@@ -56,14 +60,20 @@ const FOES = {
   6: ['bat', 'crys', 'bat', 'crys', 'golem'], 7: ['mummy', 'jackal', 'mummy', 'jackal', 'pharaoh'], 3: ['hell', 'dark', 'hell', 'dark', 'demon'], 8: ['garg', 'valk', 'garg', 'valk', 'seraph']
 };
 const kindOf = w => FOES[ROAD[Math.floor((w - 1) / 5) % ROAD.length]][(w - 1) % 5];
+// 예고 원 하나. 크기가 달라도 굵기는 그대로다. 굵은 원에는 안쪽을 가리키는 화살촉 넷을 단다
+function hoop(x, y, r, w, c, a, tip) {
+  const N = 48, P = (t, q) => [x + Math.cos(t) * q, y + Math.sin(t) * q], band = (h, col, d = 0) => { for (let i = 0; i < N; i++) { const t = i / N * 6.2832, u = (i + 1) / N * 6.2832; poly4([...P(t, r + d - h), ...P(t, r + d + h), ...P(u, r + d + h), ...P(u, r + d - h)], col, a); } };
+  const tri = (g, col) => { for (let i = 0; i < 4; i++) { const t = i * 1.5708 + .785, z = (4 + g) / r, p = P(t, r - w / 2 - 5 - g * 1.4); poly4([...P(t - z, r - w / 2 + .5), ...P(t + z, r - w / 2 + .5), ...p, ...p], col, a); } };
+  if (tip) tri(1.1, INK); band(w / 2 + 1, INK); if (tip) tri(0, c); band(w / 2, c); if (tip) band(.45, '#ffffff', w / 2 - .9);
+}
 class Fight {
   get sw() { return 122; } // 전투는 다른 화면보다 크게 보여 준다
-  constructor() { this.pk = {}; this.st = 0; this.wipe = 9; this.cam = 0; this.w = 0; this.hp = this.maxHp; this.score = 0; this.combo = 0; this.fev = 0; this.fever = 0; this.fevT = 9; this.maxc = 0; this.perf = 0; this.kills = 0; this.coin = 0; this.shown = 0; this.h = { ...IDLE, x: -70, k: 'idle', t: 9, hurt: 0, f: 0, n: 0 }; this.gT = 9; this.gCd = 0; this.guard = 0; this.press = { g: 0, a: 0 }; this.banner = null; this.tut = SAVE.tut ? 0 : 1; this.go = 0; this.next(); if (!this.tut) this.stageName(); }
+  constructor() { this.pk = {}; this.st = 0; this.wipe = 9; this.cam = 0; this.w = 0; this.hp = this.maxHp; this.score = 0; this.combo = 0; this.fev = 0; this.fever = 0; this.fevT = 9; this.fevC = 0; this.finQ = 0; this.fin = null; this.gs = -1; DIM.hold = 0; this.maxc = 0; this.perf = 0; this.kills = 0; this.coin = 0; this.shown = 0; this.h = { ...IDLE, x: -70, k: 'idle', t: 9, hurt: 0, f: 0, n: 0 }; this.gT = 9; this.gCd = 0; this.guard = 0; this.press = { g: 0, a: 0 }; this.banner = null; this.tut = SAVE.tut ? 0 : 1; this.go = 0; this.next(); if (!this.tut) this.stageName(); }
   get sn() { return Math.floor((this.w - 1) / 5); } // 스테이지(0부터). 다섯째마다 보스가 나온다
   stageName() { this.banner = { s: `${this.sn + 1}스테이지  ${STG[this.st].n}`, t: 0, c: '#ffffff' }; }
   enter() { SND.play('fight'); SND.fx('go'); }
   get gy() { return Math.round(SH * .6); } get hx() { return Math.round(SW / 2 - 31 - (this.ox || 0) + this.h.x); } get ex() { return Math.round(SW / 2 + 25 + this.e.x); }
-  next() { this.w++; const id = kindOf(this.w), f = FOE[id], z = this.w; this.f = f; const hp = Math.round(f.hp * TOUGH * (1 + .11 * (z - 1)) * (1 + .38 * this.sn)); this.e = { id, hp, max: hp, sh: hp, ...IDLE, x: 110, k: 'in', t: 0, f: 0, lean: 0, kb: 0, pi: 0, si: 0, poke: 0, gap: this.tut ? 1 : .7 }; this.walk = 1; this.rate = Math.max(.42, 1 - .025 * (z - 1)); this.blk = Math.max(.14, BLOCK - .004 * (z - 1)); this.prf = Math.max(.08, PERF - .002 * (z - 1)); const st = ROAD[this.sn % ROAD.length]; if (st !== this.st) { this.st = st; this.stageName(); } if (f.boss) { this.banner = { s: f.n, t: 0, c: '#ff6a4a', b: 1 }; SND.play('boss'); SND.fx('red'); } else SND.play('fight'); }
+  next() { this.w++; let id = kindOf(this.w); if (this.w > 2 && !FOE[id].boss && this.gs !== this.sn && Math.random() < GOLD) { id = 'gold'; this.gs = this.sn; } const f = FOE[id], z = this.w; this.f = f; const hp = Math.round(f.hp * TOUGH * (1 + .11 * (z - 1)) * (1 + .7 * this.sn)); this.e = { id, hp, max: hp, sh: hp, ...IDLE, x: 110, k: 'in', t: 0, f: 0, lean: 0, kb: 0, pi: 0, si: 0, poke: 0, gap: this.tut ? 1 : .7 }; this.walk = 1; this.rate = Math.max(.42, 1 - .025 * (z - 1)); this.blk = Math.max(.14, BLOCK - .004 * (z - 1)); this.prf = Math.max(.08, PERF - .002 * (z - 1)); const st = ROAD[this.sn % ROAD.length]; if (st !== this.st) { this.st = st; this.stageName(); } if (f.boss) { this.banner = { s: f.n, t: 0, c: '#ff6a4a', b: 1 }; SND.play('boss'); SND.fx('red'); } else SND.play('fight'); if (f.gold) { this.rate = Math.max(this.rate, .8); this.banner = { s: '황금 고블린이 나타났다!', t: 0, c: '#ffe27a' }; SND.fx('coin'); SND.fx('coin', .12); SND.fx('coin', .24); } }
   mul() { return 1 + Math.min(240, this.combo) / 60; }
   add(n) { this.score += Math.round(n * this.mul() * (1 + .15 * this.p('score'))); }
   get lvp() { let c = this.combo, l = 0; for (; l < UP.length; l++) { const n = UP[l] - 5 * this.p('fast'); if (c < n) return [l + 1, c / n, n - c]; c -= n; } return [l + 1, 1, 0]; } // [강화 단계, 다음 단계까지 찬 만큼, 남은 콤보]
@@ -71,16 +81,17 @@ class Fight {
   p(k) { return this.pk[k] | 0; } // 이번 판에 고른 능력의 단계
   get maxHp() { return Math.min(HPMAX, 5 + (SAVE.me.pm.hp | 0) + this.p('heart')); }
   get crit() { return this.p('crit') * .12 + (SAVE.me.pm.crit | 0) * .02; }
-  get mv() { const h = this.h; return moreMv(MOVES[Math.min(MOVES.length, h.up || 1) - 1][Math.max(1, h.n) - 1], h.up > 2 ? this.p('multi3') : this.p('multi')); } // 지금 하는 공격 동작
-  bump(n = 1) { const lv = this.lv, c = this.combo; this.combo += n; if (this.lv > lv) { this.lvT = 0; flash(LV[this.lv - 1][1], .3); sparks(this.hx, this.gy - 22, 24, ['#ffffff', LV[this.lv - 1][1]], 200); SND.fx('kill'); } this.maxc = Math.max(this.maxc, this.combo); this.cT = 0; if (this.p('vamp') && Math.floor(this.combo / 40) > Math.floor(c / 40)) this.heal(); }
+  get mv() { const h = this.h; if (this.fin && h.fin) return this.fin.mv; return moreMv(MOVES[Math.min(MOVES.length, h.up || 1) - 1][Math.max(1, h.n) - 1], h.up > 2 ? this.p('multi3') : this.p('multi')); } // 지금 하는 공격 동작
+  bump(n = 1) { const lv = this.lv, c = this.combo; this.combo += n; if (this.fever > 0) this.fevC += n; if (this.lv > lv) { this.lvT = 0; flash(LV[this.lv - 1][1], .3); sparks(this.hx, this.gy - 22, 24, ['#ffffff', LV[this.lv - 1][1]], 200); SND.fx('kill'); } this.maxc = Math.max(this.maxc, this.combo); this.cT = 0; if (this.p('vamp') && Math.floor(this.combo / 40) > Math.floor(c / 40)) this.heal(); }
   // --- 조작 ---
-  doGuard() { if (this.reward) { if (!this.reward.done) { this.reward.i = (this.reward.i + 1) % 3; SND.fx('tap'); } return; } this.press.g = 1; const h = this.h, e = this.e, atk = h.k === 'atk'; if (this.dead || h.k === 'hurt' || this.freeze === 'a') return; if (this.freeze === 'r') { SND.fx('block'); FXS.shake = 3; this.noG = .8; return; } // 빨간 공격 연습에서는 막기가 안 통한다
+  doGuard() { if (this.reward) { if (!this.reward.done) { this.reward.i = (this.reward.i + 1) % 3; SND.fx('tap'); } return; } this.press.g = 1; if (this.fin) return; const h = this.h, e = this.e, atk = h.k === 'atk'; if (this.dead || h.k === 'hurt' || this.freeze === 'a') return; if (this.freeze === 'r') { SND.fx('block'); FXS.shake = 3; this.noG = .8; return; } // 빨간 공격 연습에서는 막기가 안 통한다
     if (this.gCd > (atk ? GCUT : 0)) { if (atk) this.wantG = .3; return; } // 방금 막은 뒤라면 다시 막을 수 있게 되는 순간에 이어서 막는다
     if (atk) { const m = this.mv, hits = 1 + (m.more ? m.more.length : 0), left = 1 - Math.min(1, h.done / hits); if (e.k === 'stun') e.stunT -= m.add * left; if (!h.done) h.n--; this.next1 = 0; } // 공격을 끊으면 못 때린 만큼 기절 시간을 돌려놓는다
     this.wantG = 0; this.gT = this.gCd > 0 ? this.prf + .001 : 0; /* 기다리지 않고 이어서 막으면 막기는 되지만 '완벽'은 아니다. 두 단추를 마구 눌러 이기지 못하게 */ this.gCd = .3; this.guard = 1; this.h.k = 'guard'; this.h.t = 0; this.freeze = 0; if (this.late) this.land(this.late); }
-  doAttack() { if (this.reward) { this.pick(this.reward.i); return; } this.press.a = 1; const h = this.h, e = this.e; if (h.k === 'atk' && h.done) this.next1 = this.mv.more ? .2 : .12; if (this.dead || h.k === 'hurt' || (h.k === 'atk' && h.t < this.mv.next) || this.walk || this.freeze === 'g') return; const learn = this.freeze === 'r'; this.next1 = 0; this.freeze = 0; h.n = e.k === 'stun' || h.k === 'atk' ? h.n % 3 + 1 : 1; h.k = 'atk'; h.t = 0; h.done = 0; h.up = this.lv; e.stunT += this.mv.add; SND.fx('swing'); if (learn) { SAVE.red = 2; keep(); } if (learn || this.late && this.late.r) { h.done = 1; this.counter(); } }
+  doAttack() { if (this.reward) { this.pick(this.reward.i); return; } this.press.a = 1; if (this.fin) return; const h = this.h, e = this.e; if (h.k === 'atk' && h.done) this.next1 = this.mv.more ? .2 : .12; if (this.dead || h.k === 'hurt' || (h.k === 'atk' && h.t < this.mv.next) || this.walk || this.freeze === 'g') return; const learn = this.freeze === 'r'; this.next1 = 0; this.freeze = 0; h.n = e.k === 'stun' || h.k === 'atk' ? h.n % 3 + 1 : 1; h.k = 'atk'; h.t = 0; h.done = 0; h.up = this.lv; e.stunT += this.mv.add; SND.fx('swing'); if (learn) { SAVE.red = 2; keep(); } if (learn || this.late && this.late.r) { h.done = 1; this.counter(); } }
   // --- 내 공격이 닿는 순간 ---
   strike() {
+    if (this.fin) { this.finHit(); return; }
     const e = this.e, h = this.h, x = this.ex - 6, y = this.gy - 20 * this.f.k; if (h.up === 5) { const m = this.mv, n = h.done - 1; fistBlast(h.n, n, n >= (m.more ? m.more.length : 0), this.hx, this.gy); } if (e.k === 'dead' || e.k === 'in') return; const cur = e.k === 'wind' ? this.cur() : null;
     if ((cur && cur.r && e.T - e.t < .24) || (this.late && this.late.r)) { this.counter(); return; }
     const crit = Math.random() < this.crit, m = this.mv, n = h.done - 1, last = !m.more || n >= m.more.length, big = last ? m.big || 0 : 0, multi = !!m.more, hot = h.up > 3, d = Math.round(this.pow() * m.pow * (last && m.lastPow || 1) * LV[h.up - 1][0] * rn(.9, 1.12) * (crit ? 2 : 1)), free = e.k !== 'stun';
@@ -91,8 +102,21 @@ class Fight {
   }
   pow() { return 13 * (1 + .2 * this.p('atk')) * (1 + .04 * (SAVE.me.pm.atk | 0)); }
   heal() { const m = this.maxHp; if (this.hp >= m) return; this.hl = [this.hp, time]; this.hp = this.hp + 1; float('체력 +1', this.hx + 24, this.gy - 50, 20, '#ff8a9a'); sparks(this.hx, this.gy - 22, 12, ['#ff8a9a', '#ffffff', '#ffd0d8'], 110); }
-  charge(n) { if (this.fever > 0 || this.tut) return; this.fev = Math.min(FEVER.need, this.fev + n); this.fevT = 0; if (this.fev >= FEVER.need) this.startFever(); }
-  startFever() { this.fev = 0; this.fever = FEVER.time; this.banner = { s: `피버타임! 콤보 ${FEVER.mul}배`, t: 0, c: '#ffe27a' }; flash('#ffb81a', .25); wave(this.hx, this.gy - 22, 1, 170); SND.fx('best'); buzz([30, 20, 60]); }
+  charge(n) { if (this.fever > 0 || this.finQ || this.fin || this.tut) return; this.fev = Math.min(FEVER.need, this.fev + n); this.fevT = 0; if (this.fev >= FEVER.need) this.startFever(); }
+  startFever() { this.fev = 0; this.fevC = 0; this.fever = FEVER.time; this.banner = { s: `피버타임! 콤보 ${FEVER.mul}배`, t: 0, c: '#ffe27a' }; flash('#ffb81a', .25); wave(this.hx, this.gy - 22, 1, 170); SND.fx('best'); buzz([30, 20, 60]); }
+  // 피버 마무리 일격: 피버가 끝나면 적과 시간이 멈추고, 기사가 힘을 모아 피버 동안 쌓은 콤보만큼 센 한 방을 날린다
+  startFin() {
+    const h = this.h, e = this.e, m = MOVES[this.lv - 1][2]; this.finQ = 0; this.guard = 0; this.wantG = 0; this.next1 = 0; this.late = null; h.k = 'idle'; h.n = 0; e.glint = 0; if (e.k !== 'stun') { e.k = 'gap'; e.t = 0; e.poke = 0; e.gap = .8; }
+    this.fin = { t: 0, c: this.fevC, mv: { ...m, hit: m.more ? m.more[m.more.length - 1] : m.hit, more: null, end: m.end + .12, add: 0 } }; DIM.hold = .62; this.banner = { s: '피버 마무리 일격!', t: 0, c: '#ffe27a' }; SND.fx('red'); part({ x: this.hx, y: this.gy - 22, img: 'ring', k: 1.5, gr: -3, l: .42, c: '#ffd23f' });
+  }
+  stepFin(dt) {
+    const f = this.fin, h = this.h; f.t += dt; if (!f.go && f.t >= FINISH.wait) { f.go = 1; h.fin = 1; h.n = 3; h.up = this.lv; h.k = 'atk'; h.t = 0; h.done = 0; SND.fx('swing'); }
+    if (f.go && h.k !== 'atk') { h.fin = 0; h.n = 0; this.fin = null; DIM.hold = 0; }
+  }
+  finHit() {
+    const f = this.fin, e = this.e, x = this.ex - 4, y = this.gy - 22 * this.f.k, lv = this.lv, m = MOVES[lv - 1][2], d = Math.round(this.pow() * LV[lv - 1][0] * m.pow * ((m.more ? m.more.length : 0) + (m.lastPow || 1)) * (1 + FINISH.per * Math.min(FINISH.max, f.c))); if (e.k === 'dead' || e.k === 'in') return;
+    if (lv === LV.length) fistBlast(3, 0, 0, this.hx, this.gy); this.hurt(d); this.add(100); e.f = .16; e.kb = 22; e.sq = 1; FXS.stop = .22; FXS.shake = 14; FXS.zm = 1.12; flash('#fff0c0', .5); burst(x, y, 2.7, 'b'); wave(x, y, 1.6, 260); hitNum(d, x, y - 10, 3, 'c'); sparks(x, y, 26, ['#ffffff', '#ffd23f'], 260); debris(x, this.gy - 4, 18, ['#ffb03a', '#ffe9a0', '#8f7f6a'], 200); dust(this.ex - 8, this.gy, 10); SND.fx('kill'); SND.fx('heavy'); buzz([60, 30, 80]);
+  }
   hurt(d) { const e = this.e; this.bump(this.fever > 0 ? FEVER.mul : 1); e.hp -= d; if (e.hp > 0 && this.p('exec') && !this.f.boss && e.hp < e.max * .05) { e.hp = 0; float('마무리!', this.ex, this.gy - 52 * this.f.k, 24, '#ffb0a0'); } if (e.hp <= 0) this.kill(); }
   counter() { this.late = null; this.h.done = 9; const e = this.e, x = this.ex - 8, y = this.gy - 22 * this.f.k; this.perf++; this.add(80); this.redTip = 0; const d = Math.round(this.pow() * 2.4); this.hurt(d); FXS.stop = .16; FXS.shake = 9; FXS.zm = 1.08; wave(x, y, 1.2); flash('#fff0d0', .5); SND.fx('heavy'); SND.fx('parry'); buzz(50); debris(x, y, 22, ['#ff5a3a', '#ffd23f', '#ffffff'], 170); sparks(x, y, 18, ['#ff8a5a', '#ffffff']); float('반격!', x, y - 34, 30, '#ff8a5a'); hitNum(d, x, y - 8, 1.9, 'r'); burst(x, y, 1.25, 'b'); if (e.hp > 0) this.stun(2); }
   // 보스의 체력이 절반 아래로 내려가면 한 번 분노한다: 공격이 빨라지고 속임수가 늘지만, 쓰러뜨리면 점수와 코인을 더 준다
@@ -104,7 +128,7 @@ class Fight {
     this.miss = (this.miss | 0) + 1; e.k = 'gap'; e.t = 0; e.poke = 0; e.gap = rn(.35, .7) * this.rate + .1; float('버텼다', x, y + 6, 18, '#c9d2e0');
   }
   stun(t) { const e = this.e; if (e.k === 'dead') return; e.k = 'stun'; e.t = 0; e.stunT = t * (1 + .2 * this.p('stun')); this.h.n = 0; e.glint = 0; }
-  kill() { const e = this.e, x = this.ex, y = this.gy - 18 * this.f.k, b = this.f.boss; e.k = 'dead'; e.t = 0; e.f = .2; this.kills++; this.add(100 + this.w * 10 + (b ? 400 : 0) + (e.rage ? 300 : 0)); let c = (b ? 25 : 4) + (e.rage ? 15 : 0) + Math.ceil(this.w * .8); c = Math.round(c * (1 + .1 * this.p('coin')) * (1 + .1 * (SAVE.me.pm.coin | 0))); this.coin += c; FXS.stop = b ? .3 : .17; FXS.slow = b ? .7 : .25; FXS.shake = b ? 13 : 8; FXS.zm = 1.1; wave(x, y, 1.4, 230); if (b) wave(x, y, 1, 130); flash('#ffffff', .42); SND.fx('kill'); buzz(b ? [60, 30, 90] : 45); debris(x, y, b ? 60 : 28, [this.f.c[0], this.f.c[1], '#ffffff', '#ffd23f'], 190); for (let i = 0; i < Math.min(16, 3 + c / 3); i++) part({ x, y, vx: rn(-70, 40), vy: rn(-190, -90), g: 330, img: 'coin', k: 1, l: rn(.7, 1.1), fl: this.gy + rn(-2, 10) }); SND.fx('coin', .25); this.heal(); if (this.tut) { this.tut = 0; SAVE.tut = 1; keep(); this.banner = { s: '이제 실전이에요!', t: 0, c: '#ffd23f' }; } }
+  kill() { const e = this.e, x = this.ex, y = this.gy - 18 * this.f.k, b = this.f.boss; e.k = 'dead'; e.t = 0; e.f = .2; this.kills++; this.add(100 + this.w * 10 + (b ? 400 : 0) + (e.rage ? 300 : 0)); let c = (b ? 25 : this.f.gold ? 20 : 4) + (e.rage ? 15 : 0) + Math.ceil(this.w * .8); c = Math.round(c * (1 + .1 * this.p('coin')) * (1 + .1 * (SAVE.me.pm.coin | 0))); this.coin += c; FXS.stop = b ? .3 : .17; FXS.slow = b ? .7 : .25; FXS.shake = b ? 13 : 8; FXS.zm = 1.1; wave(x, y, 1.4, 230); if (b) wave(x, y, 1, 130); flash('#ffffff', .42); SND.fx('kill'); buzz(b ? [60, 30, 90] : 45); debris(x, y, b ? 60 : 28, [this.f.c[0], this.f.c[1], '#ffffff', '#ffd23f'], 190); for (let i = 0; i < Math.min(16, 3 + c / 3); i++) part({ x, y, vx: rn(-70, 40), vy: rn(-190, -90), g: 330, img: 'coin', k: 1, l: rn(.7, 1.1), fl: this.gy + rn(-2, 10) }); SND.fx('coin', .25); this.heal(); if (this.tut) { this.tut = 0; SAVE.tut = 1; keep(); this.banner = { s: '이제 실전이에요!', t: 0, c: '#ffd23f' }; } }
   cur() { return this.e.pat && this.e.pat[this.e.si]; }
   // --- 적의 공격이 닿는 순간 ---
   land(a) {
@@ -121,16 +145,16 @@ class Fight {
   step(raw) {
     chaseStep(this, raw); this.cT = (this.cT || 0) + raw; this.lvT = (this.lvT ?? 9) + raw; this.shown = mix(this.shown, this.score, Math.min(1, raw * 12)); if (this.score - this.shown < 1) this.shown = this.score; if (this.banner && (this.banner.t += raw) > 1.7) this.banner = null; if (this.redTip > 0) this.redTip -= raw; if (this.noG > 0) this.noG -= raw;
     this.h.f = Math.max(0, this.h.f - raw); this.e.f = Math.max(0, this.e.f - raw); for (const k in this.press) this.press[k] = Math.max(0, this.press[k] - raw * 6); let dt = raw; if (FXS.stop > 0) { FXS.stop -= raw; dt = 0; } else if (FXS.slow > 0) { FXS.slow -= raw; dt *= .3; } if (this.freeze) dt = 0; stepFx(dt, raw); if (!dt) return; this.tm = (this.tm || 0) + dt;
-    if (this.reward) { this.stepReward(raw); return; } this.wipe += raw; const h = this.h, e = this.e; h.t += dt * (h.k === 'atk' ? FAST[h.n === 3 ? 1 : 0] : 1); if (this.next1 > 0) { this.next1 -= dt; if (h.k !== 'atk' || e.k === 'dead') this.next1 = 0; else if (h.t >= this.mv.next) this.doAttack(); } this.gT += dt; this.gCd = Math.max(0, this.gCd - dt); if (this.wantG > 0) { this.wantG -= dt; if (this.gCd <= (h.k === 'atk' ? GCUT : 0)) this.doGuard(); } h.push = (h.push || 0) * Math.exp(-dt * 9); e.kb *= Math.exp(-dt * 8); e.sq = (e.sq || 0) * Math.exp(-dt * 12); e.sh = mix(e.sh, Math.max(0, e.hp), Math.min(1, dt * 5)); if (this.guard && this.gT > this.blk) { this.guard = 0; if (h.k === 'guard') h.k = 'idle'; } h.ouch = (h.ouch ?? 9) + dt; if (h.k === 'par' && h.t > .27) h.k = 'idle'; if (h.k === 'atk') { const m = this.mv; if (!h.done && h.t > m.hit) { h.done = 1; this.strike(); } else if (h.done && m.more && h.t > m.more[h.done - 1]) { h.done++; if (e.k === 'stun') { SND.fx('swing'); this.strike(); } } if (h.t > m.end) h.k = 'idle'; } if (h.k === 'hurt' && h.t > .34 && !this.dead) h.k = 'idle';
+    if (this.reward) { this.stepReward(raw); return; } this.wipe += raw; const h = this.h, e = this.e; h.t += dt * (h.k === 'atk' ? FAST[h.n === 3 ? 1 : 0] : 1); if (this.next1 > 0) { this.next1 -= dt; if (h.k !== 'atk' || e.k === 'dead') this.next1 = 0; else if (h.t >= this.mv.next) this.doAttack(); } this.gT += dt; this.gCd = Math.max(0, this.gCd - dt); if (this.wantG > 0) { this.wantG -= dt; if (this.gCd <= (h.k === 'atk' ? GCUT : 0)) this.doGuard(); } h.push = (h.push || 0) * Math.exp(-dt * 9); e.kb *= Math.exp(-dt * 8); e.sq = (e.sq || 0) * Math.exp(-dt * 12); e.sh = mix(e.sh, Math.max(0, e.hp), Math.min(1, dt * 5)); if (this.guard && this.gT > this.blk) { this.guard = 0; if (h.k === 'guard') h.k = 'idle'; } h.ouch = (h.ouch ?? 9) + dt; if (h.k === 'par' && h.t > .27) h.k = 'idle'; if (h.k === 'atk') { const m = this.mv; if (!h.done && h.t > m.hit) { h.done = 1; this.strike(); } else if (h.done && m.more && h.t > m.more[h.done - 1]) { h.done++; if (e.k !== 'dead') { SND.fx('swing'); this.strike(); } } if (h.t > m.end) h.k = 'idle'; } if (h.k === 'hurt' && h.t > .34 && !this.dead) h.k = 'idle';
     if (this.dead) { if (h.t > 1.5 && !this.go) { this.go = 1; finish(this); } return; }
     if (this.walk) { const v = 95; this.cam += v * dt; this.ox = mix(this.ox || 0, this.f.boss ? 7 : 0, Math.min(1, dt * 4)); h.x = mix(h.x, 0, Math.min(1, dt * 4)); e.x -= v * dt * 1.15; if (Math.random() < dt * 14) dust(this.hx - 4, this.gy, 1); if (e.x <= 0) { e.x = 0; this.walk = 0; e.k = 'gap'; e.t = 0; } return; }
-    if (this.fever > 0 && e.k !== 'dead') this.fever = Math.max(0, this.fever - dt); this.fevT += dt; e.t += dt; const B = this.late; if (B) { this.lateT += dt; if (this.lateT > LATE) { this.lateT = 0; this.land(B); } return; }
+    if (this.fever > 0 && e.k !== 'dead' && (this.fever -= dt) <= 0) { this.fever = 0; this.finQ = 1; } this.fevT += dt; if (this.finQ && !this.late && !this.guard && !this.freeze && e.k !== 'dead' && (h.k === 'idle' || h.k === 'par')) this.startFin(); if (this.fin) { this.stepFin(dt); if (e.k !== 'dead') return; } e.t += dt; const B = this.late; if (B) { this.lateT += dt; if (this.lateT > LATE) { this.lateT = 0; this.land(B); } return; }
     if (e.k === 'gap') { if (this.f.boss && !e.rage && e.hp > 0 && e.hp < e.max * .5) this.enrage(); if (e.t > e.gap) { let L = PAT[e.id]; if (this.w < 4) L = L.filter(p => !p.some(a => a.r)); e.pat = this.tut ? [w_(1)] : pick(L); if (e.rage && !e.pat[0].f && !e.pat[0].r && Math.random() < .35) e.pat = [w_(.5, { f: 1 }), ...e.pat]; e.si = 0; e.good = 0; this.wind(); } }
     else if (e.k === 'wind') { const a = this.cur(), left = e.T - e.t; if (!e.glint && left < .24 && !a.f) { e.glint = 1; SND.fx('cue'); } if (this.tut && left < .05 && !this.guard) { this.freeze = 'g'; return; } if (a.r && SAVE.red < 2 && left < .16 && h.k !== 'atk' && h.k !== 'hurt') { this.guard = 0; if (h.k === 'guard') h.k = 'idle'; this.freeze = 'r'; return; } // 처음 만난 빨간 공격은 멈추고 방법을 알려 준다
       if (e.t >= e.T) { e.glint = 0; if (a.f) { e.si++; this.wind(); return; } e.k = 'hit'; e.ht = 0; SND.fx('swing'); this.lateT = 0; const ok = a.r ? 0 : this.guard && this.gT <= this.blk; if (ok) this.land(a); else this.late = a; e.t = 0; } }
     else if (e.k === 'rec') { if (e.t > .06) { e.si++; this.wind(); } }
     else if (e.k === 'stun') { if (this.tut && e.t > .15 && !h.n) { this.freeze = 'a'; return; } if (e.t > e.stunT) { e.k = 'gap'; e.t = 0; e.poke = 0; e.gap = rn(.25, .8) * this.rate + .1; } }
-    else if (e.k === 'dead' && e.t > (this.f.boss ? 1 : .5)) { if (this.f.boss) { h.k = 'idle'; this.reward = { t: 0, c: rollPerks(this.pk), i: 1, done: 0 }; SND.fx('best'); } else this.next(); }
+    else if (e.k === 'dead' && !this.fin && e.t > (this.f.boss || this.f.gold ? 1 : .5)) { if (this.f.boss || this.f.gold) { h.k = 'idle'; this.reward = { t: 0, c: rollPerks(this.pk), i: 1, done: 0 }; SND.fx('best'); } else this.next(); }
   }
   // --- 보스 보상 고르기 ---
   stepReward(raw) { const R = this.reward; R.t += raw; if (R.done && (R.pt += raw) > .85) { this.reward = null; this.wipe = 0; this.next(); } }
@@ -139,7 +163,7 @@ class Fight {
     if (c.k === 'bag') this.coin += 200; else if (c.pm) { SAVE.me.pm[c.k] = (SAVE.me.pm[c.k] | 0) + 1; push(); } else this.pk[c.k] = this.p(c.k) + 1; if (c.k === 'heart' || c.k === 'hp') this.hp = this.maxHp;
   }
   rewardUI() {
-    const R = this.reward, a = cl(R.t / .3, 0, 1), ch = 104, gp = 9, y0 = Math.max(150, H * .5 - (ch * 3 + gp * 2) / 2 + 6); hits = []; rect(0, 0, W, H, '#0a0807', .66 * a); const k = bk(cl(R.t / .35, 0, 1)); text(`${this.sn + 1}스테이지 돌파!`, W / 2, y0 - 50, 31 * Math.max(.2, k), '#fff0a8', { al: 'c', ol: INK, olw: 3.6, c2: '#f0a030' }); text('능력을 하나 고르세요', W / 2, y0 - 20, 16, CREAM, { al: 'c', ol: INK });
+    const R = this.reward, a = cl(R.t / .3, 0, 1), ch = 104, gp = 9, y0 = Math.max(150, H * .5 - (ch * 3 + gp * 2) / 2 + 6); hits = []; rect(0, 0, W, H, '#0a0807', .66 * a); const k = bk(cl(R.t / .35, 0, 1)); text(this.f.gold ? '황금 고블린을 잡았다!' : `${this.sn + 1}스테이지 돌파!`, W / 2, y0 - 50, (this.f.gold ? 27 : 31) * Math.max(.2, k), '#fff0a8', { al: 'c', ol: INK, olw: 3.6, c2: '#f0a030' }); text('능력을 하나 고르세요', W / 2, y0 - 20, 16, CREAM, { al: 'c', ol: INK });
     R.c.forEach((c, i) => {
       const q = eo(cl((R.t - .15 - i * .1) / .35, 0, 1)), on = R.done && R.i === i, off = R.done && !on, z = off ? 1 - eo(cl(R.pt / .3, 0, 1)) : 1; if (z <= 0 || q <= 0) return; const v = perkInfo(c, this.pk), G = [['#9fb0c4', '일반'], ['#c79aff', '희귀'], ['#ffc23a', '영구']][v.g], x = 16 + (1 - q) * 80 + (off ? 60 * (1 - z) : 0), y = y0 + i * (ch + gp) - (on ? 5 * Math.sin(Math.min(1, R.pt / .25) * 3.14) : 0), w = W - 32, al = Math.min(q, z);
       const hot = hit(16, y0 + i * (ch + gp), w, ch, () => this.pick(i)) || KEYS.on && R.i === i && !R.done || on; if (hot) rect(x - 4, y - 4, w + 8, ch + 8, G[0], (.75 + .25 * Math.sin(time * 9)) * al); rect(x + 4, y + ch - 1, w - 8, 4, '#0a0807', .5 * al); n9('paper', x, y, w, ch, UK, { a: al }); rect(x + 9, y + 9, 5, ch - 18, G[0], al);
@@ -148,7 +172,13 @@ class Fight {
     });
     if (R.t > .7 && !R.done) text(KEYS.on ? 'F 키로 옮기고 J 키로 고르기' : '카드를 눌러 고르세요', W / 2, y0 + 3 * (ch + gp) + 20, 14, CREAM, { al: 'c', ol: INK, a: .7 + .3 * Math.sin(time * 5) });
   }
-  wind() { const e = this.e, a = this.cur(); e.k = 'wind'; e.t = 0; const f = e.pat[e.si - 1]; e.T = Math.max((e.si && !f.f ? QUICK[1] : QUICK[0]) * (1 - .07 * this.sn), a.w * this.rate); e.glint = 0; if (a.r) SND.fx('red'); }
+  wind() { const e = this.e, a = this.cur(); e.k = 'wind'; e.t = 0; e.T = this.windT(e.si); e.glint = 0; if (a.r) SND.fx('red'); }
+  windT(i) { const L = this.e.pat, b = L[i - 1], q = L[i].f ? QUICK.fake : b && b.f ? QUICK.after : i ? QUICK.more : QUICK.first; return Math.max(q * (1 - QUICK.down * this.sn), L[i].w * this.rate); }
+  // 지금 예고 원의 크기. 줄어드는 빠르기가 늘 같아서 눈으로 박자를 잴 수 있다. 속임수는 닿을 듯 줄다가 다시 커지고, 그다음 원은 1.5배 빠르게 줄어든다
+  ringK() {
+    const e = this.e, a = this.cur(), b = e.pat[e.si - 1], left = e.T - e.t; if (!a.f) return RING.hit + (b && b.f ? RING.v * RING.fake * left : Math.min(RING.max - RING.hit, RING.v * left));
+    const u = e.t / e.T, lo = RING.hit + RING.v * RING.gap + .06, k0 = Math.max(lo, Math.min(RING.max, RING.hit + RING.v * e.T)); return u < RING.turn ? mix(k0, lo, u / RING.turn) : mix(lo, RING.hit + RING.v * RING.fake * this.windT(e.si + 1), eo((u - RING.turn) / (1 - RING.turn)));
+  }
   // --- 그리기 ---
   hero(x, y) {
     const h = this.h, t = this.tm || 0; let p = loopAt(ANI.idle, t * 10), o = {}, sl; if (this.walk) { p = loopAt(ANI.walk, t * 20); }
@@ -170,24 +200,30 @@ class Fight {
     if (a) { const left = e.T - e.t, k = eo(cl(e.t / Math.min(.3, e.T * .6), 0, 1)), z = a.f ? 0 : cl(1 - left / .07, 0, 1); for (const q in B) o[q] = mix(mix(o[q] || 0, B[q] * (a.h ? 1.12 : 1), k), E[q], z * z); o.dx = mix(4 * k, -9, z); o.sx = 1 - .05 * k * (1 - z) + .1 * z; o.sy = 1 + .06 * k * (1 - z) - .06 * z; if (a.r) { o.f = .2 + .16 * Math.sin(t * 30); o.fc = '#ff2a1a'; } if (left < .24) o.dx += Math.sin(t * 90) * .8; }
     if (e.k === 'hit' || e.k === 'rec') { Object.assign(o, E); o.dx = -9; o.arc = 1; } if (this.late) o.arc = 1;
     if (e.k === 'stun') { o = { arm: 95, wa: 120, lean: -14 + Math.sin(e.t * 12) * 4, head: -12 + Math.sin(e.t * 9) * 8, hy: 1 }; } if (e.k === 'dead') { const k = cl(e.t / .5, 0, 1); o.lean = -95 * eo(k); o.dx = 34 * eo(k); o.hop = Math.sin(k * 3.14) * 20; o.a = 1 - cl((k - .6) / .4, 0, 1); }
+    if (f.gold && e.k !== 'dead') for (let i = 0; i < 5; i++) { const v = (t * .8 + i * .37) % 1; spr('spark', x + Math.sin(i * 2.4 + Math.floor(t * .8 + i * .37)) * 17 * f.k, y - (8 + i * 9) * f.k, { mid: 1, k: .75 * Math.sin(v * 3.14), c: '#fff3b0', rot: v }); } // 금빛 반짝임
     if (e.rage && e.k !== 'dead') { const q = .5 + .5 * Math.sin(t * 9); spr('glow', x, y - 24 * f.k, { mid: 1, k: f.k * (1.5 + .12 * q), c: '#8a2aff', a: .6, ad: 1 }); for (let i = 0; i < 20; i++) { const v = (t * (1.1 + i % 3 * .3) + i * .377) % 1, X = x + Math.sin(i * 2.4) * 24 * f.k + Math.sin(t * 5 + i) * 2, z = Math.ceil(3 * (1 - v)); rect(Math.round(X), Math.round(y - 2 - v * 58 * f.k), z, z, i % 3 ? '#a23aff' : '#f0a0ff', 1 - v, 1); } } // 빨간 공격 신호와 헷갈리지 않게 보랏빛 기운을 두른다
     if (e.f > 0) { o.f = 1; o.fc = '#ffffff'; } o.sx = (o.sx || 1) * (1 - .14 * (e.sq || 0)); o.sy = (o.sy || 1) * (1 + .1 * (e.sq || 0)); if (e.sq > 0 && e.k !== 'dead') { o.lean = (o.lean || 0) - 11 * e.sq; o.head = (o.head || 0) - 9 * e.sq; } /* 맞으면 몸이 뒤로 젖혀진다 */ const X = Math.round(x + (e.kb || 0) + (o.dx || 0)); spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3 * (o.a ?? 1), k: f.k }); if (a) { const z = cl(e.t / e.T, 0, 1); spr('glow', X, y - 18 * f.k, { mid: 1, c: a.r ? '#ff2a1a' : '#ff9a2a', a: a.r ? .8 : .25 + .4 * z, ad: 1, k: f.k * (1 + .35 * z) }); } { const w = o.wa - IDLE.wa; o.wr = w < 0 ? Math.max(-54, w * .62) : Math.min(100, w); } // 뒤로 젖힐 때는 무기가 얼굴을 가리지 않을 만큼만 세운다
      const g = rig(e.id, X, y, -1, o); this.top = y - f.top * f.k;
     if (o.arc) arc(X - 2, y - 17 * f.k, 36 * f.k, 180 + 165, 180 - 32, 10 * f.k, this.late && this.late.r ? '#ff8a6a' : '#ffffff', .9); if (a) this.warn(a, g, X, y);
     if (e.k === 'stun') for (let i = 0; i < 3; i++) { const z = e.t * 6 + i * 2.1; spr('spark', X + 3 + Math.cos(z) * 11 * f.k, y - (f.top - 2) * f.k + Math.sin(z) * 3, { mid: 1, k: .6, c: '#ffe08a' }); }
   }
-  // 공격 예고: 무기 끝에 기운이 모이고, 고리가 기사에게 조여 온다. 고리가 점선에 닿는 순간이 맞는 순간이다. 속임수는 고리가 도중에 흩어진다
+  // 공격 예고: 무기 끝에 기운이 모이고, 큰 원 두 개가 차례로 기사에게 조여 온다. 가는 원이 먼저 점선에 닿아 준비를 알리고, 굵은 원이 닿는 순간이 맞는 순간이다
   warn(a, g, X, y) {
     const e = this.e, left = e.T - e.t, z = cl(e.t / e.T, 0, 1), hx = this.hx + 10, hy = y - 19, c = a.r ? '#ff3a24' : left < this.prf ? '#ffffff' : left < .24 ? '#ffe23a' : '#ffb02a', fk = a.f ? cl((.6 - z) / .15, 0, 1) : 1, now = left < .24 && !a.f, bl = Math.sin(e.t * 46) > 0, gx = cl(g[0], 9, SW - 9), gy = g[1]; // 무기 끝을 따라간다
-    if (fk > 0) { const k = .62 + 1.5 * Math.min(1, left / .75); spr('tgt', hx, hy, { mid: 1, k: .62, rot: e.t * 1.2, c, a: .9 * fk }); if (now) spr('glow', hx, hy, { mid: 1, k: 1.25, c, a: .55, ad: 1 }); spr('apr', hx, hy, { mid: 1, k: k + (a.f ? .5 * (1 - fk) : 0), rot: -left * 1.6 + .785, c, a: Math.min(1, .35 + z * .9) * fk }); if (now) spr('apr', hx, hy, { mid: 1, k: k + .05, rot: -left * 1.6 + .785, c: '#ffffff', a: bl ? .6 : 0, f: 1, ad: 1 }); }
+    const k = this.ringK(), back = a.f && e.t / e.T > RING.turn, b = e.pat[e.si - 1], k1 = k - RING.gap * RING.v * (b && b.f ? RING.fake : 1), R = 31, q = b && b.f ? 1 : cl(e.t / .1, 0, 1), rc = back ? '#8fe8ff' : c, tap = now ? cl(1 - (RING.gap - left) / .14, 0, 1) : 0;
+    spr('tgt', hx, hy, { mid: 1, k: RING.hit * (1 + .1 * tap), rot: e.t * 1.2, c: now ? '#ffffff' : c, a: .95 }); if (now) spr('glow', hx, hy, { mid: 1, k: 1.25, c, a: .55, ad: 1 });
+    if (k1 > RING.hit) hoop(hx, hy, k1 * R, 1.5, back ? '#8fe8ff' : '#fff3d0', .9 * q); // 첫째 원: 닿으면 준비하라는 신호
+    hoop(hx, hy, k * R, now ? 4.2 : 3.4, rc, q, 1); // 둘째 원: 닿는 순간이 맞는 순간
     for (let i = 0; i < 7; i++) { const q = (e.t * 2.6 + i / 7) % 1, n = i * 2.4 + 1, r = 20 * (1 - q); line(gx + Math.cos(n) * r, gy + Math.sin(n) * r, gx + Math.cos(n) * (r + 5 * (1 - q) + 1), gy + Math.sin(n) * (r + 5 * (1 - q) + 1), 1.2, c, q * fk, .5); }
     spr('glow', gx, gy, { mid: 1, k: .3 + .4 * z, c, a: .8 * fk, ad: 1 }); if (now) { const q = 1 - left / .24, s = Math.sin(Math.min(1, q * 1.25) * 3.14); spr('flare', gx, gy, { mid: 1, k: .5 + 1.5 * s, rot: .3 + q * .9, c, ad: .5 }); spr('flare', gx, gy, { mid: 1, k: .3 + .9 * s, rot: .3 + q * .9, c: '#ffffff', ad: .3 }); }
   }
   draw() {
-    const y = this.gy; ground(this.st, this.cam, y); if (DIM.v > .01) rect(0, 0, SW, SH, '#0c0d11', DIM.v); drawBlasts(1); if (this.fever > 0) this.feverAura(this.hx, y); this.hero(this.hx, y); this.foe(this.ex, y); drawBlasts(); slash(...this.sl.slice(0, 2), y, ...this.sl.slice(2)); drawBursts(); drawParts(); weather(this.st);
+    const y = this.gy; ground(this.st, this.cam, y); if (DIM.v > .01) rect(0, 0, SW, SH, '#0c0d11', DIM.v); drawBlasts(1); if (this.fever > 0) this.feverAura(this.hx, y); if (this.fin && !this.fin.go) this.finAura(this.hx, y); this.hero(this.hx, y); this.foe(this.ex, y); drawBlasts(); slash(...this.sl.slice(0, 2), y, ...this.sl.slice(2)); drawBursts(); drawParts(); weather(this.st);
   }
   // 피버 동안 기사 발밑에서 불꽃 몇 점만 천천히 오른다
   feverAura(x, y) { const a = Math.min(1, this.fever / .4); spr('glow', x, y - 20, { mid: 1, k: 1.7, c: '#ff8a1a', a: .5 * a, ad: 1 }); for (let i = 0; i < 8; i++) { const v = (time * .7 + i * .377) % 1, z = Math.ceil(3 * (1 - v)); rect(Math.round(x + Math.sin(i * 2.4) * 19), Math.round(y - 2 - v * 44), z, z, '#ffb81a', a * (1 - v), 1); } }
+  // 마무리 일격을 모으는 동안 금빛 줄기가 기사에게 빨려 든다
+  finAura(x, y) { const k = cl(this.fin.t / FINISH.wait, 0, 1), cy = y - 20; spr('glow', x, cy, { mid: 1, k: .8 + 1.8 * k, c: '#ffb81a', a: .9 * k, ad: 1 }); for (let i = 0; i < 12; i++) { const q = (k * 1.6 + i * .377) % 1, a = i * 2.4, r = 62 * (1 - q) + 8; line(x + Math.cos(a) * r, cy + Math.sin(a) * r, x + Math.cos(a) * (r + 12 * (1 - q)), cy + Math.sin(a) * (r + 12 * (1 - q)), 1.6, i % 2 ? '#ffd23f' : '#ffffff', q, .4); } }
   // 피버 게이지: 왼쪽 아래에 세로로 선 불기둥. 기사를 가리지 않게 발밑보다 아래에 둔다. 아래 화로에서 불이 차오르고, 피버가 되면 남은 시간만큼 줄어든다. 오래 켜져 있으므로 번쩍이거나 튀는 것은 넣지 않는다
   feverUI(y) {
     const on = this.fever > 0, v = on ? this.fever / FEVER.time : this.fev / FEVER.need, f = this.fevG = on ? v : mix(this.fevG ?? 0, v, .2), hit = Math.max(0, 1 - this.fevT / .2), a = Math.min(1, this.fever / .4), near = !on && v > .8, hot = on || near;
@@ -202,6 +238,7 @@ class Fight {
     box(17, y0 - 8, 10, INK); box(15, y0 - 6, 6, '#d9962e'); box(15, y0 - 6, 2, '#ffd97a'); for (const d of [-1, 1]) { rect(X + d * 14 - 3, y0 - 14, 6, 8, INK); rect(X + d * 14 - 1, y0 - 12, 2, 6, '#ffd97a'); } // 뿔 달린 윗부분
     box(20, y1 - 2, 9, INK); box(18, y1, 5, '#d9962e'); box(18, y1, 2, '#ffd97a'); box(17, y1 + 5, 15, INK); box(15, y1 + 7, 11, '#5a3a2e'); box(15, y1 + 7, 3, '#8a5a3c'); box(11, y1 + 18, 7, INK); box(9, y1 + 19, 4, '#d9962e'); // 화로
     const fl = (Y, k, n) => spr('fl' + Math.floor(time * 7 + n) % 3, X, Y, { mid: 1, k }); fl(y1 + 1, 1.5 + .5 * f + .5 * hit + (hot ? .25 * p : 0), 0); if (hot) fl(y0 - 16, (on ? 1.7 : 1.1) + .25 * p, 1); // 화로의 불, 가득 차 가면 꼭대기에도 불이 붙는다
+    if (on) text('쌓은 콤보 ' + this.fevC, X + 25, y1 + 1, 13, '#ffd97a', { ol: INK });
     text(on ? Math.ceil(this.fever) + '초' : near ? '피버 직전!' : '피버', X + 25, y1 + 19, hot ? 18 : 16, hot ? '#ffffff' : '#ffd97a', { ol: INK });
   }
   // 콤보와 강화 단계: 콤보가 쌓이면 세로로 선 칼날이 아래부터 차오르고, 칼끝까지 차면 다음 단계가 된다
