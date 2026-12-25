@@ -1,6 +1,6 @@
 # 프레임마다 투구, 칼, 방패, 망토를 떼어 내고 한 장의 그림으로 모은다
 import numpy as np,json,sys;from PIL import Image,ImageDraw;from scipy import ndimage as nd
-G,OUT=sys.argv[1:3];CB=sys.argv[3:]==['combo'] # combo: 30콤보 강화 평타만 따로 art/combo.webp로 모은다
+G,OUT=sys.argv[1:3];CB=sys.argv[3:]==['combo'];OUT+='/soft' # combo: 30콤보 강화 평타만 따로 art/combo.webp로 모은다
 HP=[(224,40),(315,40),(390,100),(389,170),(370,179),(356,199),(346,202),(300,187),(290,181),(281,181),(252,174),(250,115),(224,115)]
 # 이름: 투구 [회전, x, y], 칼 [날밑 x, y, 끝 x, y], 방패 [x, y, 반지름 x, y, 회전, 뒷면이 보임]
 T={'a16':[[-6,-16,-1],[229,159,173,90],[405,195,31,50,-12,0]],'a17':[[-4,-4,2],[280,140,225,50],[405,207,30,48,-12,0]],'a18':[[-1,33,17],[378,263,450,278],[401,235,24,36,0,1]],'a19':[[1,33,17],[372,275,445,288],[408,231,26,36,0,1]],'a20':[[3,33,16],[352,270,419,280],[408,223,27,36,0,1]],'a21':[[4,31,14],[308,265,383,297],[425,225,16,48,0,0]],'a22':[[4,29,12],[289,249,347,293],[425,220,23,50,0,0]],
@@ -68,7 +68,7 @@ if CB: # 칼자국은 화면이 커서 절반 크기로 줄여 담는다
         im=Image.open(p).convert('RGBa').resize((320,180),Image.BOX).convert('RGBA');a=np.asarray(im).copy();a[a[...,3]<14]=0;ys,xs=np.where(a[...,3]);x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1;w,h=x1-x0,y1-y0
         if x+w>1536:x=0;y+=rh+2;rh=0
         S2.paste(Image.fromarray(a[y0:y1,x0:x1]),(x,y));X[os.path.basename(p)[:3]]=[int(v) for v in(x,y,w,h,x0*2,y0*2)]+[2];x+=w+2;rh=max(rh,h)
-    S2=S2.crop((0,0,1536,y+rh));S2.save(OUT+'/combo-slash.webp',quality=80,alpha_quality=85,method=6);json.dump({'r':R,'f':info,'x':X},open(OUT+'/combo.json','w'),separators=(',',':'));print(S.size,S2.size);sys.exit()
+    S2=S2.crop((0,0,1536,y+rh));S2.save(OUT+'/../combo-slash.webp',quality=80,alpha_quality=85,method=6);json.dump({'r':R,'f':info,'x':X},open(OUT+'/combo.json','w'),separators=(',',':'));print(S.size,S2.size);sys.exit()
 # 강한 공격의 칼자국과 흙먼지는 반투명이라 따로 모은다
 X={};x=y=rh=0;WX=1536;S2=Image.new('RGBA',(WX,4096))
 for n in sorted(T):
@@ -78,5 +78,5 @@ for n in sorted(T):
     x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1;w,h=x1-x0,y1-y0
     if x+w>WX:x=0;y+=rh+2;rh=0
     S2.paste(Image.fromarray(a[y0:y1,x0:x1]),(x,y));X[n]=[int(v) for v in(x,y,w,h,x0,y0)];x+=w+2;rh=max(rh,h)
-S2=S2.crop((0,0,WX,y+rh));S2.save(OUT+'/slash.webp',quality=82,alpha_quality=85,method=6);print(S2.size)
+S2=S2.crop((0,0,WX,y+rh));S2.save(OUT+'/../slash.webp',quality=82,alpha_quality=85,method=6);print(S2.size)
 json.dump({'r':R,'f':info,'x':X},open(OUT+'/knight.json','w'),separators=(',',':'));print(S.size)

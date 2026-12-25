@@ -60,7 +60,7 @@ def frame(J,im,n):
     return a[Y0:Y1,X0:X1],int(X0+x0),int(Y0+y0),fx[Y0:Y1,X0:X1]
 S={};F={}
 for f in('knight','combo','flame'):
-    J=json.load(open(f'{OUT}/{f}.json'));im=np.asarray(Image.open(f'{OUT}/{f}.webp').convert('RGBA'))
+    J=json.load(open(f'{OUT}/soft/{f}.json'));im=np.asarray(Image.open(f'{OUT}/soft/{f}.webp').convert('RGBA'))
     for n in sorted({k[:-1] for k in J['r'] if k[-1]=='b'}):
         a,x,y,fx=frame(J,im,n)
         if fx.any(): # 칼바람처럼 그대로 둘 그림은 따로 담는다

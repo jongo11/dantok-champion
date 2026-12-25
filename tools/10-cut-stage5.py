@@ -4,7 +4,7 @@
 import sys,json,numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
-GIF=[Image.open(f) for f in sys.argv[1:3]];OUT=sys.argv[3];MV=(22,-5);FY=309 # MV=다른 기사 그림과 발 위치를 맞추는 이동
+GIF=[Image.open(f) for f in sys.argv[1:3]];OUT=sys.argv[3]+'/soft';MV=(22,-5);FY=309 # MV=다른 기사 그림과 발 위치를 맞추는 이동
 def shot(i):G=GIF[i//30];G.seek(i%30);return np.asarray(G.convert('RGB')).astype(float)
 y,x=np.mgrid[:360,:640];STAR=(abs(x-593)<34)&(abs(y-304)<26);SM=nd.gaussian_filter(((abs(x-593)<29)&(abs(y-304)<20)).astype(float),3)[...,None];SM=np.clip(SM*1.5,0,1);SN=np.clip(nd.gaussian_filter((np.hypot(x-580,y-299)<13).astype(float),2)*1.5,0,1)[...,None]
 def clean(i,a):M,d=(SM,76) if i<31 else (SN,34);return a*(1-M)+a[:,np.clip(x[0]-d,0,639)]*M

@@ -4,7 +4,7 @@
 import sys,json,numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
-SRC=dict(k=Image.open(sys.argv[1]),l=Image.open(sys.argv[2]),m=Image.open(sys.argv[3]));OUT=sys.argv[4];MV=(30,3) # 다른 GIF와 발 위치를 맞추는 이동
+SRC=dict(k=Image.open(sys.argv[1]),l=Image.open(sys.argv[2]),m=Image.open(sys.argv[3]));OUT=sys.argv[4]+'/soft';MV=(30,3) # 다른 GIF와 발 위치를 맞추는 이동
 # 투구 윤곽
 HELM={'k05':[(240,77),(247,86),(250,99),(258,109),(286,108),(269,118),(263,172),(282,181),(293,160),(306,189),(339,206),(358,211),(379,189),(383,140),(375,132),(353,94),(321,87),(317,82),(290,71),(268,60),(269,75)],
 'k06':[(203,113),(225,116),(236,100),(238,118),(247,162),(268,166),(274,126),(300,118),(334,121),(334,111),(328,90),(306,77),(271,80),(265,57),(246,51),(225,60),(206,80),(219,84)],
@@ -108,7 +108,7 @@ def pack(L,name,wd,half):
         w,h=i.size
         if X+w>wd:X=0;Y+=H;H=0
         S.paste(i,(X,Y));J[n]=[X,Y,w,h,x0,y0]+([2] if half else []);X+=w;H=max(H,h)
-    S=S.crop((0,0,wd,Y+H));S.save(f'{OUT}/{name}.webp',**(dict(quality=82,method=6) if half else dict(lossless=True,method=6)));print(name,S.size);return J
+    S=S.crop((0,0,wd,Y+H));S.save(OUT+('/../' if half else '/')+name+'.webp',**(dict(quality=82,method=6) if half else dict(lossless=True,method=6)));print(name,S.size);return J
 json.dump({'r':pack(P,'flame',1536,0),'f':KF,'x':pack(XF,'flame-fx',1536,1)},open(OUT+'/flame.json','w'),separators=(',',':'))
 if len(sys.argv)>5: # 확인용: 몸만, 몸과 불꽃을 겹친 그림
     def show(T,name):
