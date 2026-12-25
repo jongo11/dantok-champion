@@ -2,7 +2,7 @@
 # 새로 그리지 않고, 종성님이 준 몬스터 그림(foes.webp)의 투구와 무기를 기사(knight.webp)의 투구, 방패와 짜 맞춘다. 그래서 그림체가 게임과 같다
 import sys,json,numpy as np,scipy.ndimage as nd
 from PIL import Image,ImageDraw
-OUT=sys.argv[1];FJ=json.load(open(OUT+'/foes.json'));M=FJ.pop('M');FI=Image.open(OUT+'/foes.webp').convert('RGBA');KR=json.load(open(OUT+'/knight.json'))['r'];KI=Image.open(OUT+'/knight.webp').convert('RGBA');S={}
+OUT=sys.argv[1];FJ=json.load(open(OUT+'/foes-old.json'));M=FJ.pop('M');FI=Image.open(OUT+'/foes-old.webp').convert('RGBA');KR=json.load(open(OUT+'/knight.json'))['r'];KI=Image.open(OUT+'/knight.webp').convert('RGBA');S={}
 foe=lambda n:FI.crop((FJ[n][0],FJ[n][1],FJ[n][0]+FJ[n][2],FJ[n][1]+FJ[n][3]));kni=lambda n:KI.crop((KR[n][0],KR[n][1],KR[n][0]+KR[n][2],KR[n][1]+KR[n][3]))
 INK=(20,17,27,255)
 def keep(im,p): # 다각형 안쪽만 남긴다

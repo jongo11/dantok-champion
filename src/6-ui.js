@@ -33,7 +33,7 @@ function pausePanel(f) { hits = []; rect(0, 0, W, H, '#0a0807', .6); const y = H
 const heroAt = (l, x, y, p = loopAt(ANI.idle, time * 10), o = {}) => { spr('sh', x, y + 1, { mid: 1, c: '#1b1430', a: .3 }); knight(l, p, x, y, 1, o); };
 const coins = () => { const s = SAVE.me.coin.toLocaleString(), w = Math.max(57, tw(s, 17) + 37), x = W - 12 - w; n9('coinbar', x, 17, w, 29); icon('coin1', x, 31.5); text(s, W - 21, 38, 17, '#ffe27a', { al: 'r', ...GT }); };
 // 첫 화면에서 기사가 적과 겨루는 짧은 장면. 한 바퀴 LOOP초마다 다음 적으로 바뀐다
-const EYE = [[137, 151, 1], [183, 151, -1]]; // 마왕 그림에서 눈의 자리와 기울기
+const EYE = [[111, 81, 1], [137, 82, -1]]; // 마왕 그림에서 눈의 자리와 기울기
 const LOOP = 5.6, DUEL = ['imp', 'skel', 'wolf', 'frost', 'jackal', 'dark'], DHIT = [3.12, 3.5, 4.02], DBLOCK = 2.5;
 // 빛줄기가 지나가는 단추: 안쪽 네모 안에서만 비스듬히 움직인다
 const shine = (x, y, w, h, t, a = .34) => { const k = t % 2.8 / .8; if (k > 1) return; const s = h * .5, u = x - s + (w + s) * k, q = v => cl(v, x, x + w); poly4([q(u + s), y, q(u + s + 20), y, q(u + 20), y + h, q(u), y + h], '#ffffff', a, 1); };
@@ -51,7 +51,7 @@ class Title {
     spr('glow', cx, my, { mid: 1, k: 3.6, c: '#c8381e', a: .5, ad: 1 }); spr('moon', cx, my, { mid: 1, k: 1.25, c: '#d9512c' }); spr('moon', cx, my, { mid: 1, k: 1.12, c: '#f0793c' });
     if (fl > 0) rect(0, 0, SW, y, '#ffd0a0', fl * .35, 1);
     for (let i = 0; i < 4; i++) { const x = (i * 61 + time * (3 + i)) % (SW + 90) - 45; spr('glow', x, my + 12 + i * 7, { mid: 1, sx: 1.9, sy: .22, c: '#2a1626', a: .6 }); }
-    const K = 1.15, r = REG.e_b_demon, fy = top - 8 + (r.h - 151) * r.s * K + br, X = Math.round(cx - 55 * r.s * K); for (const [u, v, c] of [[-1, -1, '#ff8a4a'], [1, -1, '#ff8a4a'], [0, 0, '#5c3440']]) spr('e_b_demon', X + u, fy + v, { k: K, f: u ? 1 : 0, c });
+    const K = 1.15, r = REG.e_b_demon, fy = top - 8 + (r.h - 81) * r.s * K + br, X = Math.round(cx - 12 * r.s * K); for (const [u, v, c] of [[-1, -1, '#ff8a4a'], [1, -1, '#ff8a4a'], [0, 0, '#5c3440']]) spr('e_b_demon', X + u, fy + v, { k: K, f: u ? 1 : 0, c });
     this.eyes(X, fy, K); grad(0, top + 6, SW, 24, '#170a16', 0, '#170a16', .96); grad(0, top + 30, SW, y - 44 - top - 30, '#170a16', .96, '#7a2a1e', .96); rect(0, y - 44, SW, 44, '#7a2a1e'); // 마왕의 몸은 어둠에 잠기고
     ['skel', 'orc', 'lizard', 'hell', 'goblin'].forEach((n, i) => { const x = Math.round(cx - 34 + i * 17), v = y - 46 + (i % 2) * 5 + Math.sin(time * 2.2 + i * 1.9) * 1.2, r = REG['e_b_' + n], k = 30 / (r.h * r.s); spr('e_b_' + n, x - 1, v - 1, { k, f: 1, c: '#e0622e', flip: i > 2 }); spr('e_b_' + n, x, v, { k, c: '#5c2c36', flip: i > 2 }); }); // 그 아래로 적의 무리가 몰려온다
     for (let i = 0; i < 6; i++) { const k = time * (7 + i % 3 * 2) + i * 37, x = Math.round(k % (SW + 30) - 15), v = Math.round(my - 18 + i * 9 + Math.sin(time * 1.6 + i * 2) * 5), f = Math.sin(time * 13 + i) > 0 ? -2 : 1; rect(x, v, 1, 2, '#120a14'); poly4([x, v, x - 3, v + f, x - 4, v + f + 1, x, v + 1], '#120a14'); poly4([x + 1, v, x + 4, v + f, x + 5, v + f + 1, x + 1, v + 1], '#120a14'); }
