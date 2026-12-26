@@ -24,6 +24,26 @@ T.update({'walk-a':ST,'walk-b':ST,
  'overhead':dict(h=HELM,w=[[(40,16),(46,20),(52,36),(51,48),(53,70),(55,92),(66,91),(66,100),(52,103),(33,105),(28,102),(28,94),(38,95),(32,40),(34,28)],[(45,128),(54,129),(55,137),(45,138)]],s=SH,H=[0,115,142],W=[47,99,40,18]),
  'sweepback':dict(z=1.2*SMALL,cx=125,h=[(97+(x-71)/SMALL,165+(y-142)/SMALL) for x,y in HELM],w=[[(79,182),(86,182),(92,195),(98,210),(92,211),(88,203),(48,221),(30,230),(14,230),(14,224),(28,212),(60,200),(84,191)],[(110,184),(115,185),(115,190),(110,190)]],s=(189.5,167.5,20.5,32.6,-6),H=[0,135,165],W=[89,197,16,226]),
 })
+LOW=[(x,y+(5 if y>125 else 0)) for x,y in HELM]
+T.update({
+ 'jump-up':dict(h=HELM,w=[[(25,21),(34,30),(42,38),(45,55),(49,64),(57,96),(66,96),(68,102),(62,107),(34,114),(31,107),(42,103),(36,82),(27,56),(20,42),(20,36)],[(54,132),(62,132),(64,141),(55,143)]],s=(191.3,146,26.6,39.8,0),S=[191,146,26,40,0,1],H=[0,115,142],W=[49,103,25,23]),
+ 'jump-down':dict(h=HELM,w=[[(42,180),(50,179),(62,185),(73,196),(72,201),(66,201),(61,197),(40,228),(26,239),(18,244),(19,235),(24,221),(54,188),(42,185)],[(69,169),(76,169),(78,176),(70,177)]],s=(190.4,151,23.8,36,-8),S=[190,151,23,36,-8,1],H=[0,115,142],W=[57,190,20,241]),
+ 'spin-back':dict(h=[(106,30),(138,30),(141,45),(165,64),(171,82),(171,102),(166,121),(162,126),(150,129),(126,135),(100,134),(84,130),(74,122),(71,118),(74,108),(67,98),(67,82),(74,69),(80,59),(98,46)],H=[0,122,140],flip=1,noshield=1,clear=[[(200,154),(250,136),(253,155),(236,170),(209,177)]]),
+ 'dual-air':dict(h=[(237-x,y+(4 if y>100 else 0)) for x,y in HELM],H=[0,122,145],flip=1),
+ 'dual-side':dict(h=[(124,13),(198,13),(199,62),(165,61),(164,75),(165,95),(169,112),(167,118),(152,121),(134,122),(130,118),(129,124),(118,132),(88,146),(82,145),(66,126),(66,110),(58,96),(58,80),(66,65),(82,49),(100,38),(122,36)],H=[0,117,144],flip=1),
+ 'dual-land':dict(h=LOW,H=[3,115,146],clear=[[(172,171),(176,175),(167,184),(161,184),(161,178)]],patch=[[(61,178),(66,176),(76,185),(73,189),(66,187),(58,181)]]),
+ 'dual-leap':dict(h=HELM,H=[0,115,142]),
+ 'dual-crouch':dict(h=[(118,52),(140,28),(180,26),(202,45),(202,57),(222,66),(236,98),(237,112),(230,130),(219,155),(205,162),(192,169),(175,161),(160,149),(150,133),(142,131),(134,119),(134,113),(142,105),(142,82),(120,81)],H=[12,174,162],cx=138,fy=232,patch=[[(107,190),(112,186),(118,192),(118,198),(112,199)],[(180,178),(186,174),(207,189),(201,199),(195,198)]]),
+})
+def tidy(im,t):
+    """게임이 불꽃 칼날을 그리는 동작에서 남은 칼날 토막과 방패를 지운다. clear=비움, patch=둘레 색으로 메움"""
+    for p in t.get('clear',[]):im[poly(p)]=0
+    if t.get('noshield'):
+        c=im[...,:3].astype(int);red=(c[...,0]>c[...,1]*2.2)&(c[...,0]>c[...,2]*1.5)&(c[...,0]>70);red=big(red,60);ink=(c.max(-1)<46)&nd.binary_dilation(red,O8,iterations=2)
+        y,x=np.mgrid[:256,:256];im[(x<76)&(y>106)&(y<197)&~red&~ink&~poly([(58,128),(66,117),(76,115),(82,130),(80,150),(60,156),(46,156),(43,146),(52,138)])]=0;im[~big(im[...,3]>0,60)]=0
+    for p in t.get('patch',[]):
+        m=nd.binary_dilation(poly(p));good=~m&(im[...,3]>0)&(im[...,:3].max(-1)>30);gold=(im[...,0]>150)&(im[...,2]<130);i=nd.distance_transform_edt(~(good&~gold),return_distances=False,return_indices=True);im[m]=im[i[0],i[1]][m]
+    return im
 DARK='idle','punch','hook','guard','final'
 # 예전 장면 이름을 새 그림에 잇는다. 끝에 ^가 붙으면 공중이라 높이도 예전 투구 자리에 맞춘다
 MAP={'a16':'raise','a17':'overhead',**{f'a{i}':'slash' for i in range(18,22)},'a22':'stand',**{f'a{i}':'guard' for i in range(23,28)},
@@ -67,7 +87,7 @@ def regions(o,add):
     lab=np.where(ink,1,np.where(met,2,np.where(brown,3,np.where(red,4,0))));L=np.zeros(al.shape)
     for q in(2,3,4):
         a=lab==q
-        if a.sum()>30:lo,hi=np.percentile(M[a],[4,97]);L[a]=np.clip(.14+(M[a]-lo)/max(20,hi-lo)*.8,0,1)
+        if a.sum()>30:lo,hi=np.percentile(M[a],[4,97]);L[a]=np.clip(.14+(M[a]-lo)/max(20,hi-lo)*(.6 if q==4 else .8),0,1)
     up=lambda a,n:np.concatenate([a[n:],np.zeros((n,a.shape[1]),bool)]);edge=ink|~al
     near=np.any([up(edge,q) for q in(1,2)],0);t=big(nd.binary_opening((lab==2)&near,np.ones((1,4))),8);lab[t]=6
     cloth=big((lab==4)|ink&nd.binary_dilation(lab==4),300);bot=np.any([up(~al,q) for q in range(1,6)],0);lab[big((lab==4)&cloth&bot,6)]=7
@@ -76,7 +96,7 @@ def regions(o,add):
     m=np.dstack([lab*24,np.round(L*15)*17,np.clip(D,0,63)*4,al*255]).astype(np.uint8);m[~al]=0;return m
 def trim(a):y,x=np.nonzero(a[...,3]);return a[y.min():y.max()+1,x.min():x.max()+1],int(x.min()),int(y.min())
 X0=lambda x,z=Z,c=119:round(318+(x-c)*z,2)
-Y0=lambda y,z=Z:round(303+(y-226)*z,2)
+Y0=lambda y,z=Z,f=226:round(303+(y-f)*z,2)
 def main():
     G={};F={}
     g=lambda n:np.asarray(Image.open(glob.glob(f'art/knight-new/poses/*-{n}.png')[0]).convert('RGBA')).copy()
@@ -91,10 +111,10 @@ def main():
         if n not in T:
             if n[:4]!='dark':print('자리표 없음',n)
             continue
-        im=np.asarray(Image.open(f).convert('RGBA')).copy();im[im[...,3]<128]=0;t=T[n];z=t.get('z',Z);P=cut(im,t);o,add=fill(im,P);G[n,'b']=trim(o);G[n,'m']=trim(regions(o,add))
+        im=np.asarray(Image.open(f).convert('RGBA')).copy();im[im[...,3]<128]=0;t=T[n];im=tidy(im,t);z=t.get('z',Z);P=cut(im,t);o,add=fill(im,P);G[n,'b']=trim(o);G[n,'m']=trim(regions(o,add))
         for k in'hsw':
             if k in P:q=im.copy();q[~P[k]]=0;G[n,k]=trim(q)
-        s=t.get('S') or (t.get('s') and [*t['s'],0]);w=t.get('W');X=lambda x:X0(x,z,t.get('cx',119));Y=lambda y:Y0(y,z);F[n]=[[t['H'][0],X(t['H'][1]),Y(t['H'][2]),t.get('flip',0)],w and [X(w[0]),Y(w[1]),X(w[2]),Y(w[3])],s and [X(s[0]),Y(s[1]),round(s[2]*z,1),round(s[3]*z,1),s[4],s[5]]]
+        s=t.get('S') or (t.get('s') and [*t['s'],0]);w=t.get('W');X=lambda x:X0(x,z,t.get('cx',119));Y=lambda y:Y0(y,z,t.get('fy',226));F[n]=[[t['H'][0],X(t['H'][1]),Y(t['H'][2]),t.get('flip',0)],w and [X(w[0]),Y(w[1]),X(w[2]),Y(w[3])],s and [X(s[0]),Y(s[1]),round(s[2]*z,1),round(s[3]*z,1),s[4],s[5]]]
     # 검은 기사의 주먹에 붙는 흰 불꽃 여섯 장면
     for f in range(6):
         o=np.zeros((30,22,4),np.uint8);ph=f*2*np.pi/6
@@ -104,15 +124,22 @@ def main():
                 d=abs(x-c)/max(w,.01)
                 if d<=1:q=d+u*.55;o[y,x]=(255,255,255,255) if q<.62 else (255,236,170,255) if q<.95 else (246,176,72,255)
         G['fire'+str(f),'b']=(o,0,0)
-    W=1536;x=y=1;H=0;O=np.zeros((9000,W,4),np.uint8);R={};M={};zc=lambda n:(T.get(n,{}).get('z',Z),T.get(n,{}).get('cx',119))
+    W=1536;x=y=1;H=0;O=np.zeros((9000,W,4),np.uint8);R={};M={};zc=lambda n:(T.get(n,{}).get('z',Z),T.get(n,{}).get('cx',119),T.get(n,{}).get('fy',226))
     for (n,k),(a,ox,oy) in sorted(G.items(),key=lambda q:-q[1][0].shape[0]):
         h,w=a.shape[:2]
         if x+w+1>W:x=1;y+=H+1;H=0
-        O[y:y+h,x:x+w]=a;(M if k=='m' else R)[n if k=='m' else n+':'+k]=[x,y,w,h,X0(ox,*zc(n)),Y0(oy,zc(n)[0]),round(zc(n)[0],3)];x+=w+1;H=max(H,h)
+        O[y:y+h,x:x+w]=a;(M if k=='m' else R)[n if k=='m' else n+':'+k]=[x,y,w,h,X0(ox,*zc(n)[:2]),Y0(oy,zc(n)[0],zc(n)[2]),round(zc(n)[0],3)];x+=w+1;H=max(H,h)
     O=O[:y+H+1];Image.fromarray(O).save('art/hero.webp',lossless=True,quality=100,method=5,exact=True);B={}
     for n,v in MAP.items():
         p=v.rstrip('^')
-        if p in F:X,Y=neck(OLDF[n]['H'] if isinstance(OLDF[n],dict) else OLDF[n][0]);B[n]=[p,round(np.clip(X-F[p][0][1],-60,60)),round(Y-F[p][0][2]) if v[-1]=='^' else HOP.get(n,0)]
+        if p in F:X,Y=neck(OLDF[n]['H'] if isinstance(OLDF[n],dict) else OLDF[n][0]);B[n]=[p,round(np.clip(X-F[p][0][1],-90,90)),round(Y-F[p][0][2]) if v[-1]=='^' else HOP.get(n,0)]
     for n,v in DMAP.items():B[n]=['dark-'+v.rstrip('+'),6 if v[-1]=='+' else 0,0]
     json.dump({'r':R,'f':F,'m':M,'p':B},open('art/hero.json','w'),separators=(',',':'));print(O.shape,len(F),'빠진 장면',sorted(set(MAP)-set(B)))
-if __name__=='__main__':main()
+def fist():
+    """5단계 주먹 불꽃 효과만 stage5 그림에서 따로 모은다"""
+    J=json.load(open('art/stage5.json'));A=Image.open('art/stage5.webp').convert('RGBA');W=2048;x=y=1;H=0;O=Image.new('RGBA',(W,6000));X={}
+    for n,(a,b,w,h,ox,oy) in sorted(J['x'].items(),key=lambda q:-q[1][3]):
+        if x+w+1>W:x=1;y+=H+1;H=0
+        O.paste(A.crop((a,b,a+w,b+h)),(x,y));X[n]=[x,y,w,h,ox,oy];x+=w+1;H=max(H,h)
+    O=O.crop((0,0,W,y+H+1));O.save('art/fist-fx.webp',quality=88,alpha_quality=94,method=6);json.dump(X,open('art/fist-fx.json','w'),separators=(',',':'));print('fist',O.size)
+if __name__=='__main__':main();fist()
