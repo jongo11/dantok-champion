@@ -8,7 +8,7 @@ js=js.replace('%GEAR_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/
 js=js.replace('%HERO_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/hero.webp','rb').read()).decode()).replace('/*%HERO_JSON%*/{}',open('art/hero.json').read())
 js=js.replace('%FX_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/fx.webp','rb').read()).decode()).replace('/*%FX_JSON%*/{}',open('art/fx.json').read())
 js=js.replace('/*%BGM_JSON%*/{}',open('art/bgm.json').read())
-for n in ('menu','fight','boss','fever'):js=js.replace(f'%BGM_{n}%',f'bgm/{n}.mp3')  # 배경음은 게임이 뜬 뒤 따로 받는다
+for n in ('menu','fight','fight2','boss','fever'):js=js.replace(f'%BGM_{n}%',f'bgm/{n}.mp3')  # 배경음은 게임이 뜬 뒤 따로 받는다
 ks=[]  # 닉네임까지 같은 글꼴로 보이도록 자주 쓰는 한글 2350자를 넣는다
 for a in range(0xB0,0xC9):
     for b in range(0xA1,0xFF):
