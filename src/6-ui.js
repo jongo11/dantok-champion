@@ -15,7 +15,7 @@ addEventListener('blur', letGo); document.addEventListener('visibilitychange', l
 let mBtn = 0;
 const mouseFight = e => {
   if (e.pointerType !== 'mouse') return false; const b = e.buttons, dn = b & ~mBtn, off = mBtn & ~b; mBtn = b; if (off & 1) mHold = null; if (!(dn & 3) || trn) return false; const p = pos(e), d = [...hits].reverse().find(r => inside(p, r));
-  if (!scene.doGuard || scene.paused || scene.reward || d && !d.now) return !!(dn & 2); KEYS.on = true; SND.init(); if (dn & 2) scene.doGuard(); if (dn & 1) { mHold = scene; scene.doAttack(); } return true;
+  if (!scene.doGuard || scene.paused || scene.reward || d && !d.zone) return !!(dn & 2); KEYS.on = true; SND.init(); if (dn & 2) scene.doGuard(); if (dn & 1) { mHold = scene; scene.doAttack(); } return true;
 };
 cv.addEventListener('pointerdown', e => { e.preventDefault(); const m = mouseFight(e); if (m) { try { cv.setPointerCapture(e.pointerId); } catch { } return; } if (e.pointerType === 'mouse' && e.button) return; SND.init(); if (trn) return; try { cv.setPointerCapture(e.pointerId); } catch { } const p = pos(e); p.x0 = p.x; p.d = [...hits].reverse().find(r => inside(p, r)) || null; ptrs.set(e.pointerId, p); if (p.d && p.d.now) p.d.cb(); });
 cv.addEventListener('pointermove', e => { mouseFight(e); const p = ptrs.get(e.pointerId); if (p) { const q = pos(e); if (scene.drag) scene.drag(q.y - p.y); p.mv = (p.mv || 0) + Math.abs(q.y - p.y); p.x = q.x; p.y = q.y; } });
