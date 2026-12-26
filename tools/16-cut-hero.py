@@ -115,15 +115,6 @@ def main():
         for k in'hsw':
             if k in P:q=im.copy();q[~P[k]]=0;G[n,k]=trim(q)
         s=t.get('S') or (t.get('s') and [*t['s'],0]);w=t.get('W');X=lambda x:X0(x,z,t.get('cx',119));Y=lambda y:Y0(y,z,t.get('fy',226));F[n]=[[t['H'][0],X(t['H'][1]),Y(t['H'][2]),t.get('flip',0)],w and [X(w[0]),Y(w[1]),X(w[2]),Y(w[3])],s and [X(s[0]),Y(s[1]),round(s[2]*z,1),round(s[3]*z,1),s[4],s[5]]]
-    # 검은 기사의 주먹에 붙는 흰 불꽃 여섯 장면
-    for f in range(6):
-        o=np.zeros((30,22,4),np.uint8);ph=f*2*np.pi/6
-        for y in range(30):
-            u=(29.5-y)/30;c=10.5+np.sin(u*5-ph)*3.2*u;w=9*min(1,(u+.03)*5)**.5*(1-u)**.75*(1+.22*np.sin(u*13-ph*2))
-            for x in range(22):
-                d=abs(x-c)/max(w,.01)
-                if d<=1:q=d+u*.55;o[y,x]=(255,255,255,255) if q<.62 else (255,236,170,255) if q<.95 else (246,176,72,255)
-        G['fire'+str(f),'b']=(o,0,0)
     W=1536;x=y=1;H=0;O=np.zeros((9000,W,4),np.uint8);R={};M={};zc=lambda n:(T.get(n,{}).get('z',Z),T.get(n,{}).get('cx',119),T.get(n,{}).get('fy',226))
     for (n,k),(a,ox,oy) in sorted(G.items(),key=lambda q:-q[1][0].shape[0]):
         h,w=a.shape[:2]

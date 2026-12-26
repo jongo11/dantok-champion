@@ -65,15 +65,15 @@ async function mkKnight() {
   { const E = /*%FOES_JSON%*/{}; await sheet('%FOES_PNG%', 2); Object.assign(FOEM, E.M); delete E.M; for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG['e_' + n] = { x, y, w, h, px, py, s, fx: 2 }; } }
   // 픽셀바나나로 그린 칼자국과 폭발(tools/17-cut-fx.py). [x, y, 너비, 높이, 놓을 x, y, 점 크기]
   { const E = /*%FX_JSON%*/{}; await sheet('%FX_PNG%', 3); for (const n in E) { const [x, y, w, h, , , z] = KX[n] = E[n]; REG['x_' + n] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 3 }; } }
+  { const E = /*%ARM_JSON%*/{}; await sheet('%ARM_PNG%', 7); Object.assign(AFIRE, E); for (const n in E) { const [x, y, w, h, , , z] = E[n]; REG['a_' + n] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 7 }; } }
   // 픽셀바나나로 새로 그린 주인공(tools/16-cut-hero.py). 예전 장면 이름마다 새 그림과 옮길 거리가 적혀 있다
   { const E = /*%HERO_JSON%*/{}; await sheet('%HERO_PNG%', 6); for (const k in E.r) { const [x, y, w, h, , , z] = KR[k] = E.r[k]; REG['k_' + k] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 6 }; } for (const n in E.f) { KF[n + ':'] = E.f[n]; BM[n + ':'] = E.m[n]; } for (const k in E.r) if (k.startsWith('dark')) KF[k.slice(0, -1)] = []; Object.assign(POSE, E.p); HEROM.src = '%HERO_PNG%'; await HEROM.decode(); }
   // 꾸미기 장비는 기울여 그리므로 부드럽게 읽는 그림판(TEXS의 다섯째 칸)에 따로 담는다
   { const E = /*%GEAR_JSON%*/{}; await sheet('%GEAR_PNG%', 5, gl.LINEAR); for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG[n] = { x, y, w, h, px, py, s, fx: 5 }; } }
   { const c = document.createElement('canvas'); c.width = HEROM.width; c.height = HEROM.height; HMG = c.getContext('2d', { willReadFrequently: true }); HMG.drawImage(HEROM, 0, 0); const h = KR['stand:h']; REG.h_iron = { ...REG['k_stand:h'], px: (314 - h[4]) / h[6], py: (203 - h[5]) / h[6] }; REG.s_wood = { ...REG['k_guard:s'] }; }
 }
-// 주먹 자리 [x, y, 불꽃 크기]. 불꽃은 오래 켜져 있으니 작고 잔잔하게 그린다
-const FIST = { 'dark-idle:': [[253, 246, 1.01], [372, 246, 1.01]], 'dark-punch:': [[275, 238, 0.87], [417, 210, 1.59]], 'dark-hook:': [[236, 220, 1.01], [360, 212, 1.45]], 'dark-guard:': [[332, 190, 1.09], [374, 190, 1.09]], 'dark-final:': [[232, 249, 1.01], [436, 214, 1.89]] };
-const fistFire = (x, y, k, seed, o) => { const R = REG['k_fire' + Math.floor(time * 11 + seed) % 6 + ':b']; R.px = 11; R.py = 25; spr('k_fire' + Math.floor(time * 11 + seed) % 6 + ':b', x, y, { k, a: o * .92 }); };
+// 5단계 팔 불꽃(tools/19-draw-armfire.py): 동작마다 여덟 장. b=몸 뒤의 큰 불길, f=팔 위의 불꽃
+const AFIRE = {}, armPose = n => { const p = n.slice(5, -1); return p.startsWith('walk') ? 'idle' : p; };
 // 숨쉬기: 서 있는 장면마다 머리와 가슴이 내려앉는 점 수(0~4). 다리와 발은 움직이지 않는다
 const breath = n => n[0] === 'c' ? Math.round(2 - 2 * Math.cos(+n.slice(1) / 15 * 6.283)) : n > 'n55' && n < 'n60' ? +n.slice(1) - 55 : 0;
 const HIP = 268, NECK = 208, sink = Y => cl((HIP - Y) / (HIP - NECK), 0, 1); // 골반 아래는 0, 목 위는 1만큼 내려앉는다
@@ -96,7 +96,9 @@ function knight(l, n, x, y, dir, o = {}) {
   const back2 = (id, w) => { const r = (H[0] || 0) * RAD, f = H.length > 3 && H[3] ? -1 : 1; put('m_' + id, ...(H.length > 3 ? [H[1], H[2] + 6 + br] : [306 + H[1], 203 + H[2] + br]), { rot: r * .6, sx: sx * f * w }); };
   if (n.startsWith('dark')) { // 5단계 검은 기사는 장비를 바꿔 입지 않고 두 주먹에 흰 불꽃이 붙는다. o.step=걷는 박자
     if (o.step !== undefined) { const w = Math.floor(o.step / 1.571) % 4; n = ['dark-walk-a:', 'dark-idle:', 'dark-walk-b:', 'dark-idle:'][w]; my -= w % 2 * 3; }
-    torso('k_' + n + 'b', KR[n + 'b'][4], KR[n + 'b'][5]); if (!o.f) for (const [X, Y, r] of FIST[n] || FIST['dark-idle:']) fistFire(...pt(X, Y + br * sink(Y)), r * Z, X, c.a); return;
+    const fl = z => { if (o.f) return; const k = armPose(n) + Math.floor(time * 13) % 8 + z, r = AFIRE[k]; if (r) put('a_' + k, r[4], r[5] + br * .5, { a: c.a }); };
+    if (!o.f) { const g = .5 + .1 * Math.sin(time * 17) + .06 * Math.sin(time * 41), [u, v] = pt(armPose(n) === 'idle' ? 312 : 340, 205); spr('glow', u, v, { mid: 1, k: Z * 1.5, c: '#ffe2a0', a: g * c.a, ad: 1 }); } fl('b');
+    torso('k_' + n + 'b', KR[n + 'b'][4], KR[n + 'b'][5]); fl('f'); return;
   }
   const back = S2 && S2[5], own = l.armor === 'leather' && l.cape === 'none' && l.helm === 'iron' && l.weapon === 'sword' && l.shield === 'wood';
   if (l.cape === 'wing') back2('wing', 1 + Math.sin(time * 3) * .04); if (own) torso('k_' + n + 'b', KR[n + 'b'][4], KR[n + 'b'][5]); else torso(wear(n, l.armor, l.cape), BM[n][4], BM[n][5]);

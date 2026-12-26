@@ -6,6 +6,7 @@ js=js.replace('%PERK_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/
 js=js.replace('%FOES_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/foes.webp','rb').read()).decode()).replace('/*%FOES_JSON%*/{}',open('art/foes.json').read())
 js=js.replace('%GEAR_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/gear.webp','rb').read()).decode()).replace('/*%GEAR_JSON%*/{}',open('art/gear.json').read())
 js=js.replace('%HERO_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/hero.webp','rb').read()).decode()).replace('/*%HERO_JSON%*/{}',open('art/hero.json').read())
+js=js.replace('%ARM_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/armfire.webp','rb').read()).decode()).replace('/*%ARM_JSON%*/{}',open('art/armfire.json').read())
 js=js.replace('%FX_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/fx.webp','rb').read()).decode()).replace('/*%FX_JSON%*/{}',open('art/fx.json').read())
 js=js.replace('/*%BGM_JSON%*/{}',open('art/bgm.json').read())
 for n in ('menu','fight','boss','fever'):js=js.replace(f'%BGM_{n}%',f'bgm/{n}.mp3')  # 배경음은 게임이 뜬 뒤 따로 받는다
