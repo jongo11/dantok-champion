@@ -55,11 +55,9 @@ put('j16 j17 j18 j19 j20 j21 j22','storm',[F(0,1,g=.5),F(),F(d=.08),F(d=.24),F(d
 put('k05','flow',[F()]);put('k06','fcut',[F()]);put('k08 k09 k11 k12','fring',[F(mx=1),F(),F(my=1,d=.08),F(mx=1,my=1,d=.2)]);put('k14 k15 k16 k18 k20 k22','fground',[F(0,.45),F(0,.8),F(),F(d=.16),F(d=.42),F(d=.7)])
 put('l06 l07','flow',[F(0,.6),F()]);put('l09 l10 l12 l14','fring',[F(my=1),F(mx=1),F(d=.1),F(mx=1,my=1,d=.24)]);put('l15 l16 l18 l20 l22','fground',[F(0,.5),F(),F(d=.16),F(d=.42),F(d=.7)])
 put('m09 m10 m11 m12 m14 m15 m16 m18 m20','fwave',[F(0,.55,g=0),F(),F(.12,d=.06),F(.2,d=.16),F(.3,d=.28),F(.38,d=.42),F(.44,d=.56),F(.5,d=.72),F(.55,d=.88)])
-put('n07 n08 n09 n10 n11 n12 n13 n14 n15 n16 n17','claw',[F(0,.4),F(part='up'),F(part='dn'),F(),F(my=1,part='up'),F(my=1),F(d=.2),F(my=1,part='dn'),F(),F(my=1,d=.24),F(d=.55)])
-put('n18 n19 n20 n21 n22 n23 n24 n25 n26 n27 n28 n29','blast',[F(0,.4),F(0,.75),F(),F(.05),F(.16,d=.03),F(.28,d=.06),F(.4,d=.1),F(.5,d=.14),F(.6,d=.2),F(.68,d=.28),F(.76,d=.36),F(.84,d=.45)])
 # 터지는 빛은 가운데부터 비면서 바깥으로 흩어진다
 P=[F(0,.3),F(0,.62),F(),F(.06),F(.2,d=.03),F(.32,d=.06),F(.42,d=.1),F(.52,d=.15),F(.6,d=.2),F(.66,d=.28),F(.7,d=.36)]
-put(' '.join('n%d'%i for i in range(40,51)),'gparry',P);put('a23 a24 a25 a26','parry',[P[1],P[2],P[4],P[7]])
+put('a23 a24 a25 a26','parry',[P[1],P[2],P[4],P[7]])
 def main():
     G={}
     for n,(k,s) in S.items():
