@@ -5,8 +5,8 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (scene.doGuard && !scene.dead) scene.paused = 1; SND.hide(1); } else SND.hide(0); });
 function frame(dt) {
   resize(); time += dt; SND.duck(scene && (scene.reward || scene.freeze)); SND.tick(); if (trn) { const b = trn.t < .25; trn.t += dt; if (b && trn.t >= .25) { scene = trn.s; if (scene.enter) scene.enter(); } if (trn.t >= .5) trn = null; }
-  if (!scene.paused && !(trn && trn.t < .25)) scene.step(dt); if ((scene.sw || 146) !== SW) view(scene.sw || 146); beginScene(); scene.draw(); const s = FXS.shake * .55, dead = scene.dead ? cl(scene.h.t, 0, 1) * .8 : 0;
-  endScene({ sw: [], sx: Math.round(rn(-s, s)), sy: Math.round(rn(-s, s)), ch: 0, gr: dead, vg: .55, zm: FXS.zm, fc: FXS.fc, fa: FXS.fa }); hits = []; scene.ui(); drawToast(dt); drawTrn(); flush();
+  if (!scene.paused && !(trn && trn.t < .25)) scene.step(dt); if ((scene.sw || 146) !== SW) view(scene.sw || 146); beginScene(); scene.draw(); const dead = scene.dead ? cl(scene.h.t, 0, 1) * .8 : 0;
+  endScene({ sw: [], ch: 0, gr: dead, vg: .55, fc: FXS.fc, fa: FXS.fa }); hits = []; scene.ui(); drawToast(dt); drawTrn(); flush();
 }
 function loop(t) { if (window.__hold) return; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (!lost) frame(dt); requestAnimationFrame(loop); }
 // 시험용 손잡이

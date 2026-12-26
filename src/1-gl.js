@@ -79,12 +79,12 @@ function n9(n, x, y, w, h, K = UK, o = {}) {
 }
 // --- 화면 합성: 충격파로 휘고, 색이 번지고, 번쩍인다 ---
 let fbT, fbF;
-const pC = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;uniform sampler2D t;uniform vec2 sz,fs;uniform float mg;uniform vec4 sw[3];uniform vec2 sh;uniform float ch,gr,vg,zm;uniform vec4 fl;varying vec2 u;
+const pC = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;uniform sampler2D t;uniform vec2 sz,fs;uniform float mg;uniform vec4 sw[3];uniform float ch,gr,vg;uniform vec4 fl;varying vec2 u;
 vec4 T(vec2 q){vec2 p=clamp(q,0.,1.)*fs-.5,i=floor(p);return texture2D(t,(i+clamp((p-i-.5)*mg+.5,0.,1.)+.5)/fs);}
-void main(){vec2 p=(vec2(u.x,1.-u.y)-.5)/zm+.5;p=p*sz+sh;float c=ch;for(int i=0;i<3;i++){vec4 w=sw[i];if(w.w>0.){vec2 d=p-w.xy;d.y*=1.25;float l=length(d)+.01,b=1.-abs(l-w.z)/11.;if(b>0.){b=b*b*w.w;p-=d/l*b*9.;c+=b*1.3;}}}
+void main(){vec2 p=vec2(u.x,1.-u.y)*sz;float c=ch;for(int i=0;i<3;i++){vec4 w=sw[i];if(w.w>0.){vec2 d=p-w.xy;d.y*=1.25;float l=length(d)+.01,b=1.-abs(l-w.z)/11.;if(b>0.){b=b*b*w.w;p-=d/l*b*9.;c+=b*1.3;}}}
 vec2 q=p/sz;vec2 e=vec2(c/sz.x,0.);vec3 o=vec3(T(q-e).r,T(q).g,T(q+e).b);
 o=mix(o,vec3(dot(o,vec3(.3,.6,.1)))*vec3(.8,.82,.95),gr);vec2 v=u-.5;o*=1.-vg*dot(v,v)*1.6;gl_FragColor=vec4(mix(o,fl.rgb,fl.a),1.);}`);
-const UC = {}; for (const n of ['t', 'sz', 'sw', 'sh', 'ch', 'gr', 'vg', 'zm', 'fl', 'fs', 'mg']) UC[n] = gl.getUniformLocation(pC, n);
+const UC = {}; for (const n of ['t', 'sz', 'sw', 'ch', 'gr', 'vg', 'fl', 'fs', 'mg']) UC[n] = gl.getUniformLocation(pC, n);
 function resize() {
   const d = Math.min(window.devicePixelRatio || 1, 3), w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); if (cv.width === w && cv.height === h && fbF) return;
   cv.width = w; cv.height = h; VH = h; VW = Math.min(w, Math.round(h / 1.778)); if (h / VW > 2.3) VH = Math.round(VW * 2.3); VX = (w - VW) >> 1; VY = (h - VH) >> 1; S = VW / W; H = VH / S;
@@ -98,6 +98,6 @@ function view(w) {
 function beginScene() { gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.viewport(0, 0, SW * RES, SH * RES); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); TW = SW; TH = SH; flipY = -1; }
 function endScene(o) {
   flush(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(.05, .05, .08, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.BLEND); gl.useProgram(pC); gl.bindBuffer(gl.ARRAY_BUFFER, fsq); for (const l of LQ) gl.disableVertexAttribArray(l); const l = gl.getAttribLocation(pC, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, fbT); gl.uniform1i(UC.t, 0); gl.uniform2f(UC.sz, VW / PX, SH); gl.uniform2f(UC.fs, SW * RES, SH * RES); gl.uniform1f(UC.mg, Math.max(1, PX / RES)); const a = new Float32Array(12); o.sw.slice(-3).forEach((w, i) => a.set(w, i * 4)); gl.uniform4fv(UC.sw, a); gl.uniform2f(UC.sh, o.sx, o.sy); gl.uniform1f(UC.ch, o.ch); gl.uniform1f(UC.gr, o.gr); gl.uniform1f(UC.vg, o.vg); gl.uniform1f(UC.zm, o.zm); gl.uniform4f(UC.fl, ...rgb(o.fc), o.fa);
+  gl.bindTexture(gl.TEXTURE_2D, fbT); gl.uniform1i(UC.t, 0); gl.uniform2f(UC.sz, VW / PX, SH); gl.uniform2f(UC.fs, SW * RES, SH * RES); gl.uniform1f(UC.mg, Math.max(1, PX / RES)); const a = new Float32Array(12); o.sw.slice(-3).forEach((w, i) => a.set(w, i * 4)); gl.uniform4fv(UC.sw, a); gl.uniform1f(UC.ch, o.ch); gl.uniform1f(UC.gr, o.gr); gl.uniform1f(UC.vg, o.vg); gl.uniform4f(UC.fl, ...rgb(o.fc), o.fa);
   gl.viewport(VX, VY, VW, VH); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(l); TW = W; TH = H; flipY = 1;
 }

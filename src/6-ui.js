@@ -60,8 +60,8 @@ class Title {
   enter() { SND.play('menu'); loadRank(); P.length = F.length = BUR.length = 0; this.c = 0; this.d = 0; }
   step(dt) {
     stepFx(dt, dt); this.t = (this.t || 0) + dt; const a = (this.d || 0) % LOOP; this.d = (this.d || 0) + dt; const b = this.d % LOOP, y = this.gy, on = v => a < v && b >= v;
-    if (on(DBLOCK)) { const x = SW * .32 + 14; wave(x, y - 19, .7); sparks(x, y - 19, 14, ['#ffffff', '#ffe27a', '#ff9a3a'], 150); FXS.shake = Math.max(FXS.shake, 2); }
-    DHIT.forEach((v, i) => { if (on(v)) { burst(SW * .72 - 4 + i * 2, y - 20 - i * 3, i === 2 ? 1.15 : .7, i === 2 ? 'b' : 'a'); sparks(SW * .72, y - 20, i === 2 ? 16 : 8, ['#fff2a0', '#ff8a34'], 160); if (i === 2) FXS.shake = Math.max(FXS.shake, 4); } });
+    if (on(DBLOCK)) { const x = SW * .32 + 14; wave(x, y - 19, .7); sparks(x, y - 19, 14, ['#ffffff', '#ffe27a', '#ff9a3a'], 150); }
+    DHIT.forEach((v, i) => { if (on(v)) { burst(SW * .72 - 4 + i * 2, y - 20 - i * 3, i === 2 ? 1.15 : .7, i === 2 ? 'b' : 'a'); sparks(SW * .72, y - 20, i === 2 ? 16 : 8, ['#fff2a0', '#ff8a34'], 160); } });
   }
   get gy() { return Math.round((H - 326) * S / PX); }
   // 무너진 성벽 뒤에서 내려다보는 마왕: 붉은 달을 등진 그림자와 번뜩이는 눈
@@ -98,7 +98,7 @@ class Title {
   }
   ui() {
     grad(0, 0, W, 90, '#0c0a14', .5, '#0c0a14', 0); grad(0, H - 326, W, 90, '#0d0a12', 0, '#0d0a12', .72); grad(0, H - 236, W, 236, '#0d0a12', .72, '#0d0a12', .93); const t = this.t || 0, e = (H - 640) * .4; this.logo(e, t);
-    if (t > .28) { n9('scroll', 55, 154 + e, 250, 31); const s = this.goal; let z = 13; while (z > 10 && tw(s, z) > 212) z -= .5; text(s, W / 2, 175 + e, z, '#ffffff', { al: 'c', ol: '#5a2c12' }); if (!this.c) { this.c = 1; FXS.shake = 5; } [[45, 58], [284, 70], [324, 94], [58, 146], [48, 90]].forEach(([x, y], i) => { const a = Math.sin(time * 2.4 + i * 2); if (a > 0) for (const [w, h] of [[1.4, 9], [9, 1.4], [3.6, 3.6]]) rect(x - w * a / 2, y + e - h * a / 2, w * a, h * a, '#ffeeb0', a); }); }
+    if (t > .28) { n9('scroll', 55, 154 + e, 250, 31); const s = this.goal; let z = 13; while (z > 10 && tw(s, z) > 212) z -= .5; text(s, W / 2, 175 + e, z, '#ffffff', { al: 'c', ol: '#5a2c12' }); [[45, 58], [284, 70], [324, 94], [58, 146], [48, 90]].forEach(([x, y], i) => { const a = Math.sin(time * 2.4 + i * 2); if (a > 0) for (const [w, h] of [[1.4, 9], [9, 1.4], [3.6, 3.6]]) rect(x - w * a / 2, y + e - h * a / 2, w * a, h * a, '#ffeeb0', a); }); }
     const me = NET.uid || (!NET.ready && SAVE.uid), y = H - 300; coins(); if (NET.uid) { const n = fit(NET.nick, 15, 104), w = tw(n, 15) + 38; n9('name', 49, 15, w, 34); face(SAVE.me.look, 12, 13, 38, 'fr'); text(n, 58, 37, 15, CREAM, { ol: INK }); }
     questTag(); this.board(12, y, W - 24); const b = y + 156, mid = 163, g = .5 + .5 * Math.sin(time * 3.2); for (let i = 1; i < 4; i++) rect(12 - i * 2, b - i * 2, W - 24 + i * 4, 56 + i * 4, me ? '#ffb02a' : '#ffe23a', .05 + .06 * g, 1);
     if (me) { button(12, b, W - 24, 56, '게임 시작', () => goto(new Fight()), { size: 28 }); icon('sword', 62, b + 28, UK * .72); icon('shield', W - 62, b + 28, UK * .72); shine(19, b + 5, W - 38, 44, t, .2); button(12, b + 64, mid, 41, '캐릭터 꾸미기', () => goto(new Dress()), { c: BLUE, size: 16.5, icon: 'gear' }); button(W - 12 - mid, b + 64, mid, 41, '랭킹 보기', () => goto(new Rank()), { c: REDB, size: 16.5, icon: 'cup' }); }
