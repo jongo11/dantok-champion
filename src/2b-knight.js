@@ -22,21 +22,21 @@ const DYE = { // c 천, p 무늬, t 끝단
   star: { c: hexs('08061c 1a1650 2e2888 4c3cbc 8878ec'), p: 'star', t: hexs('585878 b0b4d4 f0f4ff') }, scale: { c: hexs('180608 6a1210 b42a1c e85c2c ffb05c'), p: 'scale' }, wing: { c: hexs('24344c 6c98c4 a8d4f0 e0f6ff ffffff'), t: hexs('7a5018 e4b048 fff0ac') }
 };
 const BM = {}, rampAt = (R, v) => { const k = cl(v, 0, .999) * (R.length - 1), i = k | 0, f = k - i; return R[i].map((c, j) => c + (R[i + 1][j] - c) * f); }; let BMG = null, wx = 1, wy = 1, wh = 0;
-const KDOT = 1.25, WEAR = 2048, worn = new Set(), FURV = [.1, .02, -.1, -.02, .06];
+const WEAR = 2048, worn = new Set(), FURV = [.1, .02, -.1, -.02, .06];
 // 장면 n의 몸을 갑옷 A와 망토 C의 색으로 칠한 그림의 이름을 돌려준다
 function wear(n, A, C) {
-  const nm = 'b_' + n + ':' + A + ':' + C; if (REG[nm]) return nm; const [sx, sy, w0, h0, ox, oy] = BM[n], d = BMG.getImageData(sx, sy, w0, h0).data, w = Math.ceil(w0 / KDOT), h = Math.ceil(h0 / KDOT), o = new Uint8Array(w * h * 4), T = TINT[A], D = DYE[C];
-  const step = v => (Math.floor(Math.min(v, .999) * 7) + .5) / 7, L = []; for (let i = 0; i < 16; i++) { const v = i / 15, q = step(v); L.push([rampAt(T.m, q), rampAt(T.l, q * .95), rampAt(T.t, .3 + q * .7), D.t ? rampAt(D.t, .3 + q * .75) : null]); }
-  for (let j = 0; j < h; j++) for (let q = 0; q < w; q++) {
-    const x = Math.min(w0 - 1, (q + .5) * KDOT | 0), y = Math.min(h0 - 1, (j + .5) * KDOT | 0), i = (y * w0 + x) * 4, z = (j * w + q) * 4; if (!d[i + 3]) continue; const k = Math.round(d[i] / 24), g = Math.round(d[i + 1] / 17); let c;
+  const nm = 'b_' + n + ':' + A + ':' + C; if (REG[nm]) return nm; const [sx, sy, w, h, ox, oy] = BM[n], d = BMG.getImageData(sx, sy, w, h).data, o = new Uint8Array(d.length), T = TINT[A], D = DYE[C];
+  const step = v => (Math.floor(v * 7) + .5) / 7, L = []; for (let i = 0; i < 16; i++) { const v = i / 15, q = v * .35 + step(v) * .65; L.push([rampAt(T.m, q), rampAt(T.l, q * .95), rampAt(T.t, .3 + q * .7), D.t ? rampAt(D.t, .3 + q * .75) : null]); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; if (!d[i + 3]) continue; const k = Math.round(d[i] / 24), g = Math.round(d[i + 1] / 17); let c;
     if (k === 1) c = [20, 15, 24]; else if (k === 2) c = L[g][0]; else if (k === 3) c = L[g][1]; else if (k === 6) c = L[g][2]; else if (k === 7 && D.t) c = L[g][3];
     else { let v = g / 15; const X = x + ox, Y = y + oy, e = d[i + 2] / 4; // 천
-      if (D.p === 'fur') { const q = Math.floor((Y + X * .5) / 7), u = ((X - Y * .4 + q * 5) % 9 + 9) % 9; v += u < 2 ? -.2 : FURV[(q % 5 + 5) % 5]; } else if (D.p === 'scale') { const q = Math.floor(Y / 9), u = ((X + (q & 1) * 6) % 12 + 12) % 12 - 5.5, z = Y - q * 9; const a = z + u * u / 9; v = v * .85 + (a > 7.4 && a < 9 ? -.24 : a > 4 && a <= 7.4 ? .12 : 0); } else v = step(v);
+      if (D.p === 'fur') { const q = Math.floor((Y + X * .5) / 7), u = ((X - Y * .4 + q * 5) % 9 + 9) % 9; v += u < 2 ? -.2 : FURV[(q % 5 + 5) % 5]; } else if (D.p === 'scale') { const q = Math.floor(Y / 9), u = ((X + (q & 1) * 6) % 12 + 12) % 12 - 5.5, z = Y - q * 9; const a = z + u * u / 9; v = v * .85 + (a > 7.4 && a < 9 ? -.24 : a > 4 && a <= 7.4 ? .12 : 0); } else v = v * .35 + step(v) * .65;
       c = rampAt(D.c, v); if (D.p === 'ghost') { const f = e + 5 * Math.sin(X * .33) + 4 * Math.sin(X * .13 + 1); if (f < 17) c = f < 6 ? [200, 255, 255] : f < 11 ? [84, 222, 248] : [36, 128, 208]; } if (D.p === 'star') { const q = Math.floor(X / 13), r = Math.floor(Y / 13), s = Math.abs(q * 73 ^ r * 151) % 5, dx = Math.abs(X - q * 13 - 3 - s), dy = Math.abs(Y - r * 13 - 9 + s); if (s < 3 && e > 3 && (dx + dy < 1 || s < 1 && dx * dy < 1 && dx + dy < 3)) c = [255, 255, 255]; } }
-    o[z] = c[0]; o[z + 1] = c[1]; o[z + 2] = c[2]; o[z + 3] = 255;
+    o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255;
   }
   if (!TEXS[4]) TEXS[4] = [tex(WEAR, WEAR), WEAR, WEAR]; if (wx + w + 1 > WEAR) { wx = 1; wy += wh + 1; wh = 0; } if (wy + h + 1 > WEAR) { flush(); for (const k of worn) delete REG[k]; worn.clear(); wx = wy = 1; wh = 0; }
-  gl.bindTexture(gl.TEXTURE_2D, TEXS[4][0]); gl.texSubImage2D(gl.TEXTURE_2D, 0, wx, wy, w, h, gl.RGBA, gl.UNSIGNED_BYTE, o); REG[nm] = { x: wx, y: wy, w, h, px: 0, py: 0, s: .2 * KDOT, fx: 4 }; worn.add(nm); wx += w + 1; wh = Math.max(wh, h); return nm;
+  gl.bindTexture(gl.TEXTURE_2D, TEXS[4][0]); gl.texSubImage2D(gl.TEXTURE_2D, 0, wx, wy, w, h, gl.RGBA, gl.UNSIGNED_BYTE, o); REG[nm] = { x: wx, y: wy, w, h, px: 0, py: 0, s: .2, fx: 4 }; worn.add(nm); wx += w + 1; wh = Math.max(wh, h); return nm;
 }
 const at = (L, k) => L[Math.max(0, Math.min(L.length - 1, Math.floor(k)))], loopAt = (L, k) => L[Math.floor(k) % L.length];
 // 강화 2단계부터 쓰는 평타: [자세, 칼자국]
@@ -58,17 +58,17 @@ ANI.fistIdle = [55, 56, 57, 58, 59, 58, 57, 56].map(i => 'n' + i);
 ANI.fistGuard = ['n37', 'n50', 'n51']; // 두 주먹을 앞에 모아 막는다. 막은 순간의 폭발은 5a-blast.js의 guardBlast가 그린다
 const HIPS = []; // 걸을 때 두 다리가 도는 엉덩이 자리 [왼쪽 x, 오른쪽 x, y]
 async function mkKnight() {
-  const load = async (src, R, pre) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h, , , z = 1] = R[n], d = g.getImageData(x, y, w, h).data; pre === 'x_' || n > 'h' ? addFx(pre + n, w, h, d, .2 * z) : addImg(pre + n, w, h, d, 0, 0, .2 * z); } };
+  const load = async (src, R, pre) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h, , , z = 1] = R[n], d = g.getImageData(x, y, w, h).data; pre === 'x_' || n > 'h' ? addFx(pre + n, w, h, d, .2 * z) : addImg(pre + n, w, h, d, 0, 0, .2); } };
   PKM.src = '%PERK_PNG%'; await PKM.decode(); UIM.src = '%UI_PNG%'; await UIM.decode(); { const [x, y, w, h] = UJ.ninja, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(UIM, x, y, w, h, 0, 0, w, h); addImg('ninja', w, h, g.getImageData(0, 0, w, h).data, w / 2 + 2, h - 10, .193); }
   // 그림 한 장을 통째로 한 그림판(TEXS의 n번째 칸)에 올린다
   const sheet = async (src, n, f) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'), w = c.width = im.width, h = c.height = im.height, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); TEXS[n] = [tex(w, h, f), w, h]; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(g.getImageData(0, 0, w, h).data.buffer)); };
   { const E = /*%FOES_JSON%*/{}; await sheet('%FOES_PNG%', 2); Object.assign(FOEM, E.M); delete E.M; for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG['e_' + n] = { x, y, w, h, px, py, s, fx: 2 }; } }
   await load(SL, KX, 'x_'); await load(KN, KR, 'k_'); await load('%COMBO_PNG%', CD.r, 'k_'); await load('%COMBO_SLASH%', CD.x, 'x_'); await load('%FLAME_PNG%', LD.r, 'k_'); await load('%FLAME_FX%', LD.x, 'x_'); for (const D of [CD, LD]) { Object.assign(KR, D.r); Object.assign(KF, D.f); Object.assign(KX, D.x); }
-  { const E = /*%STAGE5_JSON%*/{}; await sheet('%STAGE5_PNG%', 3); HIPS.push(...E.h); for (const [t, D, T] of [['k_', E.r, KR], ['x_', E.x, KX]]) for (const n in D) { const [x, y, w, h, , , z = 1] = T[n] = D[n]; REG[t + n] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 3 }; if (t === 'k_') KF[n.slice(0, 3)] = []; } } // 5단계 불꽃 주먹 기사
-  // 꾸미기 장비는 그림판(TEXS의 다섯째 칸)에 따로 담는다
-  { const E = /*%GEAR_JSON%*/{}; await sheet('%GEAR_PNG%', 5); for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG[n] = { x, y, w, h, px, py, s, fx: 5 }; } }
-  { const im = new Image(); im.src = '%BODY_PNG%'; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; BMG = c.getContext('2d', { willReadFrequently: true }); BMG.drawImage(im, 0, 0); Object.assign(BM, /*%BODY_JSON%*/{}); for (const n in BM) if (n.endsWith('x')) { const [x, y, w, h] = BM[n], W = Math.ceil(w / KDOT), H = Math.ceil(h / KDOT), d = BMG.getImageData(x, y, w, h).data, o = new Uint8ClampedArray(W * H * 4); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (Math.min(h - 1, (j + .5) * KDOT | 0) * w + Math.min(w - 1, (i + .5) * KDOT | 0)) * 4; o.set(d.subarray(k, k + 4), (j * W + i) * 4); } addFx('k_' + n, W, H, o, .2 * KDOT); } }
-  REG.h_iron = { ...REG.k_c00h, px: (320 - KR.c00h[4]) / KR.c00h[6], py: (205 - KR.c00h[5]) / KR.c00h[6] }; REG.s_wood = { ...REG.k_a27s };
+  { const E = /*%STAGE5_JSON%*/{}; await sheet('%STAGE5_PNG%', 3); HIPS.push(...E.h); for (const [t, D, T] of [['k_', E.r, KR], ['x_', E.x, KX]]) for (const n in D) { const [x, y, w, h] = T[n] = D[n]; REG[t + n] = { x, y, w, h, px: 0, py: 0, s: .2, fx: 3 }; if (t === 'k_') KF[n.slice(0, 3)] = []; } } // 5단계 불꽃 주먹 기사
+  // 꾸미기 장비는 기울여 그리므로 부드럽게 읽는 그림판(TEXS의 다섯째 칸)에 따로 담는다
+  { const E = /*%GEAR_JSON%*/{}; await sheet('%GEAR_PNG%', 5, gl.LINEAR); for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG[n] = { x, y, w, h, px, py, s, fx: 5 }; } }
+  { const im = new Image(); im.src = '%BODY_PNG%'; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; BMG = c.getContext('2d', { willReadFrequently: true }); BMG.drawImage(im, 0, 0); Object.assign(BM, /*%BODY_JSON%*/{}); for (const n in BM) if (n.endsWith('x')) { const [x, y, w, h] = BM[n]; addFx('k_' + n, w, h, BMG.getImageData(x, y, w, h).data, .2); } }
+  REG.h_iron = { ...REG.k_c00h, px: 320 - KR.c00h[4], py: 205 - KR.c00h[5] }; REG.s_wood = { ...REG.k_a27s };
 }
 // l=장비, n=프레임, (x, y)=발 위치, o.k=크기
 function knight(l, n, x, y, dir, o = {}) {
@@ -86,7 +86,7 @@ function knight(l, n, x, y, dir, o = {}) {
   const back2 = (id, w) => { const r = (H[0] || 0) * RAD, f = H.length > 3 && H[3] ? -1 : 1; put('m_' + id, ...(H.length > 3 ? [H[1], H[2] + 6] : [306 + H[1], 203 + H[2]]), { rot: r * .6, sx: sx * f * w }); };
   if (n[0] === 'n') { // 불꽃 주먹 기사는 장비가 없고 불꽃이 몸 그림에 들어 있다. o.step=걷는 박자
     if (o.step === undefined) { raw('b'); return; } const w = Math.sin(o.step), F = 45, foot = (fx, a) => fx * Math.sin(a) + F * Math.cos(a), A = [-24 + 32 * w, 14 - 32 * w].map(v => v * RAD), up = Math.max(foot(-28, A[0]), foot(-4, A[0]), foot(2, A[1]), foot(25, A[1])) - F, [l, r0, hy] = HIPS; // 두 다리를 엇갈려 흔들고, 낮은 발이 땅에 닿도록 몸을 올린다
-    for (const [k, X, a] of [['r', r0, A[1]], ['l', l, A[0]]]) { const R = REG['k_n58' + k], r = KR['n58' + k]; R.px = (X - r[4]) / r[6]; R.py = (hy - r[5]) / r[6]; put('k_n58' + k, X, hy - up, { rot: a }); } const r = KR.n58t; put('k_n58t', r[4], r[5] - up); return;
+    for (const [k, X, a] of [['r', r0, A[1]], ['l', l, A[0]]]) { const R = REG['k_n58' + k], r = KR['n58' + k]; R.px = X - r[4]; R.py = hy - r[5]; put('k_n58' + k, X, hy - up, { rot: a }); } const r = KR.n58t; put('k_n58t', r[4], r[5] - up); return;
   }
   const back = S2 && S2[5], own = l.armor === 'leather' && l.cape === 'none' && l.helm === 'iron' && l.weapon === 'sword' && l.shield === 'wood';
   if (l.cape === 'wing') back2('wing', 1 + Math.sin(time * 3) * .04); if (own || !BM[n]) { raw('c'); raw('b'); } else { put(wear(n, l.armor, l.cape), BM[n][4], BM[n][5]); if (BM[n + 'x']) put('k_' + n + 'x', BM[n + 'x'][4], BM[n + 'x'][5]); }

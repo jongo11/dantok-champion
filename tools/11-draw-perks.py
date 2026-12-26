@@ -7,7 +7,7 @@ from dotart import *
 dotart.CEL=1
 OUT=sys.argv[1];N=120;FT=os.path.join(OUT,'..','font','Pretendard-ExtraBold.ttf')
 def lib(f):return json.load(open(f'{OUT}/{f}.json')),Image.open(f'{OUT}/{f}.webp').convert('RGBA')
-UI,GE,FO=lib('ui'),lib('soft/gear'),lib('foes-old')
+UI,GE,FO=lib('ui'),lib('gear'),lib('foes-old')
 def cut(L,n,poly=None):
     x,y,w,h=L[0][n][:4];c=L[1].crop((x,y,x+w,y+h))
     if poly:m=Image.new('L',c.size);ImageDraw.Draw(m).polygon(poly,fill=255);a=np.asarray(c).copy();a[...,3]=np.minimum(a[...,3],np.asarray(m));c=Image.fromarray(a);c=c.crop(c.getbbox())

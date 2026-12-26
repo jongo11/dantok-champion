@@ -2,7 +2,7 @@
 # 새로 그리지 않고, 종성님이 준 몬스터 그림(foes.webp)의 투구와 무기를 기사(knight.webp)의 투구, 방패와 짜 맞춘다. 그래서 그림체가 게임과 같다
 import sys,json,numpy as np,scipy.ndimage as nd
 from PIL import Image,ImageDraw
-OUT=sys.argv[1];FJ=json.load(open(OUT+'/foes-old.json'));M=FJ.pop('M');FI=Image.open(OUT+'/foes-old.webp').convert('RGBA');KR=json.load(open(OUT+'/soft/knight.json'))['r'];KI=Image.open(OUT+'/soft/knight.webp').convert('RGBA');S={}
+OUT=sys.argv[1];FJ=json.load(open(OUT+'/foes-old.json'));M=FJ.pop('M');FI=Image.open(OUT+'/foes-old.webp').convert('RGBA');KR=json.load(open(OUT+'/knight.json'))['r'];KI=Image.open(OUT+'/knight.webp').convert('RGBA');S={}
 foe=lambda n:FI.crop((FJ[n][0],FJ[n][1],FJ[n][0]+FJ[n][2],FJ[n][1]+FJ[n][3]));kni=lambda n:KI.crop((KR[n][0],KR[n][1],KR[n][0]+KR[n][2],KR[n][1]+KR[n][3]))
 INK=(20,17,27,255)
 def keep(im,p): # 다각형 안쪽만 남긴다
@@ -149,4 +149,4 @@ for n in sorted(S,key=lambda n:-S[n][0].getbbox()[3]+S[n][0].getbbox()[1]):
     if X+w+1>W:X=1;Y+=H+2;H=0
     O[Y:Y+h,X:X+w]=a;J[n]=[X,Y,w,h,round(float(px-x0),1),round(float(py-y0),1),round(float(s),4)];X+=w+2;H=max(H,h)
 O=O[:Y+H+1];O[...,:3]=O[...,:3]&0xFC|O[...,:3]>>6; # 눈에 안 보이는 차이를 버려 파일을 줄인다
-Image.fromarray(O).save(OUT+'/soft/gear.webp',lossless=True,quality=100,method=6);json.dump(J,open(OUT+'/soft/gear.json','w'),separators=(',',':'));print(O.shape,J)
+Image.fromarray(O).save(OUT+'/gear.webp',lossless=True,quality=100,method=6);json.dump(J,open(OUT+'/gear.json','w'),separators=(',',':'));print(O.shape,J)
