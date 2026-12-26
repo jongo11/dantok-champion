@@ -59,13 +59,12 @@ ANI.fistIdle = [55, 56, 57, 58, 59, 58, 57, 56].map(i => 'n' + i);
 ANI.fistGuard = ['n37', 'n50', 'n51']; // 두 주먹을 앞에 모아 막는다. 막은 순간의 폭발은 5a-blast.js의 guardBlast가 그린다
 const POSE = {}, HEROM = new Image();
 async function mkKnight() {
-  const load = async (src, R) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h, , , z = 1] = R[n]; addFx('x_' + n, w, h, g.getImageData(x, y, w, h).data, .2 * z); } Object.assign(KX, R); };
   PKM.src = '%PERK_PNG%'; await PKM.decode(); UIM.src = '%UI_PNG%'; await UIM.decode(); { const [x, y, w, h] = UJ.ninja, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(UIM, x, y, w, h, 0, 0, w, h); addImg('ninja', w, h, g.getImageData(0, 0, w, h).data, w / 2 + 2, h - 10, .193); }
   // 그림 한 장을 통째로 한 그림판(TEXS의 n번째 칸)에 올린다
   const sheet = async (src, n, f) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'), w = c.width = im.width, h = c.height = im.height, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); TEXS[n] = [tex(w, h, f), w, h]; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(g.getImageData(0, 0, w, h).data.buffer)); };
   { const E = /*%FOES_JSON%*/{}; await sheet('%FOES_PNG%', 2); Object.assign(FOEM, E.M); delete E.M; for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG['e_' + n] = { x, y, w, h, px, py, s, fx: 2 }; } }
-  await load('%SLASH_PNG%', /*%SLASH_JSON%*/{}); await load('%COMBO_SLASH%', /*%COMBO_JSON%*/{}); await load('%FLAME_FX%', /*%FLAME_JSON%*/{});
-  { const E = /*%FIST_JSON%*/{}; await sheet('%FIST_PNG%', 3); for (const n in E) { const [x, y, w, h] = KX[n] = E[n]; REG['x_' + n] = { x, y, w, h, px: 0, py: 0, s: .2, fx: 3 }; } } // 5단계 주먹 불꽃
+  // 픽셀바나나로 그린 칼자국과 폭발(tools/17-cut-fx.py). [x, y, 너비, 높이, 놓을 x, y, 점 크기]
+  { const E = /*%FX_JSON%*/{}; await sheet('%FX_PNG%', 3); for (const n in E) { const [x, y, w, h, , , z] = KX[n] = E[n]; REG['x_' + n] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 3 }; } }
   // 픽셀바나나로 새로 그린 주인공(tools/16-cut-hero.py). 예전 장면 이름마다 새 그림과 옮길 거리가 적혀 있다
   { const E = /*%HERO_JSON%*/{}; await sheet('%HERO_PNG%', 6); for (const k in E.r) { const [x, y, w, h, , , z] = KR[k] = E.r[k]; REG['k_' + k] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 6 }; } for (const n in E.f) { KF[n + ':'] = E.f[n]; BM[n + ':'] = E.m[n]; } for (const k in E.r) if (k.startsWith('dark')) KF[k.slice(0, -1)] = []; Object.assign(POSE, E.p); HEROM.src = '%HERO_PNG%'; await HEROM.decode(); }
   // 꾸미기 장비는 기울여 그리므로 부드럽게 읽는 그림판(TEXS의 다섯째 칸)에 따로 담는다
@@ -99,7 +98,5 @@ function knight(l, n, x, y, dir, o = {}) {
   if (back) shield(); weapon(); helm(); if (!back) shield();
 }
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다
-// 5단계 효과는 주먹을 중심으로 키워, 원본 GIF의 잘린 오른쪽 끝이 화면 밖으로 나가게 한다
-const FXZ = n => n[0] !== 'n' ? [1, 0, 0] : n < 'n18' ? [1.6, 432, 210] : n < 'n30' ? [2.2, 432, 236] : [1.55, 432, 303];
-const BASE = { a17: 'f09', a18: 'f10', a19: 'f12', a20: 'f14', a21: 'f16' }; // 1단계 평타는 2단계 평타의 칼자국을 쓴다
-const slash = (n, x, y, tint, a = 1) => { n = BASE[n] || n; const r = KX[n], [z, u, v] = FXZ(n); if (r) spr('x_' + n, x + (u + (r[4] - u) * z - 318) * .2, y + (v + (r[5] - v) * z - 303) * .2, tint ? { d: [n > 'k' ? 4 : 3, tint] } : { a, k: z }); };
+// 5단계(n)의 이펙트는 5a-blast.js가 따로 크게 그리므로 여기서는 그리지 않는다. 두 번 겹치면 화면이 정신없다
+const slash = (n, x, y, tint, a = 1) => { const r = n[0] !== 'n' && KX[n]; if (r) spr('x_' + n, x + (r[4] - 318) * .2, y + (r[5] - 303) * .2, tint ? { d: [n > 'k' ? 4 : 3, tint] } : { a }); };

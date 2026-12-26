@@ -135,11 +135,4 @@ def main():
         if p in F:X,Y=neck(OLDF[n]['H'] if isinstance(OLDF[n],dict) else OLDF[n][0]);B[n]=[p,round(np.clip(X-F[p][0][1],-90,90)),round(Y-F[p][0][2]) if v[-1]=='^' else HOP.get(n,0)]
     for n,v in DMAP.items():B[n]=['dark-'+v.rstrip('+'),6 if v[-1]=='+' else 0,0]
     json.dump({'r':R,'f':F,'m':M,'p':B},open('art/hero.json','w'),separators=(',',':'));print(O.shape,len(F),'빠진 장면',sorted(set(MAP)-set(B)))
-def fist():
-    """5단계 주먹 불꽃 효과만 stage5 그림에서 따로 모은다"""
-    J=json.load(open('art/stage5.json'));A=Image.open('art/stage5.webp').convert('RGBA');W=2048;x=y=1;H=0;O=Image.new('RGBA',(W,6000));X={}
-    for n,(a,b,w,h,ox,oy) in sorted(J['x'].items(),key=lambda q:-q[1][3]):
-        if x+w+1>W:x=1;y+=H+1;H=0
-        O.paste(A.crop((a,b,a+w,b+h)),(x,y));X[n]=[x,y,w,h,ox,oy];x+=w+1;H=max(H,h)
-    O=O.crop((0,0,W,y+H+1));O.save('art/fist-fx.webp',quality=88,alpha_quality=94,method=6);json.dump(X,open('art/fist-fx.json','w'),separators=(',',':'));print('fist',O.size)
-if __name__=='__main__':main();fist()
+if __name__=='__main__':main()

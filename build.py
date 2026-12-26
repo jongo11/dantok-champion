@@ -6,9 +6,7 @@ js=js.replace('%PERK_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/
 js=js.replace('%FOES_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/foes.webp','rb').read()).decode()).replace('/*%FOES_JSON%*/{}',open('art/foes.json').read())
 js=js.replace('%GEAR_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/gear.webp','rb').read()).decode()).replace('/*%GEAR_JSON%*/{}',open('art/gear.json').read())
 js=js.replace('%HERO_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/hero.webp','rb').read()).decode()).replace('/*%HERO_JSON%*/{}',open('art/hero.json').read())
-for name,img,data in(('SLASH','slash','knight'),('COMBO','combo-slash','combo'),('FLAME','flame-fx','flame')):  # 칼자국 그림. 자리표의 x만 쓴다
-    key={'SLASH':'%SLASH_PNG%','COMBO':'%COMBO_SLASH%','FLAME':'%FLAME_FX%'}[name];js=js.replace(key,'data:image/webp;base64,'+base64.b64encode(open(f'art/{img}.webp','rb').read()).decode()).replace(f'/*%{name}_JSON%*/{{}}',json.dumps(json.load(open(f'art/{data}.json'))['x'],separators=(',',':')))
-js=js.replace('%FIST_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/fist-fx.webp','rb').read()).decode()).replace('/*%FIST_JSON%*/{}',open('art/fist-fx.json').read())
+js=js.replace('%FX_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/fx.webp','rb').read()).decode()).replace('/*%FX_JSON%*/{}',open('art/fx.json').read())
 ks=[]  # 닉네임까지 같은 글꼴로 보이도록 자주 쓰는 한글 2350자를 넣는다
 for a in range(0xB0,0xC9):
     for b in range(0xA1,0xFF):
