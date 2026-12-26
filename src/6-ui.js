@@ -1,6 +1,6 @@
 // ===== 첫 화면, 꾸미기, 랭킹, 결과 =====
 let time = 0, scene = null, trn = null, hits = [], msg = null;
-const KEYS = { on: matchMedia('(hover:hover) and (pointer:fine)').matches }; // PC면 버튼에 키를 적는다
+const KEYS = { on: matchMedia('(hover:hover) and (pointer:fine)').matches }; // PC면 마우스 조작을 안내한다. kb는 키보드를 쓴 적이 있는지
 const INK = '#3a1a0c', CREAM = '#fff3d6', BROWN = '#4a2410', RUST = '#93400f', GT = { ol: INK, c2: '#eeb04a' }; // 글자색: 짙은 갈색 테두리, 크림, 갈색, 금빛
 const OL = { ol: INK }, toast = s => { msg = { s, t: 0 }; };
 const inside = (p, r) => p.x >= r.x && p.y >= r.y && p.x <= r.x + r.w && p.y <= r.y + r.h;
@@ -9,10 +9,19 @@ const ptrs = new Map(), pos = e => { const r = cv.getBoundingClientRect(), d = c
 // 때리기를 누르고 있는지. 손가락이 단추 자리를 벗어나거나, 화면이 바뀌거나, 창이 가려지면 멈춘다
 const heldKeys = new Map(), holding = f => [...heldKeys.values()].includes(f) || [...ptrs.values()].some(p => p.d && p.d.atk === f && inside(p, p.d)), letGo = () => { heldKeys.clear(); ptrs.clear(); };
 addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo); addEventListener('keyup', e => heldKeys.delete(e.code));
-cv.addEventListener('pointerdown', e => { e.preventDefault(); SND.init(); if (trn) return; try { cv.setPointerCapture(e.pointerId); } catch { } const p = pos(e); p.x0 = p.x; p.d = [...hits].reverse().find(r => inside(p, r)) || null; ptrs.set(e.pointerId, p); if (p.d && p.d.now) p.d.cb(); });
-cv.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (p) { const q = pos(e); if (scene.drag) scene.drag(q.y - p.y); p.mv = (p.mv || 0) + Math.abs(q.y - p.y); p.x = q.x; p.y = q.y; } });
-const up = ok => e => { const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (ok && p && scene.swipe && !trn && Math.abs(p.x - p.x0) > 44) { scene.swipe(p.x < p.x0 ? 1 : -1); return; } if (ok && p && p.d && !p.d.now && !trn && inside(p, p.d) && !(scene.drag && p.mv > 14)) { SND.init(); p.d.cb(); } }; cv.addEventListener('pointerup', up(true)); cv.addEventListener('pointercancel', up(false)); cv.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.repeat || trn || e.ctrlKey || e.metaKey || e.altKey) return; KEYS.on = true; if (scene.doGuard && !scene.paused) { if (['ArrowLeft', 'KeyA', 'KeyZ', 'KeyF'].includes(e.code)) { SND.init(); scene.doGuard(); } if (['ArrowRight', 'KeyD', 'KeyX', 'KeyJ', 'Space'].includes(e.code)) { SND.init(); heldKeys.set(e.code, scene); scene.doAttack(); } } if (e.code === 'Escape' && scene.doGuard) scene.paused = !scene.paused; });
+// PC 마우스: 싸울 때 왼쪽 버튼은 때리기(누르고 있으면 계속), 오른쪽 버튼은 막기. 화면 어디를 눌러도 되고, 멈춤 단추처럼 다른 단추 위에서는 그 단추를 누른다
+// 한 버튼을 누른 채 다른 버튼을 누르면 pointerdown이 오지 않으므로 buttons가 바뀐 것을 보고 안다
+let mBtn = 0;
+const mouseFight = e => {
+  if (e.pointerType !== 'mouse') return false; const b = e.buttons, dn = b & ~mBtn, off = mBtn & ~b; mBtn = b; if (off & 1) heldKeys.delete('mouse'); if (!(dn & 3) || trn) return false; const p = pos(e), d = [...hits].reverse().find(r => inside(p, r));
+  if (!scene.doGuard || scene.paused || scene.reward || d && !d.now) return !!(dn & 2); KEYS.on = true; SND.init(); if (dn & 2) scene.doGuard(); if (dn & 1) { heldKeys.set('mouse', scene); scene.doAttack(); } return true;
+};
+cv.addEventListener('pointerdown', e => { e.preventDefault(); const m = mouseFight(e); if (m) { try { cv.setPointerCapture(e.pointerId); } catch { } return; } if (e.pointerType === 'mouse' && e.button) return; SND.init(); if (trn) return; try { cv.setPointerCapture(e.pointerId); } catch { } const p = pos(e); p.x0 = p.x; p.d = [...hits].reverse().find(r => inside(p, r)) || null; ptrs.set(e.pointerId, p); if (p.d && p.d.now) p.d.cb(); });
+cv.addEventListener('pointermove', e => { mouseFight(e); const p = ptrs.get(e.pointerId); if (p) { const q = pos(e); if (scene.drag) scene.drag(q.y - p.y); p.mv = (p.mv || 0) + Math.abs(q.y - p.y); p.x = q.x; p.y = q.y; } });
+const up = ok => e => { mouseFight(e); const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (ok && p && scene.swipe && !trn && Math.abs(p.x - p.x0) > 44) { scene.swipe(p.x < p.x0 ? 1 : -1); return; } if (ok && p && p.d && !p.d.now && !trn && inside(p, p.d) && !(scene.drag && p.mv > 14)) { SND.init(); p.d.cb(); } }; cv.addEventListener('pointerup', up(true)); cv.addEventListener('pointercancel', up(false)); cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (e.repeat || trn || e.ctrlKey || e.metaKey || e.altKey) return; KEYS.on = KEYS.kb = true; if (scene.doGuard && !scene.paused) { if (['ArrowLeft', 'KeyA', 'KeyZ', 'KeyF'].includes(e.code)) { SND.init(); scene.doGuard(); } if (['ArrowRight', 'KeyD', 'KeyX', 'KeyJ', 'Space'].includes(e.code)) { SND.init(); heldKeys.set(e.code, scene); scene.doAttack(); } } if (e.code === 'Escape' && scene.doGuard) scene.paused = !scene.paused; });
+// 단추에 그리는 마우스 그림. 누를 쪽 버튼을 칠한다(r: 오른쪽)
+const mouseIcon = (x, y, r) => { rect(x + 2, y, 14, 22, '#2a1a12'); rect(x, y + 2, 18, 18, '#2a1a12'); rect(x + 2, y + 2, 14, 18, '#fff3d6'); rect(x + 2, y + 16, 14, 4, '#d8bf94'); rect(x + (r ? 10 : 2), y + 2, 6, 7, '#ffb52e'); rect(x + 8, y + 2, 2, 9, '#2a1a12'); rect(x + 2, y + 9, 14, 2, '#2a1a12'); };
 const goto = s => { if (trn) return; trn = { t: 0, s }; };
 const wipeBars = k => { const n = 9; for (let i = 0; i < n; i++) { const h = H / n + 1, q = k < .5 ? eo(cl(k * 2.6 - i * .05, 0, 1)) : 1 - eo(cl((k - .5) * 2.6 - i * .05, 0, 1)), w = (W + 40) * q; if (w > 0) rect(k < .5 ? 0 : W + 40 - w - 40, i * H / n, w, h, i % 2 ? '#14100e' : '#221c18'); } }, drawTrn = () => { if (trn) wipeBars(trn.t / .5); };
 // 낱말 단위로 줄을 바꾼다
