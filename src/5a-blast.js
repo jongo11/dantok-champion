@@ -25,7 +25,7 @@ function risingVeil(x0, x1, y, k, len, a, seed, M = 60) {
 }
 // 5단계 공격이 닿을 때마다 부른다. n=몇 번째 공격, i=그 공격의 몇 번째 타격, last=마지막 타격, (hx, y)=기사 발
 function fistBlast(n, i, last, hx, y) {
-  const x = hx + 20, fy = y - 20, sy = i % 2 ? -1 : 1, slash = (R, len, l, o) => blast({ l, back: 1, fn: (k, a, b) => { const e = eo(Math.min(1, k * 1.5)); crescent(x + 26 * e, fy + sy * 3, R * (.55 + .45 * e), sy * (.35 - .5 * e), 2.5, len, a, b.seed); }, ...o });
+  const x = hx + 20, fy = y - 20, sy = i % 2 ? -1 : 1, slash = (R, len, l, o) => blast({ l, back: 1, fn: (k, a, b) => { const e = eo(Math.min(1, k * 1.5)), r = R * (.55 + .45 * e), q = sy * (.35 - .5 * e); crescent(x + 26 * e, Math.min(fy + sy * 3, y + 5 - r * Math.sin(cl(q + 1.2, 0, 1.57))), r, q, 2.4, len, a, b.seed); /* 아래 끝이 땅속으로 들어가지 않는다 */ }, ...o });
   if (n < 3) slash(30 + 2 * i + (n - 1) * 4, 30 + n * 5, last ? .36 : .24);
   else { // 파이널: 주먹에서 빛이 부챗살로 뻗고 바닥에서 오로라 커튼이 솟는다. 나머지 타격은 작은 초승달을 하나씩 얹는다
     if (!i) { blast({ l: .5, back: 1, dim: .6, fn: (k, a, b) => { const e = eo(Math.min(1, k * 3)); for (let j = 0; j <= 44; j++) { const s = j / 44 - .5, v = wave3(j * .13 + b.seed, time * 3), q = s * 1.15, l = 150 * e * (.35 + .8 * v); beam(x, fy, x + Math.cos(q) * l, fy + Math.sin(q) * l, .5, j % 4 ? 1.4 : 3.2, a * (.12 + .5 * v)); } spr('glow', x + 4, fy, { mid: 1, k: .7, c: '#ffffff', a: a * .8, ad: 1 }); } });

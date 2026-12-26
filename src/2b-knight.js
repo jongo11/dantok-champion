@@ -64,7 +64,7 @@ async function mkKnight() {
   const sheet = async (src, n, f) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'), w = c.width = im.width, h = c.height = im.height, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); TEXS[n] = [tex(w, h, f), w, h]; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(g.getImageData(0, 0, w, h).data.buffer)); };
   { const E = /*%FOES_JSON%*/{}; await sheet('%FOES_PNG%', 2); Object.assign(FOEM, E.M); delete E.M; for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG['e_' + n] = { x, y, w, h, px, py, s, fx: 2 }; } }
   // 픽셀바나나로 그린 칼자국과 폭발(tools/17-cut-fx.py). [x, y, 너비, 높이, 놓을 x, y, 점 크기]
-  { const E = /*%FX_JSON%*/{}; await sheet('%FX_PNG%', 3); for (const n in E) { const [x, y, w, h, , , z] = KX[n] = E[n]; REG['x_' + n] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 3 }; } }
+  { const E = /*%FX_JSON%*/{}; await sheet('%FX_PNG%', 3); for (const n in E) { const [x, y, w, h, , , z, f] = KX[n] = E[n], o = { px: 0, w, s: .2 * z, fx: 3, x, py: 0 }; REG['x_' + n] = { ...o, y, h: f }; REG['xf_' + n] = { ...o, y: y + f, h: h - f, py: -f }; } }
   // 픽셀바나나로 새로 그린 주인공(tools/16-cut-hero.py). 예전 장면 이름마다 새 그림과 옮길 거리가 적혀 있다
   { const E = /*%HERO_JSON%*/{}; await sheet('%HERO_PNG%', 6); for (const k in E.r) { const [x, y, w, h, , , z] = KR[k] = E.r[k]; REG['k_' + k] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 6 }; } for (const n in E.f) { KF[n + ':'] = E.f[n]; BM[n + ':'] = E.m[n]; } for (const k in E.r) if (k.startsWith('dark')) KF[k.slice(0, -1)] = []; Object.assign(POSE, E.p); HEROM.src = '%HERO_PNG%'; await HEROM.decode(); }
   // 꾸미기 장비는 기울여 그리므로 부드럽게 읽는 그림판(TEXS의 다섯째 칸)에 따로 담는다
@@ -119,4 +119,5 @@ function knight(l, n, x, y, dir, o = {}) {
 }
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다
 // 5단계(n)의 이펙트는 5a-blast.js가 따로 크게 그리므로 여기서는 그리지 않는다. 두 번 겹치면 화면이 정신없다
-const slash = (n, x, y, tint, a = 1) => { const r = n[0] !== 'n' && KX[n]; if (r) spr('x_' + n, x + (r[4] - 318) * .2, y + (r[5] - 303) * .2, tint ? { d: [n > 'k' ? 4 : 3, tint] } : { a }); };
+// 칼자국은 기사를 가리지 않게 뒤에 그리고, 몸을 감는 고리와 바닥 이펙트는 앞부분(front)만 기사 앞에 그린다
+const slash = (front, n, x, y, tint, a = 1) => { const r = n[0] !== 'n' && KX[n]; if (r && (front ? r[7] < r[3] : r[7])) spr((front ? 'xf_' : 'x_') + n, x + (r[4] - 318) * .2, y + (r[5] - 303) * .2, tint ? { d: [n > 'k' ? 4 : 3, tint] } : { a }); };

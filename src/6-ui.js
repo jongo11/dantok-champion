@@ -87,7 +87,7 @@ class Title {
     if (a < .9) { ex += 60 * (1 - a / .9); e.leg = Math.sin(t * 12) * 28; e.hop = Math.abs(Math.sin(t * 12)) * 2; }
     const w0 = DBLOCK - .75; if (a > w0 && a < DBLOCK + .28) { const k = eo(cl((a - w0) / .3, 0, 1)), z = cl(1 - (DBLOCK - a) / .07, 0, 1); for (const q in B) e[q] = mix(mix(e[q] || 0, B[q], k), E[q], z * z); ex += mix(4 * k, -9, z); e.arc = a > DBLOCK - .03; } else if (a >= DBLOCK + .28 && a < DHIT[2]) { Object.assign(e, { arm: 95, wa: 120, lean: -14 + Math.sin(a * 12) * 4, hy: 1 }); }
     for (const v of DHIT) if (a > v && a < v + .07) { e.f = 1; e.fc = '#ffffff'; } if (a > DHIT[2]) { const k = cl((a - DHIT[2]) / .55, 0, 1); Object.assign(e, { arm: 95, wa: 120, lean: -95 * eo(k), hop: Math.sin(k * 3.14) * 20, a: 1 - cl((k - .6) / .4, 0, 1) }); ex += 34 * eo(k); } else if (a > DHIT[0]) ex += 2;
-    e.wr = e.wa < IDLE.wa ? Math.max(-54, (e.wa - IDLE.wa) * .62) : Math.min(100, e.wa - IDLE.wa); ex = Math.round(ex); heroAt(SAVE.me.look, Math.round(kx - push), y, p, o); if ((e.a ?? 1) > .01) { spr('sh', ex, y + 1, { mid: 1, c: '#1b1430', a: .3 * (e.a ?? 1), k: f.k }); rig(id, ex, y, -1, e); if (e.arc) arc(ex - 2, y - 17 * f.k, 36 * f.k, 345, 148, 10 * f.k, '#ffffff', .9); } if (p) slash(p, kx, y); drawBursts(); drawParts();
+    e.wr = e.wa < IDLE.wa ? Math.max(-54, (e.wa - IDLE.wa) * .62) : Math.min(100, e.wa - IDLE.wa); ex = Math.round(ex); if (p) slash(0, p, kx, y); heroAt(SAVE.me.look, Math.round(kx - push), y, p, o); if ((e.a ?? 1) > .01) { spr('sh', ex, y + 1, { mid: 1, c: '#1b1430', a: .3 * (e.a ?? 1), k: f.k }); rig(id, ex, y, -1, e); if (e.arc) arc(ex - 2, y - 17 * f.k, 36 * f.k, 345, 148, 10 * f.k, '#ffffff', .9); } if (p) slash(1, p, kx, y); drawBursts(); drawParts();
     for (let k = 0; k < 22; k++) { const v = (k * 37 + time * (9 + k % 4 * 6)) % (y + 14), q = 1 - v / (y + 14); rect(Math.round((k * 53 + Math.sin(time * 1.4 + k) * 7) % SW), Math.round(y + 10 - v), k % 6 ? 1 : 2, 1, k % 2 ? '#ffb03a' : '#ff6a2a', q, 1); }
   }
   // 제목 아래 띠: 랭킹이 있으면 바로 위 친구까지 남은 점수를 알려 준다
@@ -137,7 +137,7 @@ class Dress {
   swipe(d) { const n = cl(this.pg + d, 0, this.pages - 1); if (n !== this.pg) { this.pg = n; SND.fx('tap'); } }
   get ch() { return Math.min(124, 108 + (H - 640) * .1); } get Y() { return H - 164 - this.ch * 2; }
   get sw() { return Math.round(cl(360 * 66 / (this.Y - 94), 112, 146)); } // 장비가 잘 보이게 크게 비추되, 높은 투구가 윗판에 가리지 않게 한다
-  draw() { const y = Math.round((this.Y - 30) * S / PX), A = this.a % 6.4, a = A % 3.2, hv = A > 3.2; ground(0, 40, y); let p; if (a > 1.6 && a < 2.2) p = ANI.guard; if (a > (hv ? 2.2 : 2.5)) p = hv ? at(ANI.heavy, (a - 2.2) / .07) : at(ANI.atk, (a - 2.5) / .08); heroAt(this.try, SW / 2, y, p); if (p) slash(p, SW / 2, y); drawParts(); }
+  draw() { const y = Math.round((this.Y - 30) * S / PX), A = this.a % 6.4, a = A % 3.2, hv = A > 3.2; ground(0, 40, y); let p; if (a > 1.6 && a < 2.2) p = ANI.guard; if (a > (hv ? 2.2 : 2.5)) p = hv ? at(ANI.heavy, (a - 2.2) / .07) : at(ANI.atk, (a - 2.5) / .08); if (p) slash(0, p, SW / 2, y); heroAt(this.try, SW / 2, y, p); if (p) slash(1, p, SW / 2, y); drawParts(); }
   ui() {
     const Y = this.Y, ch = this.ch, cw = 77, ks = Object.keys(ITEMS), it = Object.entries(ITEMS[this.s].i), y0 = Y + 68, n = this.pages; n9('body', 0, Y + 54, W, H - Y - 54); n9('band', 0, Y, W, 56); ks.forEach((k, i) => tabBtn(13 + i * 67.8, Y + 11, 62.5, 37, ITEMS[k].t, k === this.s, () => this.open(k))); top('캐릭터 꾸미기'); coins();
     for (let i = 0; i < 8; i++) {
