@@ -6,9 +6,9 @@ D='art/bg-new/raw/';os.makedirs('bg',exist_ok=True)
 SHADE={2:.8,7:.88,8:.78} # 바닥이 밝아 캐릭터가 묻히는 배경은 바닥을 어둡게 한다
 SEAM=(2,6) # 좌우가 이어지지 않는 그림
 FAR=[('far-A',0),('far-A',1),('far-B',0),('far-B',1),None,('far-C',0),('far-C',1),('far-D',0),('far-D',1)]
-def key(a): # 단색 하늘을 빼고 가장자리에 묻은 색을 지운다
+def key(a,lo=34): # 단색 하늘을 빼고 가장자리에 묻은 색을 지운다
     c=a[...,:3].astype(int);r,g,b=c[...,0],c[...,1],c[...,2];mag=np.minimum(r,b)-g;grn=g-np.maximum(r,b);p=np.median(c[:6].reshape(-1,3),0);k=mag if p[0]>128 else grn
-    s=k>90;l=k>34;s=nd.binary_propagation(s,mask=l);o=a.copy();e=nd.binary_dilation(s,iterations=2)&~s;q=np.maximum(k,0)
+    s=k>90;l=k>lo;s=nd.binary_propagation(s,mask=l);o=a.copy();e=nd.binary_dilation(s,iterations=2)&~s;q=np.maximum(k,0)
     if p[0]>128:
         for i in(0,2):o[...,i]=np.where(e,np.clip(c[...,i]-q,0,255),o[...,i])
     else:o[...,1]=np.where(e,np.clip(g-q,0,255),o[...,1])
@@ -23,7 +23,25 @@ def seam(a,n=70): # 좌우 끝이 이어지게 한다: 왼쪽 끝 n칸에 오른
         a[y,:x+1]=R[y,:x+1]
         if y:l=max(0,x-1);x=l+int(c[y-1,l:x+2].argmin())
     return a
+# 새 구도(원근 있는 돌바닥)로 그린 배경: 발이 닿을 줄, 별 표식 자리(x,y)와 덮어쓸 거울 자리의 기준, 이음새 고치기
+NEW={0:dict(foot=745,star=(745,1032),mir=836,seam=0),1:dict(foot=805,star=(746,1031),mir=884,seam=1)}
+def new(i):
+    c=NEW[i];a=np.asarray(Image.open(f'{D[:-4]}raw2/S{i}.png').convert('RGBA')).copy();x,y=c['star'];r=40
+    X=np.arange(x-r,x+r);a[y-r:y+r,x-r:x+r]=a[y-r:y+r][:,c['mir']-X]
+    o=a.copy();a=key(a,125) # 가는 나뭇가지가 지워지지 않게 하늘에 가까운 색만 뺀다
+    k=np.maximum(np.minimum(o[...,0],o[...,2]).astype(int)-o[...,1],0);k[k<12]=0
+    if i==1:k[o[...,2]>o[...,1]*1.22]=20
+    k[620:]=0 # 멀리 있는 건물에 비친 분홍 하늘빛을 뺀다
+    for z,v in((0,.68),(2,1.2)):a[...,z]=np.where(k>0,np.minimum(a[...,1]*v,255),a[...,z]) # 이웃한 먼 건물과 같은 푸른 회색으로
+    if c['seam']:a=seam(a)
+    else: # 좌우 끝의 밝기만 맞춘다
+        g=lambda s:nd.gaussian_filter1d(np.median(s[...,:3].astype(float),1),45,axis=0);m=240;q=np.sqrt(np.clip(g(a[:,:60])/np.maximum(g(a[:,-60:]),1),.5,2))[:,None];u=(np.arange(m)/m)[None,:,None]
+        for s,v in((slice(0,m),1+(1/q-1)*(1-u)),(slice(-m,None),1+(q-1)*u)):a[:,s,:3]=np.clip(a[:,s,:3]*v,0,255).round()
+        b=seam(a.copy());a[650:]=b[650:] # 바닥 돌은 이어지게 자른다
+    h,w=a.shape[:2];f=np.clip((h-np.arange(h))/150,0,1)[:,None,None];a[...,:3]=(a[...,:3]*f+np.array([11,9,11])*(1-f)).round()
+    n=c['foot']-576;b=np.empty_like(a);b[:]=[11,9,11,255];b[:h-n]=a[n:];return Image.fromarray(b) # 발 줄을 다른 배경과 같은 높이로 맞춘다
 def near(i):
+    if i in NEW:return new(i)
     a=star(np.asarray(Image.open(f'{D}near-{i}.png').convert('RGBA')).copy());a=key(a);h,w=a.shape[:2]
     if i in SEAM:a=seam(a)
     if i in SHADE:
