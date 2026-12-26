@@ -65,15 +65,27 @@ async function mkKnight() {
   { const E = /*%FOES_JSON%*/{}; await sheet('%FOES_PNG%', 2); Object.assign(FOEM, E.M); delete E.M; for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG['e_' + n] = { x, y, w, h, px, py, s, fx: 2 }; } }
   // 픽셀바나나로 그린 칼자국과 폭발(tools/17-cut-fx.py). [x, y, 너비, 높이, 놓을 x, y, 점 크기]
   { const E = /*%FX_JSON%*/{}; await sheet('%FX_PNG%', 3); for (const n in E) { const [x, y, w, h, , , z] = KX[n] = E[n]; REG['x_' + n] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 3 }; } }
-  { const E = /*%ARM_JSON%*/{}; await sheet('%ARM_PNG%', 7); Object.assign(AFIRE, E); for (const n in E) { const [x, y, w, h, , , z] = E[n]; REG['a_' + n] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 7 }; } }
   // 픽셀바나나로 새로 그린 주인공(tools/16-cut-hero.py). 예전 장면 이름마다 새 그림과 옮길 거리가 적혀 있다
   { const E = /*%HERO_JSON%*/{}; await sheet('%HERO_PNG%', 6); for (const k in E.r) { const [x, y, w, h, , , z] = KR[k] = E.r[k]; REG['k_' + k] = { x, y, w, h, px: 0, py: 0, s: .2 * z, fx: 6 }; } for (const n in E.f) { KF[n + ':'] = E.f[n]; BM[n + ':'] = E.m[n]; } for (const k in E.r) if (k.startsWith('dark')) KF[k.slice(0, -1)] = []; Object.assign(POSE, E.p); HEROM.src = '%HERO_PNG%'; await HEROM.decode(); }
   // 꾸미기 장비는 기울여 그리므로 부드럽게 읽는 그림판(TEXS의 다섯째 칸)에 따로 담는다
   { const E = /*%GEAR_JSON%*/{}; await sheet('%GEAR_PNG%', 5, gl.LINEAR); for (const n in E) { const [x, y, w, h, px, py, s] = E[n]; REG[n] = { x, y, w, h, px, py, s, fx: 5 }; } }
   { const c = document.createElement('canvas'); c.width = HEROM.width; c.height = HEROM.height; HMG = c.getContext('2d', { willReadFrequently: true }); HMG.drawImage(HEROM, 0, 0); const h = KR['stand:h']; REG.h_iron = { ...REG['k_stand:h'], px: (314 - h[4]) / h[6], py: (203 - h[5]) / h[6] }; REG.s_wood = { ...REG['k_guard:s'] }; }
 }
-// 5단계 팔 불꽃(tools/19-draw-armfire.py): 동작마다 여덟 장. b=몸 뒤의 큰 불길, f=팔 위의 불꽃
-const AFIRE = {}, armPose = n => { const p = n.slice(5, -1); return p.startsWith('walk') ? 'idle' : p; };
+// 5단계: 두 팔(손끝~어깨)에서 하얀 빛줄기가 오로라 커튼처럼 솟아 일렁인다. ARMS=동작마다 [어깨, 팔꿈치, 주먹] 둘, 뻗은 팔의 빛이 뒤로 눕는 정도 둘
+const ARMS = { idle: [[[273, 188], [256, 216], [251, 250]], [[362, 192], [368, 222], [375, 250]], 0, 0], punch: [[[273, 188], [257, 216], [268, 240]], [[352, 196], [386, 199], [424, 207]], .15, .5], hook: [[[270, 176], [250, 200], [234, 222]], [[376, 174], [404, 196], [354, 212]], .1, .15], guard: [[[273, 188], [293, 220], [333, 192]], [[377, 216], [376, 200], [372, 180]], 0, 0], final: [[[273, 188], [245, 220], [230, 250]], [[362, 196], [400, 202], [444, 213]], .2, .55] };
+const armPose = n => { const p = n.slice(5, -1); return p.startsWith('walk') ? 'idle' : ARMS[p] ? p : 'idle'; };
+const wave3 = (s, t) => cl(.5 + (Math.sin(s * 9 - t * 1.6) + .7 * Math.sin(s * 21 + t * 2.3) + .5 * Math.sin(s * 43 - t * 3.4)) / 3.6, 0, 1);
+const along = (L, s) => { const q = s * (L.length - 1), i = Math.min(L.length - 2, q | 0), f = q - i; return [L[i][0] + (L[i + 1][0] - L[i][0]) * f, L[i][1] + (L[i + 1][1] - L[i][1]) * f]; };
+// L=빛이 솟는 줄, M=빛줄기 수, len=높이(그림 점), lean=눕는 정도, pw=밝기. pt는 그림 자리를 화면 자리로 바꾼다
+function curtain(L, M, len, lean, seed, pw, pt, Z) {
+  const t = time, u = .24 * Z; let ox, oy;
+  for (let i = 0; i <= M; i++) {
+    const s = i / M, v = wave3(s + seed, t), w = wave3(s * 1.7 + seed + 5, t * .8), [a, b] = along(L, s), [x, y] = pt(a + Math.sin(s * 7 + t * 1.5 + seed) * 3, b + Math.sin(s * 11 - t * 1.9 + seed) * 2), h = len * .2 * Z * (.3 + .9 * v * (.4 + .8 * w)), k = pw * (.18 + .82 * v * v), W = (i % 4 ? 1.3 : 2.4) * u, m = h * .38, ln = lean * (.45 + .9 * Math.abs(a - 318) / 60) + (lean ? 0 : (a - 318) / 260), d1 = ln * m + Math.sin(t * .9 + s * 5) * .6, d2 = ln * h * 1.3 + Math.sin(t * .9 + s * 5) * 1.6;
+    const ray = (x0, y0, x1, y1, w0, w1, c0, a0, c1, a1) => quad([x1 - w1, y1, x1 + w1, y1, x0 + w0, y0, x0 - w0, y0], DOT, c1, a1, 1, 1, c0, a0);
+    ray(x, y, x + d1, y - m, W, W, '#ffffff', k, '#c4dcff', k * .62); ray(x + d1, y - m, x + d2, y - h, W, W * .6, '#c4dcff', k * .62, '#5a86ff', 0); ray(x, y + 1.6 * Z, x, y, W * .5, W, '#9cc0ff', 0, '#ffffff', k); ray(x, y, x + d1 * 1.2, y - m * 1.3, W * 5, W * 6, '#9dbcff', k * .2, '#5a86ff', 0);
+    if (i) { line(ox, oy, x, y, 3.2 * Z, '#8fb4ff', .16 * pw, 1); line(ox, oy, x, y, .9 * Z, '#ffffff', pw * (.35 + .5 * v), 1); } ox = x; oy = y;
+  }
+}
 // 숨쉬기: 서 있는 장면마다 머리와 가슴이 내려앉는 점 수(0~4). 다리와 발은 움직이지 않는다
 const breath = n => n[0] === 'c' ? Math.round(2 - 2 * Math.cos(+n.slice(1) / 15 * 6.283)) : n > 'n55' && n < 'n60' ? +n.slice(1) - 55 : 0;
 const HIP = 268, NECK = 208, sink = Y => cl((HIP - Y) / (HIP - NECK), 0, 1); // 골반 아래는 0, 목 위는 1만큼 내려앉는다
@@ -96,9 +108,10 @@ function knight(l, n, x, y, dir, o = {}) {
   const back2 = (id, w) => { const r = (H[0] || 0) * RAD, f = H.length > 3 && H[3] ? -1 : 1; put('m_' + id, ...(H.length > 3 ? [H[1], H[2] + 6 + br] : [306 + H[1], 203 + H[2] + br]), { rot: r * .6, sx: sx * f * w }); };
   if (n.startsWith('dark')) { // 5단계 검은 기사는 장비를 바꿔 입지 않고 두 주먹에 흰 불꽃이 붙는다. o.step=걷는 박자
     if (o.step !== undefined) { const w = Math.floor(o.step / 1.571) % 4; n = ['dark-walk-a:', 'dark-idle:', 'dark-walk-b:', 'dark-idle:'][w]; my -= w % 2 * 3; }
-    const fl = z => { if (o.f) return; const k = armPose(n) + Math.floor(time * 13) % 8 + z, r = AFIRE[k]; if (r) put('a_' + k, r[4], r[5] + br * .5, { a: c.a }); };
-    if (!o.f) { const g = .5 + .1 * Math.sin(time * 17) + .06 * Math.sin(time * 41), [u, v] = pt(armPose(n) === 'idle' ? 312 : 340, 205); spr('glow', u, v, { mid: 1, k: Z * 1.5, c: '#ffe2a0', a: g * c.a, ad: 1 }); } fl('b');
-    torso('k_' + n + 'b', KR[n + 'b'][4], KR[n + 'b'][5]); fl('f'); return;
+    const [A, B, la, lb] = ARMS[armPose(n)], P2 = (X, Y) => pt(X, Y + br * .5), on = !o.f && c.a > .5, fist = L => { const [u, v] = P2(...L[2]); spr('glow', u, v, { mid: 1, k: Z * (.36 + .03 * Math.sin(time * 7 + u)), c: '#cfe0ff', a: .7, ad: 1 }); };
+    // 등 뒤를 살짝 어둡게 해 밝은 배경에서도 빛이 하얗게 보인다
+    if (on) { const [u, v] = P2(314, 165); spr('glow', u, v, { mid: 1, k: Z * 1.75, c: '#0a1030', f: 1, a: .55 }); curtain([A[2], A[1], A[0]], 30, 215, -.34 - la, 0, .95, P2, Z); curtain([B[0], B[1], B[2]], 30, 215, .34 - lb, 3, .95, P2, Z); curtain([A[0], [296, 172], [340, 172], B[0]], 26, 300, 0, 6, .8, P2, Z); }
+    torso('k_' + n + 'b', KR[n + 'b'][4], KR[n + 'b'][5]); if (on) { fist(A); fist(B); curtain(A, 20, 62, -.1 - la, 9, .8, P2, Z); curtain(B, 20, 62, .1 - lb, 12, .8, P2, Z); } return;
   }
   const back = S2 && S2[5], own = l.armor === 'leather' && l.cape === 'none' && l.helm === 'iron' && l.weapon === 'sword' && l.shield === 'wood';
   if (l.cape === 'wing') back2('wing', 1 + Math.sin(time * 3) * .04); if (own) torso('k_' + n + 'b', KR[n + 'b'][4], KR[n + 'b'][5]); else torso(wear(n, l.armor, l.cape), BM[n][4], BM[n][5]);
