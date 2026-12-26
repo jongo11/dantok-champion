@@ -74,27 +74,32 @@ async function mkKnight() {
 // 주먹 자리 [x, y, 불꽃 크기]. 불꽃은 오래 켜져 있으니 작고 잔잔하게 그린다
 const FIST = { 'dark-idle:': [[253, 246, 1.01], [372, 246, 1.01]], 'dark-punch:': [[275, 238, 0.87], [417, 210, 1.59]], 'dark-hook:': [[236, 220, 1.01], [360, 212, 1.45]], 'dark-guard:': [[332, 190, 1.09], [374, 190, 1.09]], 'dark-final:': [[232, 249, 1.01], [436, 214, 1.89]] };
 const fistFire = (x, y, k, seed, o) => { const R = REG['k_fire' + Math.floor(time * 11 + seed) % 6 + ':b']; R.px = 11; R.py = 25; spr('k_fire' + Math.floor(time * 11 + seed) % 6 + ':b', x, y, { k, a: o * .92 }); };
+// 숨쉬기: 서 있는 장면마다 머리와 가슴이 내려앉는 점 수(0~4). 다리와 발은 움직이지 않는다
+const breath = n => n[0] === 'c' ? Math.round(2 - 2 * Math.cos(+n.slice(1) / 15 * 6.283)) : n > 'n55' && n < 'n60' ? +n.slice(1) - 55 : 0;
+const HIP = 268, NECK = 208, sink = Y => cl((HIP - Y) / (HIP - NECK), 0, 1); // 골반 아래는 0, 목 위는 1만큼 내려앉는다
 // l=장비, n=프레임, (x, y)=발 위치, o.k=크기
 function knight(l, n, x, y, dir, o = {}) {
-  let mx = 0, my = 0; if (POSE[n]) { const P = POSE[n]; if (n[0] === 'c' || P[0] === 'dark-idle') o = { ...o, sy: (o.sy ?? 1) * (1 + .012 * Math.sin(n[0] === 'c' ? +n.slice(1) / 15 * 6.283 : time * 4)) }; mx = P[1]; my = P[2]; n = P[0] + ':'; }
+  let mx = 0, my = 0, br = 0; if (POSE[n]) { const P = POSE[n]; br = o.lean || o.step !== undefined ? 0 : breath(n) * 1.2; mx = P[1]; my = P[2]; n = P[0] + ':'; }
   const Z = o.k || 1, q = .2 * Z, ln = (o.lean || 0) * RAD, cs = Math.cos(ln), sn = Math.sin(ln), sx = o.sx ?? 1, sy = o.sy ?? 1, c = { c: o.fc || '#ffffff', f: o.f || 0, a: o.a ?? 1 }, hop = o.hop || 0, [H, W2, S2] = KF[n];
-  const put = (s, X, Y, e = {}) => { const u = (X + mx - 318) * q * sx, v = (Y + my - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, k: (e.k || 1) * Z, rot: dir * (ln + (e.rot || 0)) }); }, raw = k => { const r = KR[n + k]; if (r) put('k_' + n + k, r[4], r[5]); };
-  const shield = () => { if (l.shield === 'wood') { raw('s'); return; } if (S2) put((S2[5] ? 't_' : 's_') + l.shield, S2[0], S2[1], { k: S2[3] / 51, rot: S2[4] * RAD, sx: sx * Math.max(.42, S2[2] / 34) }); };
-  const blade = (dx, dy, e) => { if (l.weapon === 'sword') { const r = KR[n + 'w']; if (r) put('k_' + n + 'w', r[4] + dx, r[5] + dy, e); return; } if (!W2) return; const [a, b, e2, f] = W2, L = Math.hypot(e2 - a, f - b); put('w_' + l.weapon, a - (e2 - a) / L * 14 + dx, b - (f - b) / L * 14 + dy, { rot: Math.atan2(f - b, e2 - a) + Math.PI / 2, ...e }); };
+  const put = (s, X, Y, e = {}) => { const u = (X + mx - 318) * q * sx, v = (Y + my - 303) * q * sy; spr(s, x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs, { ...c, flip: dir < 0, sx, sy, ...e, k: (e.k || 1) * Z, rot: dir * (ln + (e.rot || 0)) }); }, raw = (k, d = 0) => { const r = KR[n + k]; if (r) put('k_' + n + k, r[4], r[5] + d); };
+  // 숨쉴 때 몸통은 세 토막(목 위, 가슴과 배, 골반 아래)으로 나눠 가운데만 눌러 그린다
+  const torso = (s, X, Y) => { const r = REG[s], z = r.s / .2; if (!br) { put(s, X, Y); return; } const row = v => cl(Math.round((v - Y) / z + r.py), 0, r.h), a = row(NECK), b = row(HIP), m = Math.round(br / z), part = (i, j, at, dy, f = 1) => { if (j <= i) return; REG._cut = { ...r, y: r.y + i, h: j - i, py: at - i }; put('_cut', X, Y + (at - r.py + dy) * z, { sy: sy * f }); }; part(b, r.h, b, 0); part(a, b, b, 0, (b - a - m) / (b - a)); part(0, a, a, m); };
+  const shield = () => { const d = br * .5; if (l.shield === 'wood') { raw('s', d); return; } if (S2) put((S2[5] ? 't_' : 's_') + l.shield, S2[0], S2[1] + d, { k: S2[3] / 51, rot: S2[4] * RAD, sx: sx * Math.max(.42, S2[2] / 34) }); };
+  const blade = (dx, dy, e) => { if (W2) dy += br * sink(W2[1]); if (l.weapon === 'sword') { const r = KR[n + 'w']; if (r) put('k_' + n + 'w', r[4] + dx, r[5] + dy, e); return; } if (!W2) return; const [a, b, e2, f] = W2, L = Math.hypot(e2 - a, f - b); put('w_' + l.weapon, a - (e2 - a) / L * 14 + dx, b - (f - b) / L * 14 + dy, { rot: Math.atan2(f - b, e2 - a) + Math.PI / 2, ...e }); };
   // o.glow=[색, 강화 단계]: 단계가 오를수록 무기 둘레의 빛이 두껍고 밝아진다
   const weapon = () => { const G = o.glow; if (G) { const p = .8 + .2 * Math.sin(time * 9); for (let m = G[1] - 1; m > 0; m--) for (let i = 0; i < 8; i++) blade(Math.cos(i * .785) * m * 2.4, Math.sin(i * .785) * m * 2.4, { c: G[0], f: 1, a: p * (m === 1 ? .8 : .16) }); } blade(0, 0, {}); if (G) blade(0, 0, { c: G[0], f: 1, ad: 1, a: .07 * G[1] }); volt(); };
-  const helm = () => { if (l.helm === 'iron') { raw('h'); return; } const r = H[0] * RAD; if (H.length > 3) { put('h_' + l.helm, H[1], H[2], { rot: r, sx: H[3] ? -sx : sx }); return; } const u = 6, v = 76; put('h_' + l.helm, 310 + H[1] + u * Math.cos(r) - v * Math.sin(r), 120 + H[2] + u * Math.sin(r) + v * Math.cos(r), { rot: r }); };
+  const helm = () => { if (l.helm === 'iron') { raw('h', br); return; } const r = H[0] * RAD; if (H.length > 3) { put('h_' + l.helm, H[1], H[2] + br, { rot: r, sx: H[3] ? -sx : sx }); return; } const u = 6, v = 76; put('h_' + l.helm, 310 + H[1] + u * Math.cos(r) - v * Math.sin(r), 120 + br + H[2] + u * Math.sin(r) + v * Math.cos(r), { rot: r }); };
   const pt = (X, Y) => { const u = (X + mx - 318) * q * sx, v = (Y + my - 303) * q * sy; return [x + dir * (u * cs - v * sn), y - hop + u * sn + v * cs]; };
   // 번개 건틀릿은 주먹에서 칼 길이만큼 번개가 뻗는다
-  const volt = () => { if (l.weapon !== 'volt' || !W2 || o.f) return; const [ax, ay] = pt(W2[0], W2[1]), [bx, by] = pt(W2[2], W2[3]), T = Math.floor(time * 16); for (let j = 0; j < 2; j++) { let u = ax, v = ay; for (let i = 1; i <= 5; i++) { const w = (6 - i) * .42 * Z * (Math.sin((T + j * 7) * 12.9 + i * 78.2) * 1.6), nx = (by - ay), ny = -(bx - ax), L = Math.hypot(nx, ny) || 1, X = ax + (bx - ax) * i / 5 + nx / L * w, Y = ay + (by - ay) * i / 5 + ny / L * w; line(u, v, X, Y, (2.4 - i * .3) * Z, '#3f9cf0', .5, 1); line(u, v, X, Y, (1.1 - i * .12) * Z, '#eaffff', .95); u = X; v = Y; } } };
+  const volt = () => { if (l.weapon !== 'volt' || !W2 || o.f) return; const [ax, ay] = pt(W2[0], W2[1] + br * sink(W2[1])), [bx, by] = pt(W2[2], W2[3] + br * sink(W2[1])), T = Math.floor(time * 16); for (let j = 0; j < 2; j++) { let u = ax, v = ay; for (let i = 1; i <= 5; i++) { const w = (6 - i) * .42 * Z * (Math.sin((T + j * 7) * 12.9 + i * 78.2) * 1.6), nx = (by - ay), ny = -(bx - ax), L = Math.hypot(nx, ny) || 1, X = ax + (bx - ax) * i / 5 + nx / L * w, Y = ay + (by - ay) * i / 5 + ny / L * w; line(u, v, X, Y, (2.4 - i * .3) * Z, '#3f9cf0', .5, 1); line(u, v, X, Y, (1.1 - i * .12) * Z, '#eaffff', .95); u = X; v = Y; } } };
   // 천사 날개는 목 자리에 붙는다
-  const back2 = (id, w) => { const r = (H[0] || 0) * RAD, f = H.length > 3 && H[3] ? -1 : 1; put('m_' + id, ...(H.length > 3 ? [H[1], H[2] + 6] : [306 + H[1], 203 + H[2]]), { rot: r * .6, sx: sx * f * w }); };
+  const back2 = (id, w) => { const r = (H[0] || 0) * RAD, f = H.length > 3 && H[3] ? -1 : 1; put('m_' + id, ...(H.length > 3 ? [H[1], H[2] + 6 + br] : [306 + H[1], 203 + H[2] + br]), { rot: r * .6, sx: sx * f * w }); };
   if (n.startsWith('dark')) { // 5단계 검은 기사는 장비를 바꿔 입지 않고 두 주먹에 흰 불꽃이 붙는다. o.step=걷는 박자
     if (o.step !== undefined) { const w = Math.floor(o.step / 1.571) % 4; n = ['dark-walk-a:', 'dark-idle:', 'dark-walk-b:', 'dark-idle:'][w]; my -= w % 2 * 3; }
-    raw('b'); if (!o.f) for (const [X, Y, r] of FIST[n] || FIST['dark-idle:']) fistFire(...pt(X, Y), r * Z, X, c.a); return;
+    torso('k_' + n + 'b', KR[n + 'b'][4], KR[n + 'b'][5]); if (!o.f) for (const [X, Y, r] of FIST[n] || FIST['dark-idle:']) fistFire(...pt(X, Y + br * sink(Y)), r * Z, X, c.a); return;
   }
   const back = S2 && S2[5], own = l.armor === 'leather' && l.cape === 'none' && l.helm === 'iron' && l.weapon === 'sword' && l.shield === 'wood';
-  if (l.cape === 'wing') back2('wing', 1 + Math.sin(time * 3) * .04); if (own) raw('b'); else put(wear(n, l.armor, l.cape), BM[n][4], BM[n][5]);
+  if (l.cape === 'wing') back2('wing', 1 + Math.sin(time * 3) * .04); if (own) torso('k_' + n + 'b', KR[n + 'b'][4], KR[n + 'b'][5]); else torso(wear(n, l.armor, l.cape), BM[n][4], BM[n][5]);
   if (back) shield(); weapon(); helm(); if (!back) shield();
 }
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다

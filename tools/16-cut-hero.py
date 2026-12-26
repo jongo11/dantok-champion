@@ -54,7 +54,7 @@ MAP={'a16':'raise','a17':'overhead',**{f'a{i}':'slash' for i in range(18,22)},'a
 MAP.update({'d'+str(10+i):('walk-a','stand','walk-b','stand')[i*4//15] for i in range(15)})
 HOP={'d'+str(10+i):-3 for i in range(15) if i*4//15%2}
 # 5단계 검은 기사: 장면마다 [그림, 옮길 x]
-DMAP={'n05':'guard','n06':'guard','n07':'hook','n08':'hook','n09':'punch','n10':'hook','n11':'punch','n12':'hook','n13':'punch','n14':'punch+','n15':'hook','n16':'guard','n17':'idle','n27':'final','n29':'final','n37':'idle','n50':'guard','n51':'guard+',**{f'n{i}':'idle' for i in range(55,60)}}
+DMAP={'n05':'guard','n06':'guard','n07':'hook','n08':'hook','n09':'punch','n10':'hook','n11':'punch','n12':'hook','n13':'punch','n14':'punch+','n15':'hook','n16':'guard','n17':'idle','n27':'final','n29':'final','n37':'idle','n50':'guard','n51':'guard',**{f'n{i}':'idle' for i in range(55,60)}}
 OLDF={}
 for f in('knight','combo','flame'):OLDF.update(json.load(open(f'art/{f}.json'))['f'])
 def neck(H):
@@ -133,6 +133,8 @@ def main():
     for n,v in MAP.items():
         p=v.rstrip('^')
         if p in F:X,Y=neck(OLDF[n]['H'] if isinstance(OLDF[n],dict) else OLDF[n][0]);B[n]=[p,round(np.clip(X-F[p][0][1],-90,90)),round(Y-F[p][0][2]) if v[-1]=='^' else HOP.get(n,0)]
+    for n in B: # 서기와 걷기는 예전 그림의 좌우 흔들림을 옮기지 않는다. 발이 땅에서 미끄러져 보인다
+        if n[0] in 'cd':B[n][1]=3 if n[0]=='c' else 6
     for n,v in DMAP.items():B[n]=['dark-'+v.rstrip('+'),6 if v[-1]=='+' else 0,0]
     json.dump({'r':R,'f':F,'m':M,'p':B},open('art/hero.json','w'),separators=(',',':'));print(O.shape,len(F),'빠진 장면',sorted(set(MAP)-set(B)))
 if __name__=='__main__':main()

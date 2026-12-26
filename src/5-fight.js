@@ -193,7 +193,7 @@ class Fight {
   drawNext(y) { const n = this.ringNext(); if (!n) return; const hx = this.hx + 10, hy = y - 19, e = this.e; if (!n.w) spr('tgt', hx, hy, { mid: 1, k: RING.hit, rot: e.t * 1.2, c: n.c, a: .95 }); hoop(hx, hy, n.k * 31, n.w ? 2.2 : 3.4, n.c, n.w ? .55 * cl(e.t / .12, 0, 1) : 1); }
   // --- 그리기 ---
   hero(x, y) {
-    const h = this.h, t = this.tm || 0; let p = loopAt(ANI.idle, t * 10), o = {}, sl; if (this.walk) { p = loopAt(ANI.walk, t * 20); }
+    const h = this.h, t = this.tm || 0; let p = loopAt(ANI.idle, t * 6.5), o = {}, sl; if (this.walk) { p = loopAt(ANI.walk, t * 20); }
     if (h.k === 'guard' || this.guard) { const k = Math.min(1, this.gT / .06); p = ANI.guard; o = { sx: 1 + .06 * (1 - k), sy: 1 - .05 * (1 - k) }; } if (h.k === 'par') p = at(ANI.parry, h.t / .055 + (h.par ? 0 : 2));
     if (h.k === 'atk') { const m = this.mv; let i = 0; while (i < m.L.length - 1 && h.t >= m.T[i]) i++; p = m.L[i]; if (Array.isArray(p)) [p, sl] = p; o = { dx: m.big ? 9 * eo(cl((h.t - m.hit + .05) / .06, 0, 1)) * (1 - cl((h.t - m.next - .035) / (m.end - m.next - .035), 0, 1)) : Math.sin(Math.min(1, h.t / .26) * 3.14) * 7 }; }
     if (h.k !== 'atk' && !this.guard && h.k !== 'par' && h.ouch < .62) { p = at(ANI.hurt, h.ouch < .05 ? 0 : 1 + (h.ouch - .05) / .063); }
@@ -201,7 +201,7 @@ class Fight {
     // 강화 5단계 동안은 때리지 않을 때도 불꽃 주먹 기사다. 단계가 떨어지면 원래 기사로 돌아온다
     let cut = 1; if (this.lv === LV.length && h.k !== 'atk') {
       const ou = h.ouch < .45 ? 1 - h.ouch / .45 : 0; o = {};
-      if (this.dead) p = 'n55'; else if (h.k === 'par' || h.k === 'guard' || this.guard) p = h.k !== 'par' && this.gT < .05 ? ANI.fistGuard[0] : ANI.fistGuard[1 + Math.floor(t * 12) % 2]; else if (ou) { p = 'n55'; o = { lean: -18 * ou, dx: -4 * ou }; } else { p = loopAt(ANI.fistIdle, t * 9); if (this.walk) { o.step = t * 11; o.lean = 5; } }
+      if (this.dead) p = 'n55'; else if (h.k === 'par' || h.k === 'guard' || this.guard) p = h.k !== 'par' && this.gT < .05 ? ANI.fistGuard[0] : ANI.fistGuard[1 + Math.floor(t * 12) % 2]; else if (ou) { p = 'n55'; o = { lean: -18 * ou, dx: -4 * ou }; } else { p = loopAt(ANI.fistIdle, t * 3.5); if (this.walk) { o.step = t * 11; o.lean = 5; } }
     }
     if (p[0] === 'n' && h.k === 'atk') cut = 1 - cl((h.t - this.mv.end + .12) / .12, 0, 1);
     if (h.f > 0) { o.f = 1; o.fc = '#ffffff'; } const X = Math.round(x - (h.push || 0) + (o.dx || 0)); this.sl = [sl || p, X, sl && sl[0] < 'm' && h.up !== 4 && LV[h.up - 1][2], cut]; if (p[0] === 'n' && !sl) this.sl[0] = ''; spr('sh', X, y + 1, { mid: 1, c: '#1b1430', a: .3, k: .9 }); if (this.lv > 1 && !this.dead) o.glow = [LV[this.lv - 1][1], this.lv]; knight(SAVE.me.look, p, X, y, 1, o);
