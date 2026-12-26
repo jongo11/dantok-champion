@@ -11,4 +11,4 @@ function frame(dt) {
 function loop(t) { if (window.__hold) return; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (!lost) frame(dt); requestAnimationFrame(loop); }
 // 시험용 손잡이
 window.__g = { SND, get free() { return AT - glyphTop; }, frame, rect, knight, goto, get scene() { return scene; }, set scene(s) { scene = s; s.enter && s.enter(); }, get hits() { return hits; }, get trn() { return trn; }, get H() { return H; }, SAVE, NET, Fight, Title, Quest, Rank, Dress, Result, FXS, finish, clean, syncIn, png: () => cv.toDataURL('image/jpeg', .92) };
-requestAnimationFrame(loop); initNet(); for (let i = 5; i < STG.length; i++) setTimeout(() => { if (!REG['bg' + i]) mkMap(i); }, 700 + i * 260);
+requestAnimationFrame(loop); initNet();

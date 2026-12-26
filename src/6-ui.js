@@ -78,7 +78,7 @@ class Title {
   eyes(X, y, K) { const r = REG.e_b_demon, bl = time % 4.7 < .12 ? 0 : 1, g = .75 + .25 * Math.sin(time * 3); for (const [u, v, d] of EYE) { const x = X + (u - r.px) * r.s * K, z = y + (v - r.py) * r.s * K; spr('glow', x, z, { mid: 1, k: .34, c: '#ff3a1a', a: .8 * g * bl, ad: 1 }); if (bl) { poly4([x - 3.6 * d, z - 1.8, x + 3.6 * d, z + .8, x + 2 * d, z + 1.9, x - 2.4 * d, z + 1], '#ffd23a'); } } }
   draw() {
     const y = this.gy, s = STG[4], oy = y - 192, d = this.d || 0, a = d % LOOP, kx = SW * .32, id = DUEL[Math.floor(d / LOOP) % DUEL.length], f = FOE[id];
-    rect(0, 0, SW, SH, s.sky[0]); for (let k = -20; k < SW; k += BW) spr('f0', k + BW / 2, oy + 166); grad(0, 0, SW, y, '#1a0a1c', .55, '#6a2018', .25); this.omen(y); ground(4, 71, y, 1);
+    rect(0, 0, SW, SH, s.sky); for (let k = -20; k < SW; k += BW) spr('f0', k + BW / 2, oy + 166); grad(0, 0, SW, y, '#1a0a1c', .55, '#6a2018', .25); this.omen(y); ground(4, 71, y, 1);
     spr('glow', SW / 2, y - 18, { mid: 1, sx: 3, sy: .9, c: '#ff8a3a', a: .16, ad: 1 });
     // 기사: 막고, 두 번 베고, 강하게 벤다
     let p, o = {}; const cut = (t0, L, sp) => { const k = (a - t0) / sp; if (k >= 0 && k < L.length) p = L[Math.floor(k)]; }; if (a > DBLOCK - .16 && a < DBLOCK + .3) { p = ANI.guard; o.lean = a > DBLOCK ? -5 * (1 - (a - DBLOCK) / .3) : 0; } cut(DHIT[0] - .14, ANI.atk, .05); cut(DHIT[1] - .14, ANI.atk, .05); cut(DHIT[2] - .2, ANI.heavy, .055); const push = a > DBLOCK && a < DBLOCK + .3 ? 3 * (1 - (a - DBLOCK) / .3) : 0;
