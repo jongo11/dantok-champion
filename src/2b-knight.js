@@ -59,7 +59,7 @@ ANI.fistIdle = [55, 56, 57, 58, 59, 58, 57, 56].map(i => 'n' + i);
 ANI.fistGuard = ['n37', 'n50', 'n51']; // 두 주먹을 앞에 모아 막는다. 막은 순간의 폭발은 5a-blast.js의 guardBlast가 그린다
 const POSE = {}, HEROM = new Image();
 async function mkKnight() {
-  const load = async (src, R) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h] = R[n]; addFx('x_' + n, w, h, g.getImageData(x, y, w, h).data, .2); } Object.assign(KX, R); };
+  const load = async (src, R) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); for (const n of Object.keys(R).sort((a, b) => R[b][3] - R[a][3])) { const [x, y, w, h, , , z = 1] = R[n]; addFx('x_' + n, w, h, g.getImageData(x, y, w, h).data, .2 * z); } Object.assign(KX, R); };
   PKM.src = '%PERK_PNG%'; await PKM.decode(); UIM.src = '%UI_PNG%'; await UIM.decode(); { const [x, y, w, h] = UJ.ninja, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(UIM, x, y, w, h, 0, 0, w, h); addImg('ninja', w, h, g.getImageData(0, 0, w, h).data, w / 2 + 2, h - 10, .193); }
   // 그림 한 장을 통째로 한 그림판(TEXS의 n번째 칸)에 올린다
   const sheet = async (src, n, f) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'), w = c.width = im.width, h = c.height = im.height, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); TEXS[n] = [tex(w, h, f), w, h]; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(g.getImageData(0, 0, w, h).data.buffer)); };
@@ -101,4 +101,5 @@ function knight(l, n, x, y, dir, o = {}) {
 // 강한 공격의 칼자국과 흙먼지. 적보다 앞에 그린다
 // 5단계 효과는 주먹을 중심으로 키워, 원본 GIF의 잘린 오른쪽 끝이 화면 밖으로 나가게 한다
 const FXZ = n => n[0] !== 'n' ? [1, 0, 0] : n < 'n18' ? [1.6, 432, 210] : n < 'n30' ? [2.2, 432, 236] : [1.55, 432, 303];
-const slash = (n, x, y, tint, a = 1) => { const r = KX[n], [z, u, v] = FXZ(n); if (r) spr('x_' + n, x + (u + (r[4] - u) * z - 318) * .2, y + (v + (r[5] - v) * z - 303) * .2, tint ? { d: [n > 'k' ? 4 : 3, tint] } : { a, k: z }); };
+const BASE = { a17: 'f09', a18: 'f10', a19: 'f12', a20: 'f14', a21: 'f16' }; // 1단계 평타는 2단계 평타의 칼자국을 쓴다
+const slash = (n, x, y, tint, a = 1) => { n = BASE[n] || n; const r = KX[n], [z, u, v] = FXZ(n); if (r) spr('x_' + n, x + (u + (r[4] - u) * z - 318) * .2, y + (v + (r[5] - v) * z - 303) * .2, tint ? { d: [n > 'k' ? 4 : 3, tint] } : { a, k: z }); };
