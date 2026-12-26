@@ -97,7 +97,7 @@ class Fight {
   // --- 내 공격이 닿는 순간 ---
   strike() {
     if (this.fin) { this.finHit(); return; }
-    const e = this.e, h = this.h, x = this.ex - 6, y = this.gy - 20 * this.f.k; if (h.up === 5) { const m = this.mv, n = h.done - 1; fistBlast(h.n, n, n >= (m.more ? m.more.length : 0), this.hx, this.gy); } if (e.k === 'dead' || e.k === 'in') return; const cur = e.k === 'wind' ? this.cur() : null;
+    const e = this.e, h = this.h, x = this.ex - 6, y = this.gy - 20 * this.f.k; if (h.up === 5) { const m = this.mv, n = h.done - 1; fistBlast(h.n, n, n >= (m.more ? m.more.length : 0), this.hx, this.gy, this.ex); } if (e.k === 'dead' || e.k === 'in') return; const cur = e.k === 'wind' ? this.cur() : null;
     if ((cur && cur.r && e.T - e.t < .24) || (this.late && this.late.r)) { this.counter(); return; }
     const crit = Math.random() < this.crit, m = this.mv, n = h.done - 1, last = !m.more || n >= m.more.length, big = last ? m.big || 0 : 0, multi = !!m.more, hot = h.up > 3, d = Math.round(this.pow() * m.pow * (last && m.lastPow || 1) * LV[h.up - 1][0] * rn(.9, 1.12) * (crit ? 2 : 1)), free = e.k !== 'stun';
     // 기절하지 않은 적도 똑같이 아프다. 다만 연습 때는 막기를 배우기 전에 쓰러지지 않는다
@@ -122,7 +122,7 @@ class Fight {
   }
   finHit() {
     const f = this.fin, e = this.e, x = this.ex - 4, y = this.gy - 22 * this.f.k, lv = this.lv, d = Math.max(1, Math.round(f.d)); if (e.k === 'dead' || e.k === 'in') return;
-    if (lv === LV.length) fistBlast(3, 0, 0, this.hx, this.gy); this.hurt(d); this.add(100); e.f = .16; e.fs = .8; e.kb = 22; e.sq = 1; FXS.stop = .22; flash('#fff0c0', .5); burst(x, y, 2.7, 'b'); wave(x, y, 1.6, 260); hitNum(d, x, y - 10, 3, 'c'); sparks(x, y, 26, ['#ffffff', '#ffd23f'], 260); debris(x, this.gy - 4, 18, ['#ffb03a', '#ffe9a0', '#8f7f6a'], 200); dust(this.ex - 8, this.gy, 10); SND.fx('kill'); SND.fx('heavy'); buzz([60, 30, 80]);
+    if (lv === LV.length) fistBlast(3, 0, 0, this.hx, this.gy, this.ex); this.hurt(d); this.add(100); e.f = .16; e.fs = .8; e.kb = 22; e.sq = 1; FXS.stop = .22; flash('#fff0c0', .5); burst(x, y, 2.7, 'b'); wave(x, y, 1.6, 260); hitNum(d, x, y - 10, 3, 'c'); sparks(x, y, 26, ['#ffffff', '#ffd23f'], 260); debris(x, this.gy - 4, 18, ['#ffb03a', '#ffe9a0', '#8f7f6a'], 200); dust(this.ex - 8, this.gy, 10); SND.fx('kill'); SND.fx('heavy'); buzz([60, 30, 80]);
   }
   hurt(d) { const e = this.e; this.bump(this.fever > 0 ? FEVER.mul : 1); if (this.fever > 0) this.fevD += Math.min(d, Math.max(0, e.hp)); e.hp -= d; if (e.hp > 0 && this.p('exec') && !this.f.boss && e.hp < e.max * .05) { e.hp = 0; float('마무리!', this.ex, this.gy - 52 * this.f.k, 24, '#ffb0a0'); } if (e.hp <= 0) this.kill(); }
   counter() { this.late = null; this.h.done = 9; const e = this.e, x = this.ex - 8, y = this.gy - 22 * this.f.k; this.perf++; this.add(80); this.redTip = 0; const d = Math.round(this.pow() * 2.4); this.hurt(d); FXS.stop = .16; wave(x, y, 1.2); flash('#fff0d0', .5); SND.fx('heavy'); SND.fx('parry'); buzz(50); debris(x, y, 22, ['#ff5a3a', '#ffd23f', '#ffffff'], 170); sparks(x, y, 18, ['#ff8a5a', '#ffffff']); float('반격!', x, y - 34, 30, '#ff8a5a'); hitNum(d, x, y - 8, 1.9, 'r'); burst(x, y, 1.25, 'b'); if (e.hp > 0) this.stun(2); }
