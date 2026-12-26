@@ -1,16 +1,17 @@
-import subprocess,base64,glob,sys,os
+import subprocess,base64,json,glob,sys,os
 here=os.path.dirname(os.path.abspath(__file__));os.chdir(here)
 js='\n'.join(open(f,encoding='utf8').read() for f in sorted(glob.glob('src/[0-9]*.js')))
 js=js.replace('%UI_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/ui.webp','rb').read()).decode()).replace('/*%UI_JSON%*/{}',open('art/ui.json').read())
 js=js.replace('%PERK_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/perk.webp','rb').read()).decode()).replace('/*%PERK_JSON%*/{}',open('art/perk.json').read())
 js=js.replace('%FOES_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/foes.webp','rb').read()).decode()).replace('/*%FOES_JSON%*/{}',open('art/foes.json').read())
-js=js.replace('%SLASH_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/slash.webp','rb').read()).decode())
-js=js.replace('%KNIGHT_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/knight.webp','rb').read()).decode()).replace('/*%KNIGHT_JSON%*/{}',open('art/knight.json').read())
-js=js.replace('%COMBO_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/combo.webp','rb').read()).decode()).replace('%COMBO_SLASH%','data:image/webp;base64,'+base64.b64encode(open('art/combo-slash.webp','rb').read()).decode()).replace('/*%COMBO_JSON%*/{}',open('art/combo.json').read())
 js=js.replace('%GEAR_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/gear.webp','rb').read()).decode()).replace('/*%GEAR_JSON%*/{}',open('art/gear.json').read())
-js=js.replace('%BODY_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/body.webp','rb').read()).decode()).replace('/*%BODY_JSON%*/{}',open('art/body.json').read())
-js=js.replace('%FLAME_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/flame.webp','rb').read()).decode()).replace('%FLAME_FX%','data:image/webp;base64,'+base64.b64encode(open('art/flame-fx.webp','rb').read()).decode()).replace('/*%FLAME_JSON%*/{}',open('art/flame.json').read())
-js=js.replace('%STAGE5_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/stage5.webp','rb').read()).decode()).replace('/*%STAGE5_JSON%*/{}',open('art/stage5.json').read())
+js=js.replace('%HERO_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/hero.webp','rb').read()).decode()).replace('/*%HERO_JSON%*/{}',open('art/hero.json').read())
+js=js.replace('%FX_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/fx.webp','rb').read()).decode()).replace('/*%FX_JSON%*/{}',open('art/fx.json').read())
+B=json.load(open('art/bg.json'));js=js.replace('/*%BG_SKY%*/[]',json.dumps(B['sky'])).replace('/*%BG_SRC%*/{}',json.dumps(B['src']))
+js=js.replace('%AURORA%','fx/aurora.webp')
+#  배경은 bg 폴더에서 한 장씩 받는다
+js=js.replace('/*%BGM_JSON%*/{}',open('art/bgm.json').read())
+for n in ('menu','fight','fight2','boss','fever'):js=js.replace(f'%BGM_{n}%',f'bgm/{n}.mp3')  # 배경음은 게임이 뜬 뒤 따로 받는다
 ks=[]  # 닉네임까지 같은 글꼴로 보이도록 자주 쓰는 한글 2350자를 넣는다
 for a in range(0xB0,0xC9):
     for b in range(0xA1,0xFF):

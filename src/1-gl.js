@@ -23,12 +23,11 @@ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
 { const ix = new Uint16Array(MAXQ * 6); for (let i = 0; i < MAXQ; i++) ix.set([0, 1, 2, 0, 2, 3].map(v => v + i * 4), i * 6); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); }
 gl.bindBuffer(gl.ARRAY_BUFFER, fsq); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, vb.byteLength, gl.DYNAMIC_DRAW);
-const atlas = tex(AW, AT), FXW = 4096, FXH = 3362, MAPY = 2600, atlasFx = tex(FXW, FXH); let useFx = 0, fxx = 1, fxy = 1, fxh = 0; // atlasFx: 큰 칼자국과 3단계 자세를 담는 두 번째 그림판. 첫 그림판에 글자와 틀이 들어갈 자리를 남긴다
-const TEXS = [[atlas, AW, AT], [atlasFx, FXW, FXH]]; // 셋째 칸은 적 그림판(2b-knight.js가 채운다). 영역의 fx가 어느 판인지 가리킨다
+const atlas = tex(AW, AT); let useFx = 0;
+const TEXS = [[atlas, AW, AT]]; // 다음 칸부터는 배경, 적, 이펙트 그림판(2b-knight.js가 채운다). 영역의 fx가 어느 판인지 가리킨다
 let ax = 1, ay = 1, ah = 0, glyphTop = 0, GLY = new Map(); const REG = {};
 function place(w, h) { if (ax + w + 1 > AW) { ax = 1; ay += ah + 1; ah = 0; } if (ay + h + 1 > AT) return null; const r = { x: ax, y: ay, w, h }; ax += w + 1; ah = Math.max(ah, h); return r; }
 function addImg(name, w, h, data, px = w / 2, py = h, s = 1) { const r = place(w, h); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer)); r.px = px; r.py = py; r.s = s; REG[name] = r; return r; }
-function addFx(name, w, h, data, s, px = 0, py = 0) { if (fxx + w + 1 > FXW) { fxx = 1; fxy += fxh + 1; fxh = 0; } if (fxy + h + 1 > FXH) { console.error('칼자국 그림판이 가득 참', name); return; } gl.bindTexture(gl.TEXTURE_2D, atlasFx); gl.texSubImage2D(gl.TEXTURE_2D, 0, fxx, fxy, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer)); REG[name] = { x: fxx, y: fxy, w, h, px, py, s, fx: 1 }; fxx += w + 1; fxh = Math.max(fxh, h); }
 function resetGlyphs() { if (!glyphTop) glyphTop = ay + ah + 1; ax = 1; ay = glyphTop; ah = 0; GLY = new Map(); }
 let flipY = 1;
 function flush() {
@@ -79,12 +78,12 @@ function n9(n, x, y, w, h, K = UK, o = {}) {
 }
 // --- 화면 합성: 충격파로 휘고, 색이 번지고, 번쩍인다 ---
 let fbT, fbF;
-const pC = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;uniform sampler2D t;uniform vec2 sz,fs;uniform float mg;uniform vec4 sw[3];uniform vec2 sh;uniform float ch,gr,vg,zm;uniform vec4 fl;varying vec2 u;
+const pC = prog('attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}', `precision highp float;uniform sampler2D t;uniform vec2 sz,fs;uniform float mg;uniform vec4 sw[3];uniform float ch,gr,vg;uniform vec4 fl;varying vec2 u;
 vec4 T(vec2 q){vec2 p=clamp(q,0.,1.)*fs-.5,i=floor(p);return texture2D(t,(i+clamp((p-i-.5)*mg+.5,0.,1.)+.5)/fs);}
-void main(){vec2 p=(vec2(u.x,1.-u.y)-.5)/zm+.5;p=p*sz+sh;float c=ch;for(int i=0;i<3;i++){vec4 w=sw[i];if(w.w>0.){vec2 d=p-w.xy;d.y*=1.25;float l=length(d)+.01,b=1.-abs(l-w.z)/11.;if(b>0.){b=b*b*w.w;p-=d/l*b*9.;c+=b*1.3;}}}
+void main(){vec2 p=vec2(u.x,1.-u.y)*sz;float c=ch;for(int i=0;i<3;i++){vec4 w=sw[i];if(w.w>0.){vec2 d=p-w.xy;d.y*=1.25;float l=length(d)+.01,b=1.-abs(l-w.z)/11.;if(b>0.){b=b*b*w.w;p-=d/l*b*9.;c+=b*1.3;}}}
 vec2 q=p/sz;vec2 e=vec2(c/sz.x,0.);vec3 o=vec3(T(q-e).r,T(q).g,T(q+e).b);
 o=mix(o,vec3(dot(o,vec3(.3,.6,.1)))*vec3(.8,.82,.95),gr);vec2 v=u-.5;o*=1.-vg*dot(v,v)*1.6;gl_FragColor=vec4(mix(o,fl.rgb,fl.a),1.);}`);
-const UC = {}; for (const n of ['t', 'sz', 'sw', 'sh', 'ch', 'gr', 'vg', 'zm', 'fl', 'fs', 'mg']) UC[n] = gl.getUniformLocation(pC, n);
+const UC = {}; for (const n of ['t', 'sz', 'sw', 'ch', 'gr', 'vg', 'fl', 'fs', 'mg']) UC[n] = gl.getUniformLocation(pC, n);
 function resize() {
   const d = Math.min(window.devicePixelRatio || 1, 3), w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); if (cv.width === w && cv.height === h && fbF) return;
   cv.width = w; cv.height = h; VH = h; VW = Math.min(w, Math.round(h / 1.778)); if (h / VW > 2.3) VH = Math.round(VW * 2.3); VX = (w - VW) >> 1; VY = (h - VH) >> 1; S = VW / W; H = VH / S;
@@ -98,6 +97,6 @@ function view(w) {
 function beginScene() { gl.bindFramebuffer(gl.FRAMEBUFFER, fbF); gl.viewport(0, 0, SW * RES, SH * RES); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); TW = SW; TH = SH; flipY = -1; }
 function endScene(o) {
   flush(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(.05, .05, .08, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.BLEND); gl.useProgram(pC); gl.bindBuffer(gl.ARRAY_BUFFER, fsq); for (const l of LQ) gl.disableVertexAttribArray(l); const l = gl.getAttribLocation(pC, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, fbT); gl.uniform1i(UC.t, 0); gl.uniform2f(UC.sz, VW / PX, SH); gl.uniform2f(UC.fs, SW * RES, SH * RES); gl.uniform1f(UC.mg, Math.max(1, PX / RES)); const a = new Float32Array(12); o.sw.slice(-3).forEach((w, i) => a.set(w, i * 4)); gl.uniform4fv(UC.sw, a); gl.uniform2f(UC.sh, o.sx, o.sy); gl.uniform1f(UC.ch, o.ch); gl.uniform1f(UC.gr, o.gr); gl.uniform1f(UC.vg, o.vg); gl.uniform1f(UC.zm, o.zm); gl.uniform4f(UC.fl, ...rgb(o.fc), o.fa);
+  gl.bindTexture(gl.TEXTURE_2D, fbT); gl.uniform1i(UC.t, 0); gl.uniform2f(UC.sz, VW / PX, SH); gl.uniform2f(UC.fs, SW * RES, SH * RES); gl.uniform1f(UC.mg, Math.max(1, PX / RES)); const a = new Float32Array(12); o.sw.slice(-3).forEach((w, i) => a.set(w, i * 4)); gl.uniform4fv(UC.sw, a); gl.uniform1f(UC.ch, o.ch); gl.uniform1f(UC.gr, o.gr); gl.uniform1f(UC.vg, o.vg); gl.uniform4f(UC.fl, ...rgb(o.fc), o.fa);
   gl.viewport(VX, VY, VW, VH); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(l); TW = W; TH = H; flipY = 1;
 }
