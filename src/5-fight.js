@@ -102,19 +102,19 @@ class Fight {
     const crit = Math.random() < this.crit, m = this.mv, n = h.done - 1, last = !m.more || n >= m.more.length, big = last ? m.big || 0 : 0, multi = !!m.more, hot = h.up > 3, d = Math.round(this.pow() * m.pow * (last && m.lastPow || 1) * LV[h.up - 1][0] * rn(.9, 1.12) * (crit ? 2 : 1)), free = e.k !== 'stun';
     // 기절하지 않은 적도 똑같이 아프다. 다만 연습 때는 막기를 배우기 전에 쓰러지지 않는다
     this.hurt(this.tut && free ? Math.max(1, Math.min(d, e.hp - 20)) : d); if (free && last && e.k === 'gap' && ++e.poke >= 2) { e.poke = 0; e.t = e.gap; } this.add(big ? 25 : 10); e.f = multi && !last ? .05 : .08; e.fs = this.fever > 0 ? .3 : multi ? .5 : .62; /* 이어지는 공격과 피버 때는 적이 온통 하얗게 번쩍이지 않게 한다 */ const sum = this.sum = (n ? this.sum || 0 : 0) + d, calm = this.fever > 0 && multi; e.kb = big ? 15 : 6; e.sq = 1; if (!n) this.charge(m.big ? FEVER.big : FEVER.hit);
-    FXS.stop = multi && !last ? h.up === 5 ? .022 : .035 : [.04, .09, .14][big]; if (free && e.k !== 'dead') FXS.stop *= .7; if (big > 1) { flash('#fff0d0', .35); SND.fx('kill'); debris(x, this.gy - 4, 26, ['#ffb03a', '#ffe9a0', '#8f7f6a'], 190); dust(this.ex - 12, this.gy, 12); } SND.fx(big ? 'heavy' : 'hit'); buzz(big ? 35 : 12); if (!calm || last) debris(x, y, big ? 18 : 9, [FOE[e.id].c[0], FOE[e.id].c[1], '#fff3c4', '#ffffff'], big ? 150 : 100); sparks(x, y, big ? 14 : 7, ['#ffffff', '#ffe08a']); if (big) dust(this.ex, this.gy, 10);
+    FXS.stop = multi && !last ? h.up === 5 ? .022 : .035 : [.04, .09, .14][big]; if (free && e.k !== 'dead') FXS.stop *= .7; if (big > 1) { flash('#fff0d0', .35); SND.fx('kill'); debris(x, this.gy - 4, 26, ['#ffb03a', '#ffe9a0', '#8f7f6a'], 190); dust(this.ex - 12, this.gy, 12); } SND.fx(big ? 'heavy' : h.up === 5 ? 'fist' : 'hit'); buzz(big ? 35 : 12); if (!calm || last) debris(x, y, big ? 18 : 9, [FOE[e.id].c[0], FOE[e.id].c[1], '#fff3c4', '#ffffff'], big ? 150 : 100); sparks(x, y, big ? 14 : 7, ['#ffffff', '#ffe08a']); if (big) dust(this.ex, this.gy, 10);
     if (h.up < 5) burst(x + (multi ? rn(-7, 7) : 0), y + (multi ? rn(-7, 7) : 0), [.85, 1.2, 1.6][big] + (hot ? .15 : 0), hot || big ? 'b' : 'a'); if (!calm || last) hitNum(calm ? sum : d, x, y - 8, (multi && !last ? h.up === 5 ? 1.12 : 1.3 : [1.35, 1.9, 2.4][big]) + h.up * .06 + (crit ? .55 : 0), crit ? 'c' : hot || big ? 'r' : 'y', n); if (crit) sparks(x, y, 10, ['#8fecff', '#ffffff'], 210);
   }
   pow() { return 13 * (1 + .2 * this.p('atk')) * (1 + .04 * (SAVE.me.pm.atk | 0)); }
   heal() { const m = this.maxHp; if (this.hp >= m) return; this.hl = [this.hp, time]; this.hp = this.hp + 1; float('체력 +1', this.hx + 24, this.gy - 50, 20, '#ff8a9a'); sparks(this.hx, this.gy - 22, 12, ['#ff8a9a', '#ffffff', '#ffd0d8'], 110); }
   charge(n) { if (this.fever > 0 || this.finQ || this.fin || this.tut) return; this.fev = Math.min(FEVER.need, this.fev + n); this.fevT = 0; if (this.fev >= FEVER.need) this.startFever(); }
-  startFever() { this.fev = 0; this.fevD = 0; this.fever = FEVER.time; this.banner = { s: `피버타임! 콤보 ${FEVER.mul}배`, t: 0, c: '#ffe27a' }; flash('#ffb81a', .25); wave(this.hx, this.gy - 22, 1, 170); SND.fx('up'); buzz([30, 20, 60]); if (!SAVE.fv) { this.freeze = 'f'; this.frT = 0; } }
+  startFever() { this.fev = 0; this.fevD = 0; this.fever = FEVER.time; this.banner = { s: `피버타임! 콤보 ${FEVER.mul}배`, t: 0, c: '#ffe27a' }; flash('#ffb81a', .25); wave(this.hx, this.gy - 22, 1, 170); SND.fx('fever'); buzz([30, 20, 60]); if (!SAVE.fv) { this.freeze = 'f'; this.frT = 0; } }
   // 처음 피버가 됐을 때만 멈추고 설명한다. 연타하다가 못 보고 넘기지 않게 잠깐은 단추를 받지 않는다
   endFev() { if (this.frT < .9) return; SAVE.fv = 1; keep(); this.freeze = 0; if (this.e.k === 'wind') this.wind(); }
   // 피버 어택: 피버가 끝나면 적과 시간이 멈추고, 기사가 힘을 모아 피버 동안 입힌 피해만큼 한 방에 날린다
   startFin() {
     const h = this.h, e = this.e, m = MOVES[this.lv - 1][2]; this.finQ = 0; this.guard = 0; this.wantG = 0; this.next1 = 0; this.late = null; h.k = 'idle'; h.n = 0; e.glint = 0; if (e.k !== 'stun') { e.k = 'gap'; e.t = 0; e.poke = 0; e.gap = .8; }
-    this.fin = { t: 0, d: this.fevD, mv: { ...m, hit: m.more ? m.more[m.more.length - 1] : m.hit, more: null, end: m.end + .12, add: 0 } }; DIM.hold = .62; this.banner = { s: '피버 어택!', t: 0, c: '#ffe27a' }; SND.fx('red'); part({ x: this.hx, y: this.gy - 22, img: 'ring', k: 1.5, gr: -3, l: .42, c: '#ffd23f' });
+    this.fin = { t: 0, d: this.fevD, mv: { ...m, hit: m.more ? m.more[m.more.length - 1] : m.hit, more: null, end: m.end + .12, add: 0 } }; DIM.hold = .62; this.banner = { s: '피버 어택!', t: 0, c: '#ffe27a' }; SND.fx('fever'); part({ x: this.hx, y: this.gy - 22, img: 'ring', k: 1.5, gr: -3, l: .42, c: '#ffd23f' });
   }
   stepFin(dt) {
     const f = this.fin, h = this.h; f.t += dt; if (!f.go && f.t >= FINISH.wait) { f.go = 1; h.fin = 1; h.n = 3; h.up = this.lv; h.k = 'atk'; h.t = 0; h.done = 0; SND.fx('swing'); }
@@ -122,7 +122,7 @@ class Fight {
   }
   finHit() {
     const f = this.fin, e = this.e, x = this.ex - 4, y = this.gy - 22 * this.f.k, lv = this.lv, d = Math.max(1, Math.round(f.d)); if (e.k === 'dead' || e.k === 'in') return;
-    if (lv === LV.length) fistBlast(3, 0, 0, this.hx, this.gy, this.ex); this.hurt(d); this.add(100); e.f = .16; e.fs = .8; e.kb = 22; e.sq = 1; FXS.stop = .22; flash('#fff0c0', .5); burst(x, y, 2.7, 'b'); wave(x, y, 1.6, 260); hitNum(d, x, y - 10, 3, 'c'); sparks(x, y, 26, ['#ffffff', '#ffd23f'], 260); debris(x, this.gy - 4, 18, ['#ffb03a', '#ffe9a0', '#8f7f6a'], 200); dust(this.ex - 8, this.gy, 10); SND.fx('kill'); SND.fx('heavy'); buzz([60, 30, 80]);
+    if (lv === LV.length) fistBlast(3, 0, 0, this.hx, this.gy, this.ex); this.hurt(d); this.add(100); e.f = .16; e.fs = .8; e.kb = 22; e.sq = 1; FXS.stop = .22; flash('#fff0c0', .5); burst(x, y, 2.7, 'b'); wave(x, y, 1.6, 260); hitNum(d, x, y - 10, 3, 'c'); sparks(x, y, 26, ['#ffffff', '#ffd23f'], 260); debris(x, this.gy - 4, 18, ['#ffb03a', '#ffe9a0', '#8f7f6a'], 200); dust(this.ex - 8, this.gy, 10); SND.fx('fin'); SND.fx('heavy'); buzz([60, 30, 80]);
   }
   hurt(d) { const e = this.e; this.bump(this.fever > 0 ? FEVER.mul : 1); if (this.fever > 0) this.fevD += Math.min(d, Math.max(0, e.hp)); e.hp -= d; if (e.hp > 0 && this.p('exec') && !this.f.boss && e.hp < e.max * .05) { e.hp = 0; float('마무리!', this.ex, this.gy - 52 * this.f.k, 24, '#ffb0a0'); } if (e.hp <= 0) this.kill(); }
   counter() { this.late = null; this.h.done = 9; const e = this.e, x = this.ex - 8, y = this.gy - 22 * this.f.k; this.perf++; this.add(80); this.redTip = 0; const d = Math.round(this.pow() * 2.4); this.hurt(d); FXS.stop = .16; wave(x, y, 1.2); flash('#fff0d0', .5); SND.fx('heavy'); SND.fx('parry'); buzz(50); debris(x, y, 22, ['#ff5a3a', '#ffd23f', '#ffffff'], 170); sparks(x, y, 18, ['#ff8a5a', '#ffffff']); float('반격!', x, y - 34, 30, '#ff8a5a'); hitNum(d, x, y - 8, 1.9, 'r'); burst(x, y, 1.25, 'b'); if (e.hp > 0) this.stun(2); }
@@ -146,7 +146,7 @@ class Fight {
       if (last) { this.tryStun(e.good === e.pat.filter(q => !q.f).length); e.kb = p ? 7 : 3; } else { e.k = 'rec'; e.t = 0; } return;
     }
     this.hp--; this.combo = this.p('keep') ? this.combo >> 1 : 0; h.k = 'hurt'; h.t = 0; h.ouch = 0; h.f = .05; this.guard = 0; h.push = 3; FXS.stop = .12; flash('#ff2a2a', .42); SND.fx('hurt'); buzz([40, 20, 40]); debris(this.hx, y, 12, ['#ff5a5a', '#ffffff', '#8e9bb0'], 110); float(a.r && this.guard ? '막을 수 없어요!' : '-1', this.hx, y - 36, 24, '#ff5a5a'); if (a.r) this.redTip = 3; e.k = last ? 'gap' : 'rec'; e.t = last ? -.35 : -.12; e.poke = 0;
-    if (this.hp <= 0 && this.p('life')) { this.pk.life = 0; this.hp = 2; this.hl = [0, time]; float('불사조!', this.hx, y - 52, 30, '#ffb03a'); flash('#ffd27a', .7); wave(this.hx, y, 1.2); sparks(this.hx, y, 40, ['#ff8a1c', '#ffe27a', '#ffffff'], 240); SND.fx('best'); }
+    if (this.hp <= 0 && this.p('life')) { this.pk.life = 0; this.hp = 2; this.hl = [0, time]; float('불사조!', this.hx, y - 52, 30, '#ffb03a'); flash('#ffd27a', .7); wave(this.hx, y, 1.2); sparks(this.hx, y, 40, ['#ff8a1c', '#ffe27a', '#ffffff'], 240); SND.fx('heal'); }
     if (this.hp <= 0) { this.dead = 1; h.t = 0; FXS.slow = 1.1; FXS.stop = .28; wave(this.hx, y, 1.4, 160); SND.stop(); SND.fx('heavy'); SND.fx('over', .5); }
   }
   step(raw) {
@@ -158,15 +158,15 @@ class Fight {
     if (this.fever > 0 && e.k !== 'dead' && (this.fever -= dt) <= 0) { this.fever = 0; this.finQ = 1; } this.fevT += dt; if (this.finQ && !this.late && !this.guard && !this.freeze && e.k !== 'dead' && (h.k === 'idle' || h.k === 'par')) this.startFin(); if (this.fin) { this.stepFin(dt); if (e.k !== 'dead') return; } e.t += dt; const B = this.late; if (B) { this.lateT += dt; if (this.lateT > LATE) { this.lateT = 0; this.land(B); } return; }
     if (e.k === 'gap') { if (!SAVE.pre && this.w === 1 && e.t > .3 && h.k === 'idle') { this.freeze = 'p'; return; } /* 처음 한 번은 멈추고, 공격이 오기 전에도 때릴 수 있다고 알려 준다 */ if (this.f.boss && !e.rage && e.hp > 0 && e.hp < e.max * .5) this.enrage(); if (e.t > e.gap) { let L = PAT[e.id]; if (this.w < 4) L = L.filter(p => !p.some(a => a.r)); e.pat = this.tut ? [w_(1)] : pick(L); if (e.rage && !e.pat[0].f && !e.pat[0].r && Math.random() < .35) e.pat = [w_(.5, { f: 1 }), ...e.pat]; e.si = 0; e.good = 0; this.wind(); } }
     else if (e.k === 'wind') { const a = this.cur(), left = e.T - e.t; if (!e.glint && left < (a.r ? .24 : this.blk) && !a.f) { e.glint = 1; SND.fx('cue'); } if (this.tut && left < .05 && !this.guard) { this.freeze = 'g'; return; } if (a.r && SAVE.red < 2 && left < .16 && h.k !== 'atk' && h.k !== 'hurt') { this.guard = 0; if (h.k === 'guard') h.k = 'idle'; this.freeze = 'r'; return; } // 처음 만난 빨간 공격은 멈추고 방법을 알려 준다
-      if (e.t >= e.T) { e.glint = 0; if (a.f) { e.si++; this.wind(); return; } e.k = 'hit'; e.ht = 0; SND.fx('swing'); this.lateT = 0; const ok = a.r ? 0 : this.guard && this.gT <= this.blk; if (ok) this.land(a); else this.late = a; e.t = 0; } }
+      if (e.t >= e.T) { e.glint = 0; if (a.f) { e.si++; this.wind(); return; } e.k = 'hit'; e.ht = 0; SND.fx('foe'); this.lateT = 0; const ok = a.r ? 0 : this.guard && this.gT <= this.blk; if (ok) this.land(a); else this.late = a; e.t = 0; } }
     else if (e.k === 'rec') { if (e.t > REC) { e.si++; this.wind(); } }
     else if (e.k === 'stun') { if (this.tut && e.t > .15 && !h.n && !holding(this)) { this.freeze = 'a'; return; } if (e.t > e.stunT) { e.k = 'gap'; e.t = 0; e.poke = 0; e.gap = rn(.25, .8) * this.rate + .1; } }
-    else if (e.k === 'dead' && !this.fin && e.t > (this.f.boss || this.f.gold ? 1 : .5)) { if (this.f.boss || this.f.gold) { h.k = 'idle'; this.reward = { t: 0, c: rollPerks(this.pk), i: 1, done: 0 }; SND.fx('best'); } else this.next(); }
+    else if (e.k === 'dead' && !this.fin && e.t > (this.f.boss || this.f.gold ? 1 : .5)) { if (this.f.boss || this.f.gold) { h.k = 'idle'; this.reward = { t: 0, c: rollPerks(this.pk), i: 1, done: 0 }; SND.fx('clear'); } else this.next(); }
   }
   // --- 보스 보상 고르기 ---
   stepReward(raw) { const R = this.reward; R.t += raw; if (R.done && (R.pt += raw) > .85) { this.reward = null; this.wipe = 0; this.next(); } }
   pick(i) {
-    const R = this.reward; if (!R || R.done || R.t < .7 || !R.c[i]) return; const c = R.c[i]; R.i = i; R.done = 1; R.pt = 0; SND.fx('buy'); buzz(30); flash('#fff0c0', .3);
+    const R = this.reward; if (!R || R.done || R.t < .7 || !R.c[i]) return; const c = R.c[i]; R.i = i; R.done = 1; R.pt = 0; SND.fx('perk'); buzz(30); flash('#fff0c0', .3);
     if (c.k === 'bag') this.coin += 200; else if (c.pm) { SAVE.me.pm[c.k] = (SAVE.me.pm[c.k] | 0) + 1; push(); } else this.pk[c.k] = this.p(c.k) + 1; if (c.k === 'heart' || c.k === 'hp') this.hp = this.maxHp;
   }
   rewardUI() {

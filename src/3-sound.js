@@ -1,6 +1,6 @@
 // ===== 소리: 효과음은 plinkfx로 만들고, 배경음은 bgm 폴더의 음원을 튼다 =====
 const SND = (() => {
-  let ac, out, mus, cur = null; const MV = 1.5, SV = .5; let lb = .25, ls = 1, sfx; // MV, SV는 배경음과 게임음을 끝까지 올렸을 때의 크기. lb, ls는 메뉴에서 고른 배경음, 게임음 크기
+  let ac, out, mus, cur = null; const MV = .48, SV = .5; let lb = .25, ls = 1, sfx; // MV, SV는 배경음과 게임음을 끝까지 올렸을 때의 크기. lb, ls는 메뉴에서 고른 배경음, 게임음 크기
   const init = () => { if (ac) { if (ac.state !== 'running') ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); // 귀를 찌르는 높은 소리는 깎고, 여러 소리가 겹쳐도 커지지 않게 누른다
     out = ac.createGain(); const sh = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), cp = ac.createDynamicsCompressor(), g = ac.createGain(); sh.type = 'highshelf'; sh.frequency.value = 5000; sh.gain.value = -3; lp.type = 'lowpass'; lp.frequency.value = 11000; lp.Q.value = .5; cp.threshold.value = -20; cp.knee.value = 14; cp.ratio.value = 6; cp.attack.value = .003; cp.release.value = .16; out.connect(sh); sh.connect(lp); lp.connect(cp); cp.connect(g); g.connect(ac.destination); mus = ac.createGain(); mus.gain.value = MV * lb; mus.connect(ac.destination); sfx = g; g.gain.value = SV * ls; ac.resume(); bake(); };
   // 효과음은 plinkfx의 소리(src/2d-plink.js)를 게임이 뜬 뒤 따로 도는 일꾼(Worker)에서 미리 만들어 둔다. 일꾼을 못 쓰는 곳에서는 쉬는 틈에 하나씩 만든다
@@ -16,7 +16,7 @@ const SND = (() => {
     } catch (e) { slow(); }
   };
   // 같은 소리가 바로 이어지면 점점 작게 내고 높낮이를 조금씩 바꾼다. 아주 바짝 붙은 것은 하나만 낸다
-  const LAST = {}, TIRE = { hit: 1, heavy: 1, swing: 1, block: 1, parry: 1, coin: 1 };
+  const LAST = {}, TIRE = { hit: 1, fist: 1, foe: 1, heavy: 1, swing: 1, block: 1, parry: 1, coin: 1 };
   const play = (n, t) => {
     const B = FXB[n]; if (!B) return; const L = LAST[n] || (LAST[n] = { t: -9, n: 0, v: 0 }), gap = t - L.t; if (gap >= 0 && gap < .045) return; L.n = TIRE[n] && gap < .3 ? Math.min(4, L.n + 1) : 0; L.t = t; L.v = (L.v + 1 + (Math.random() * Math.max(1, B.length - 1) | 0)) % B.length;
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = B[L.v]; s.playbackRate.value = PLINK[n][1] * (TIRE[n] ? .97 + Math.random() * .06 : 1); g.gain.value = PLINK[n][2] * (1 - L.n * .12); s.connect(g); g.connect(out); s.start(t);
@@ -35,6 +35,6 @@ const SND = (() => {
   const HELD = {}, drop = d => { if (!now) return; const { n, s, g, t0, at } = now, t = ac.currentTime, [a, b] = LOOP[n]; let p = at + t - t0; if (p > b) p = a + (p - a) % (b - a); HELD[n] = p; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + d); s.stop(t + d + .05); now = null; };
   const tick = () => { if (!ac || ac.state !== 'running') return; ready(); if (now && now.n === cur) return; if (!cur) { drop(.5); return; } if (!BUF[cur]) return;
     const n = cur, quick = n === 'fever', back = now && now.n === 'fever' && n !== 'menu', at = back && HELD[n] || 0, t = ac.currentTime + .02, s = ac.createBufferSource(), g = ac.createGain(); drop(quick ? .15 : .6); s.buffer = BUF[n]; s.loop = true; [s.loopStart, s.loopEnd] = LOOP[n]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (quick ? .03 : back ? .5 : .25)); s.connect(g); g.connect(mus); s.start(t, at); now = { n, s, g, t0: t, at }; };
-  return { init, tick, play(n) { cur = n; }, duck(v) { v = v ? .4 : 1; if (mus && low !== v) { low = v; mus.gain.setTargetAtTime(MV * lb * v, ac.currentTime, .12); } }, hide(v) { if (ac) v ? ac.suspend() : ac.resume(); }, get state() { return { cur, fx: FXB, now: now && now.n, ready: Object.keys(BUF), held: HELD, low }; }, stop() { cur = null; }, fx(n, dl = 0) { if (ac && ls) play(n, ac.currentTime + dl); }, vol(b, s) { lb = (b / 10) ** 2; ls = (s / 10) ** 2; if (ac) { mus.gain.setTargetAtTime(MV * lb * low, ac.currentTime, .03); sfx.gain.setTargetAtTime(SV * ls, ac.currentTime, .03); } } };
+  return { init, tick, play(n) { cur = n; }, duck(v) { v = v ? .4 : 1; if (mus && low !== v) { low = v; mus.gain.setTargetAtTime(MV * lb * v, ac.currentTime, .12); } }, hide(v) { if (ac) v ? ac.suspend() : ac.resume(); }, get state() { return { cur, fx: FXB, now: now && now.n, ready: Object.keys(BUF), held: HELD, low }; }, stop() { cur = null; }, fx(n, dl = 0) { if (ac && ls) play(n, ac.currentTime + dl); }, vol(b, s) { lb = (b / 10) ** 2; ls = (s / 10) ** 1.66; if (ac) { mus.gain.setTargetAtTime(MV * lb * low, ac.currentTime, .03); sfx.gain.setTargetAtTime(SV * ls, ac.currentTime, .03); } } };
 })();
 const buzz = p => { try { if (SAVE.vib && navigator.vibrate) navigator.vibrate(p); } catch (e) { } };
