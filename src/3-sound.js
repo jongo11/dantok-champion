@@ -16,7 +16,7 @@ const SND = (() => {
     } catch (e) { slow(); }
   };
   // 같은 소리가 바로 이어지면 점점 작게 내고 높낮이를 조금씩 바꾼다. 아주 바짝 붙은 것은 하나만 낸다
-  const LAST = {}, TIRE = { hit: 1, fist: 1, foe: 1, heavy: 1, swing: 1, block: 1, parry: 1, coin: 1 };
+  const LAST = {}, TIRE = { raise: 1, hit: 1, fist: 1, foe: 1, heavy: 1, swing: 1, block: 1, parry: 1, coin: 1 };
   const play = (n, t) => {
     const B = FXB[n]; if (!B) return; const L = LAST[n] || (LAST[n] = { t: -9, n: 0, v: 0 }), gap = t - L.t; if (gap >= 0 && gap < .045) return; L.n = TIRE[n] && gap < .3 ? Math.min(4, L.n + 1) : 0; L.t = t; L.v = (L.v + 1 + (Math.random() * Math.max(1, B.length - 1) | 0)) % B.length;
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = B[L.v]; s.playbackRate.value = PLINK[n][1] * (TIRE[n] ? .97 + Math.random() * .06 : 1); g.gain.value = PLINK[n][2] * (1 - L.n * .12); s.connect(g); g.connect(out); s.start(t);
