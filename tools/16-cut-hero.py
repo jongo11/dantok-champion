@@ -111,7 +111,7 @@ def main():
         if n not in T:
             if n[:4]!='dark':print('자리표 없음',n)
             continue
-        im=np.asarray(Image.open(f).convert('RGBA')).copy();im[im[...,3]<128]=0;t=T[n];im=tidy(im,t);z=t.get('z',Z);P=cut(im,t);o,add=fill(im,P);G[n,'b']=trim(o);G[n,'m']=trim(regions(o,add))
+        im=np.asarray(Image.open(f).convert('RGBA')).copy();im[im[...,3]<128]=0;t=T[n];im=tidy(im,t);z=t.get('z',Z);P=cut(im,t);o,add=fill(im,P);G[n,'b']=trim(o)
         for k in'hsw':
             if k in P:q=im.copy();q[~P[k]]=0;G[n,k]=trim(q)
         s=t.get('S') or (t.get('s') and [*t['s'],0]);w=t.get('W');X=lambda x:X0(x,z,t.get('cx',119));Y=lambda y:Y0(y,z,t.get('fy',226));F[n]=[[t['H'][0],X(t['H'][1]),Y(t['H'][2]),t.get('flip',0)],w and [X(w[0]),Y(w[1]),X(w[2]),Y(w[3])],s and [X(s[0]),Y(s[1]),round(s[2]*z,1),round(s[3]*z,1),s[4],s[5]]]

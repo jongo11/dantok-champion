@@ -8,7 +8,7 @@ js=js.replace('%GEAR_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/
 js=js.replace('%HERO_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/hero.webp','rb').read()).decode()).replace('/*%HERO_JSON%*/{}',open('art/hero.json').read())
 js=js.replace('%FX_PNG%','data:image/webp;base64,'+base64.b64encode(open('art/fx.webp','rb').read()).decode()).replace('/*%FX_JSON%*/{}',open('art/fx.json').read())
 B=json.load(open('art/bg.json'));js=js.replace('/*%BG_SKY%*/[]',json.dumps(B['sky'])).replace('/*%BG_SRC%*/{}',json.dumps(B['src']))
-js=js.replace('%AURORA%','fx/aurora.webp')
+js=js.replace('%AURORA%','fx/aurora.webp').replace('%WEAR%','gear/wear.webp').replace('/*%WEAR_JSON%*/{}',open('art/wear.json').read())  # 갑옷과 망토도 따로 받는다
 #  배경은 bg 폴더에서 한 장씩 받는다
 js=js.replace('/*%BGM_JSON%*/{}',open('art/bgm.json').read())
 for n in ('menu','fight','fight2','boss','fever'):js=js.replace(f'%BGM_{n}%',f'bgm/{n}.mp3')  # 배경음은 게임이 뜬 뒤 따로 받는다
