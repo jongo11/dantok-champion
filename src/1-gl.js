@@ -70,6 +70,8 @@ function uiR(n, K) { const z = Math.min(1.5, Math.round(K * S * 200) / 200), key
 const snap = v => Math.round(v * S) / S;
 // 아이콘: 가운데가 (x, y). z=잠깐 키우거나 줄이는 정도
 function icon(n, x, y, K = UK, o = {}) { const r = uiR(n, K), z = o.z || 1, w = UJ[n][2] * K * z, h = UJ[n][3] * K * z, l = snap(x - w / 2), t = snap(y - h / 2); quad([l, t, l + w, t, l + w, t + h, l, t + h], r, o.c || '#ffffff', o.a ?? 1, o.f || 0); }
+// 세로 게이지: 위 끝과 아래 끝을 그대로 두고 높이 h에 맞춰 가운데를 잘라 낸다. 그림보다 길면 조금 늘린다
+function slab(n, x, y, h, K = UK, o = {}) { const g = uiR(n, K), w = UJ[n][2] * K, H0 = UJ[n][3] * K, l = snap(x - w / 2), m = snap(y + h / 2), q = Math.round(g.h * Math.min(1, h / H0) / 2); y = snap(y); const b = snap(y + h); quad([l, y, l + w, y, l + w, m, l, m], { x: g.x, y: g.y, w: g.w, h: q }, o.c || '#ffffff', o.a ?? 1); quad([l, m, l + w, m, l + w, b, l, b], { x: g.x, y: g.y + g.h - q, w: g.w, h: q }, o.c || '#ffffff', o.a ?? 1); }
 // 늘어나는 틀: 모서리는 그대로 두고 가운데만 늘린다. 위아래 조각이 없으면 높이에 맞춰 통째로 키운다
 function n9(n, x, y, w, h, K = UK, o = {}) {
   const [, , sw, sh, l, r, t, b] = UJ[n]; if (!t) K = h / sh; else K = Math.min(K, h / (t + b)); K = Math.min(K, w / (l + r)); const g = uiR(n, K), fx = g.w / sw, fy = g.h / sh; x = snap(x); y = snap(y); w = snap(w); h = snap(h);

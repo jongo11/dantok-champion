@@ -3,7 +3,7 @@
 import json,os,importlib.util,numpy as np,scipy.ndimage as nd
 from PIL import Image
 _s=importlib.util.spec_from_file_location('gear','tools/21-cut-gear.py');G=importlib.util.module_from_spec(_s);_s.loader.exec_module(G)
-R={n:G.key(np.asarray(Image.open(f'art/ui-new/raw/ui-{n}.png').convert('RGB'))) for n in('frames','buttons','cards','icons','gauges') if os.path.exists(f'art/ui-new/raw/ui-{n}.png')};P={}
+R={n:G.key(np.asarray(Image.open(f'art/ui-new/raw/ui-{n}.png').convert('RGB'))) for n in('frames','buttons','cards','icons','logo','gauges') if os.path.exists(f'art/ui-new/raw/ui-{n}.png')};P={}
 def fade(a,m,n):
     """조각 a의 안쪽 끝 n점을 가운데 색 m으로 부드럽게 잇는다"""
     n=min(n,a.shape[1]);k=np.linspace(0,1,n)[None,:,None];a=a.copy();a[:,-n:]=a[:,-n:]*(1-k)+m*k;return a
@@ -39,6 +39,12 @@ def pic(n,s,box,h,d=0):
 pic('back','buttons',(120,620,320,810),84);pic('pause','buttons',(530,620,720,810),100)
 C=lambda i,j:(i*249.6,j*277.3,(i+1)*249.6,(j+1)*277.3)
 pic('shield','icons',C(0,0),121,60);pic('sword','icons',C(1,0),116,58);pic('gear','icons',C(3,1),49,48);pic('heart1','icons',C(3,0),44);pic('heart0','icons',C(4,0),44)
+def whole(n,s,box,f):
+    """조각을 자르지 않고 f배로 줄인다. 가장자리는 도트처럼 또렷하게 자른다"""
+    x0,y0,x1,y1=box;im=Image.fromarray(R[s][y0:y1,x0:x1]);a=np.asarray(im.convert('RGBa').resize((round(im.width*f),round(im.height*f)),1).convert('RGBA')).copy();a[...,3]=np.where(a[...,3]>110,255,0);P[n]=(a,[])
+whole('logo','logo',(30,248,1218,616),.52)
+whole('sword1','gauges',(28,34,232,800),.456);whole('tube','gauges',(264,34,452,800),.44)
+nine('hpbar','gauges',(503,600,1218,782),72,72,72,72,900,692,.3)
 for n,k in(('guard',.74),('gear',1.45)):a,s=P[n];a=a.copy();a[...,:3]=(a[...,:3]*k).clip(0,255).astype(np.uint8);P[n]=(a,s) # 막기는 어두운 쇠로, 톱니는 밝게
 def main():
     J=json.load(open('art/ui-old.json'));old=np.asarray(Image.open('art/ui-old.webp').convert('RGBA'))
