@@ -2,11 +2,11 @@
 const SND = (() => {
   let ac, out, mus, cur = null; const MV = 1.5, SV = .5; let lb = .25, ls = 1, sfx; // MV, SV는 배경음과 게임음을 끝까지 올렸을 때의 크기. lb, ls는 메뉴에서 고른 배경음, 게임음 크기
   const init = () => { if (ac) { if (ac.state !== 'running') ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); // 귀를 찌르는 높은 소리는 깎고, 여러 소리가 겹쳐도 커지지 않게 누른다
-    out = ac.createGain(); const sh = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), cp = ac.createDynamicsCompressor(), g = ac.createGain(); sh.type = 'highshelf'; sh.frequency.value = 2200; sh.gain.value = -7; lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .5; cp.threshold.value = -20; cp.knee.value = 14; cp.ratio.value = 6; cp.attack.value = .003; cp.release.value = .16; out.connect(sh); sh.connect(lp); lp.connect(cp); cp.connect(g); g.connect(ac.destination); mus = ac.createGain(); mus.gain.value = MV * lb; mus.connect(ac.destination); sfx = g; g.gain.value = SV * ls; ac.resume(); bake(); };
+    out = ac.createGain(); const sh = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), cp = ac.createDynamicsCompressor(), g = ac.createGain(); sh.type = 'highshelf'; sh.frequency.value = 5000; sh.gain.value = -3; lp.type = 'lowpass'; lp.frequency.value = 11000; lp.Q.value = .5; cp.threshold.value = -20; cp.knee.value = 14; cp.ratio.value = 6; cp.attack.value = .003; cp.release.value = .16; out.connect(sh); sh.connect(lp); lp.connect(cp); cp.connect(g); g.connect(ac.destination); mus = ac.createGain(); mus.gain.value = MV * lb; mus.connect(ac.destination); sfx = g; g.gain.value = SV * ls; ac.resume(); bake(); };
   // 효과음은 plinkfx의 소리(src/2d-plink.js)를 게임이 뜬 뒤 따로 도는 일꾼(Worker)에서 미리 만들어 둔다. 일꾼을 못 쓰는 곳에서는 쉬는 틈에 하나씩 만든다
-  const RATE = 24000, FXB = {}, made = (n, x) => { const b = ac.createBuffer(1, x.length, RATE); b.getChannelData(0).set(x); (FXB[n] = FXB[n] || []).push(b); };
+  const RATE = 44100, FXB = {}, made = (n, x) => { const b = ac.createBuffer(1, x.length, RATE); b.getChannelData(0).set(x); (FXB[n] = FXB[n] || []).push(b); };
   // 정한 길이를 넘는 꼬리는 서서히 줄여 끊는다
-  const trim = (x, r, len) => { const n = Math.min(x.length, Math.round(len * r * 24000)), f = Math.min(n, Math.round(n * .4)); x = x.slice(0, n); for (let i = 0; i < f; i++) x[n - 1 - i] *= i / f; return x; };
+  const trim = (x, r, len) => { const n = Math.min(x.length, Math.round(len * r * 44100)), f = Math.min(n, Math.round(n * .4)); x = x.slice(0, n); for (let i = 0; i < f; i++) x[n - 1 - i] *= i / f; return x; };
   const bake = () => {
     const J = []; for (let v = 0; v < 4; v++) for (const n in PLINK) if (v < PLINK[n][4]) J.push([n, v]);
     const slow = () => { const render = plinkCore(), go = () => { const j = J.shift(); if (!j) return; const [n, v] = j, [d, r, , len] = PLINK[n]; made(n, trim(render(d, { sampleRate: RATE, seed: v }), r, len)); setTimeout(go, 30); }; go(); };
