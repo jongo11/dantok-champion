@@ -345,27 +345,222 @@ function dmgNum(n, x, y, k, p, t, tilt = 0) {
   im('tgt', 128, (u, v, r, a) => { const g = Math.abs((a * 24) % 1 - .5); return r < 62 && r > 56 && g > .16 ? 1 : 0; });
   im('flare', 96, (u, v) => { const x = Math.abs(u), y = Math.abs(v), k = Math.min(x, y), m = Math.max(x, y), w = 4.4 * (1 - m / 47) ** 1.2; return k < w ? 1 : x + y < 12 ? 1 : 0; }); }
 
-// ===== 소리: 효과음은 합성하고, 배경음은 bgm 폴더의 음원을 튼다 =====
+// tools/23-make-sfx.mjs가 만든 파일이라 직접 고치지 않는다. 소리: plinkfx 0.3.0 (소리 CC0, 코드 MIT, Copyright (c) 2026 Maximilian Feix, tools/plinkfx/LICENSE)
+const PLINK = {"tap":[{"layers":[{"wave":"sine","freq":520,"to":260,"a":0.003,"d":0.06,"shape":4,"curve":2}],"limit":1,"gain":1.42},0.85,0.199,0.1,2],"swing":[{"vary":1,"varyF":3,"varyG":1.5,"layers":[{"wave":"noise","bp":900,"bpTo":1300,"q":2.5,"a":0.06,"d":0.1,"shape":2},{"wave":"noise","bp":1300,"bpTo":900,"q":2,"at":0.08,"a":0.03,"d":0.22,"shape":-4,"gain":0.45}],"limit":1,"gain":2.76},0.8,0.048,0.26,4],"cue":[{"layers":[{"wave":"triangle","freq":660,"arp":[0,7],"arpRate":0.045,"a":0.003,"d":0.11,"shape":2.5},{"wave":"sine","freq":1320,"arp":[0,7],"arpRate":0.045,"a":0.003,"d":0.08,"shape":3,"gain":0.3}],"gain":0.78},1.15,0.168,0.2,1],"red":[{"vary":0.1,"layers":[{"wave":"triangle","freq":440,"at":0,"a":0.003,"h":0.07,"d":0.03,"shape":1,"lp":2400},{"wave":"triangle","freq":440,"at":0.14,"a":0.003,"h":0.07,"d":0.03,"shape":1,"lp":2400},{"wave":"triangle","freq":440,"at":0.28,"a":0.003,"h":0.07,"d":0.03,"shape":1,"lp":2400}],"gain":0.306},0.9,0.295,0.5,1],"parry":[{"varyF":2,"varyG":1.5,"verb":[0.25,0.15],"layers":[{"wave":"pink","bp":800,"bpTo":300,"q":0.9,"at":0.002,"a":0.003,"d":0.12,"shape":-6,"drive":2},{"wave":"sine","freq":150,"to":65,"at":0.003,"a":0.003,"d":0.2,"shape":-5,"drive":1,"gain":0.6},{"wave":"triangle","duty":0.25,"freq":880,"arp":[0,12],"arpRate":0.05,"at":0.02,"a":0.003,"d":0.34,"shape":-4,"lp":2000,"kt":1,"gain":0.3}],"limit":1,"gain":0.918},1,0.723,0.6,3],"block":[{"verb":null,"layers":[{"wave":"metal","freq":420,"bp":900,"q":1.5,"a":0.003,"d":0.25,"shape":3,"drive":1},{"wave":"noise","lp":2000,"a":0.003,"d":0.05,"shape":3,"drive":1.5,"gain":0.6},{"wave":"sine","freq":180,"to":100,"a":0.003,"d":0.14,"drive":1,"gain":0.7}],"limit":1,"gain":0.827},0.9,0.181,0.26,3],"hit":[{"varyF":2,"varyG":1.5,"verb":null,"layers":[{"wave":"noise","bp":1400,"a":0.003,"d":0.012,"shape":-5,"gain":0.6},{"wave":"pink","bp":1000,"bpTo":350,"q":0.9,"at":0.002,"a":0.003,"d":0.16,"shape":-6,"drive":2},{"wave":"sine","freq":140,"to":60,"at":0.004,"a":0.003,"d":0.25,"shape":-5,"drive":1.5,"gain":0.9},{"wave":"brown","lp":250,"at":0.01,"a":0.003,"d":0.3,"shape":-5,"gain":0.25}],"limit":1,"gain":0.764},1.1,0.643,0.24,4],"heavy":[{"varyF":2,"varyG":1.5,"verb":[0.35,0.15],"layers":[{"wave":"noise","bp":1500,"q":0.8,"a":0.003,"d":0.012,"shape":-5,"gain":0.7},{"wave":"crunch","freq":2600,"to":300,"a":0.003,"d":0.18,"shape":-4,"lp":1800,"drive":1,"gain":0.8},{"wave":"pink","bp":500,"bpTo":180,"q":0.9,"at":0.002,"a":0.003,"d":0.25,"shape":-5,"drive":2.5},{"wave":"sine","freq":120,"to":55,"at":0.003,"a":0.003,"d":0.3,"shape":-5,"drive":1.5,"gain":0.7},{"wave":"brown","lp":300,"at":0.01,"a":0.003,"d":0.45,"shape":-4,"gain":0.3}],"limit":1,"gain":0.658},0.9,0.33,0.6,3],"hurt":[{"layers":[{"wave":"triangle","duty":0.5,"freq":520,"to":180,"curve":1.5,"a":0.003,"h":0.03,"d":0.17,"shape":2,"lp":2600,"drive":0.8},{"wave":"crunch","freq":1600,"to":500,"a":0.003,"d":0.12,"gain":0.35,"lp":2600}],"gain":0.398},0.75,0.475,0.3,2],"kill":[{"rate":11025,"layers":[{"wave":"triangle","duty":0.5,"freq":680,"to":70,"curve":1.2,"a":0.003,"h":0.03,"d":0.34,"shape":1.5,"lp":1800},{"wave":"crunch","freq":3000,"to":200,"a":0.003,"d":0.3,"gain":0.4}],"gain":0.347},0.7,0.351,0.55,3],"coin":[{"verb":[0.25,0.15],"layers":[{"wave":"triangle","freq":1175,"arp":[0,5],"arpRate":0.065,"a":0.003,"h":0.04,"d":0.3,"shape":2.5},{"wave":"sine","freq":2350,"fm":[2,0.7,0.05],"arp":[0,5],"arpRate":0.065,"a":0.003,"d":0.25,"shape":3,"gain":0.35}],"gain":0.478},0.7,0.082,0.5,2],"buy":[{"verb":[0.2,0.15],"layers":[{"wave":"triangle","freq":784,"arp":[0,4,7],"arpRate":0.05,"a":0.003,"h":0.02,"d":0.22,"shape":2},{"wave":"sine","freq":1568,"arp":[0,4,7],"arpRate":0.05,"a":0.003,"d":0.2,"shape":2.5,"gain":0.35}],"gain":0.395},0.7,0.179,0.9,1],"no":[{"layers":[{"wave":"triangle","freq":120,"to":90,"a":0.003,"d":0.12,"lp":700,"drive":1},{"wave":"noise","lp":1500,"a":0.003,"d":0.03,"gain":0.3}],"gain":0.367},1.9,1.1,0.2,1],"up":[{"verb":[0.45,0.25],"layers":[{"wave":"triangle","freq":523,"arp":[0,4,7,12],"arpRate":0.08,"a":0.003,"h":0.35,"d":0.45,"shape":2,"vib":[5.5,0.12]},{"wave":"triangle","duty":0.25,"freq":1046,"arp":[0,4,7,12],"arpRate":0.08,"a":0.003,"h":0.3,"d":0.4,"lp":2600,"gain":0.3},{"wave":"sine","freq":2093,"fm":[2,1,0.2],"at":0.32,"a":0.003,"d":0.6,"shape":3,"gain":0.35}],"gain":0.223},0.75,0.18,1.3,1],"best":[{"vary":0.05,"verb":[0.5,0.25],"layers":[{"wave":"noise","bp":1500,"q":1.5,"a":0.003,"d":0.006,"shape":-6,"gain":0.3},{"wave":"pluck","freq":523,"at":0,"a":0.003,"d":0.6,"shape":-3,"damp":0.998,"blend":0.48,"lp":2600,"gain":0.6},{"wave":"pluck","freq":784,"at":0.08,"a":0.003,"d":0.6,"shape":-3,"damp":0.998,"blend":0.48,"lp":2600,"gain":0.6},{"wave":"pluck","freq":1047,"at":0.16,"a":0.003,"d":0.6,"shape":-3,"damp":0.998,"blend":0.48,"lp":2600,"gain":0.6},{"wave":"modal","freq":523,"modes":[1,2,2.4,3,4],"at":0.24,"a":0.003,"d":1,"shape":-3,"gain":0.8}],"gain":0.347},0.85,0.198,1.5,1],"over":[{"vary":0.05,"verb":[0.5,0.25],"layers":[{"wave":"triangle","freq":392,"arp":[0,-1,-2,-3],"arpRate":0.28,"a":0.01,"h":1,"d":0.5,"shape":2,"vib":[5,0.25]},{"wave":"triangle","duty":0.5,"freq":196,"arp":[0,-1,-2,-3],"arpRate":0.28,"a":0.01,"h":1,"d":0.5,"lp":1200,"gain":0.35}],"gain":0.2},0.8,0.583,2.6,1],"go":[{"vary":0.05,"layers":[{"wave":"triangle","duty":0.5,"freq":440,"arp":[0,0,12],"arpRate":0.12,"a":0.003,"h":0.3,"d":0.2,"shape":2,"lp":2600},{"wave":"sine","freq":110,"arp":[0,0,12],"arpRate":0.12,"a":0.003,"h":0.3,"d":0.2,"gain":0.6}],"gain":0.151},0.8,0.272,0.8,1],"boss":[{"vary":0.05,"verb":[0.7,0.3],"layers":[{"wave":"saw","freq":73.4,"lp":700,"lpTo":400,"at":0,"a":0.01,"h":0.15,"d":0.3,"shape":-3,"drive":1.5},{"wave":"saw","freq":110,"lp":700,"lpTo":500,"at":0,"a":0.01,"h":0.15,"d":0.3,"shape":-3,"gain":0.6},{"wave":"brown","lp":200,"at":0,"a":0.003,"d":0.4,"shape":-4,"gain":0.6},{"wave":"saw","freq":69.3,"lp":700,"lpTo":400,"at":0.35,"a":0.01,"h":0.15,"d":0.3,"shape":-3,"drive":1.5},{"wave":"saw","freq":103.8,"lp":700,"lpTo":500,"at":0.35,"a":0.01,"h":0.15,"d":0.3,"shape":-3,"gain":0.6},{"wave":"brown","lp":200,"at":0.35,"a":0.003,"d":0.4,"shape":-4,"gain":0.6},{"wave":"saw","freq":65.4,"lp":700,"lpTo":400,"at":0.7,"a":0.01,"h":0.4,"d":0.3,"shape":-3,"drive":1.5},{"wave":"saw","freq":98,"lp":700,"lpTo":500,"at":0.7,"a":0.01,"h":0.4,"d":0.3,"shape":-3,"gain":0.6},{"wave":"brown","lp":200,"at":0.7,"a":0.003,"d":0.4,"shape":-4,"gain":0.6}],"gain":0.146},1,1.253,2,1]};
+const plinkCore = () => {
+var TAU = Math.PI * 2;
+var METAL = [1, 1.483, 1.8, 2.546, 2.63, 3.897];
+var rng = (seed) => () => {
+  seed = seed + 1831565813 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+var blep = (t, dt) => t < dt ? (t /= dt, t + t - t * t - 1) : t > 1 - dt ? (t = (t - 1) / dt, t * t + t + t + 1) : 0;
+var svf = (sr, q, mode) => {
+  let s1 = 0, s2 = 0;
+  const k = 1 / q;
+  return (x, fc) => {
+    const g = Math.tan(Math.PI * Math.min(Math.max(fc, 10), sr * 0.45) / sr);
+    const a1 = 1 / (1 + g * (g + k)), a2 = g * a1, v3 = x - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + g * a2 * v3;
+    s1 = 2 * v1 - s1;
+    s2 = 2 * v2 - s2;
+    return mode ? mode < 2 ? k * v1 : x - k * v1 - v2 : v2;
+  };
+};
+var layer = (L, out, sr, pitch, stretch, noise, fv = 1, gv = 1) => {
+  const wave = L.wave || "sine", f0 = (L.freq || 440) * pitch, a = Math.max(L.a ?? 2e-3, 1e-3), h = L.h || 0, d = (L.d ?? 0.2) * stretch, len = a + h + d, sweep = L.sweep || len, curve = L.curve || 1, shape = L.shape || 2, duty = L.duty || 0.5, arpRate = L.arpRate || 0.06, gain = (L.gain ?? 1) * gv, drive = L.drive || 0, fm = L.fm, start = Math.round((L.at || 0) * sr), n = Math.min(Math.round(len * sr), out.length - start), q = L.q || 0.707, filters = [];
+  ["lp", "bp", "hp"].forEach((k, m) => L[k] && filters.push([svf(sr, q, m), L[k] * fv, (L[`${k}To`] || L[k]) * fv]));
+  let phase = 0, mod = 0, held = 0, b0 = 0, b1 = 0, b2 = 0, br = 0;
+  const ph = [...METAL, 0, 0].map(() => noise()), MR = (L.modes || [1, 2.756, 5.404, 8.933]).slice(0, 8), ks = wave == "pluck" ? new Float32Array(n + 1) : ph, fmt = (L.formant || []).map((F) => [svf(sr, 8, 1), F * fv]);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    let f = f0;
+    if (L.to) {
+      let p2 = Math.min(t / sweep, 1);
+      if (curve != 1) p2 = 1 - (1 - p2) ** curve;
+      f *= (L.to / (L.freq || 440)) ** p2;
+    }
+    if (L.arp) {
+      const k = Math.floor(t / arpRate);
+      f *= 2 ** (L.arp[L.loop ? k % L.arp.length : Math.min(k, L.arp.length - 1)] / 12);
+    }
+    if (L.vib) f *= 2 ** (L.vib[1] * Math.sin(TAU * L.vib[0] * t) / 12);
+    const dt = f / sr;
+    let p = phase;
+    if (fm) {
+      p += fm[1] * Math.exp(-t / (fm[2] || 9)) * Math.sin(TAU * mod) / TAU;
+      mod = (mod + dt * fm[0]) % 1;
+      p -= Math.floor(p);
+    }
+    let s;
+    const w = noise() * 2 - 1;
+    switch (wave) {
+      case "triangle":
+        s = 1 - 4 * Math.abs((p + 0.25) % 1 - 0.5);
+        break;
+      case "saw":
+        s = 2 * p - 1 - blep(p, dt);
+        break;
+      case "square":
+        s = (p < duty ? 1 : -1) + blep(p, dt) - blep((p + 1 - duty) % 1, dt);
+        break;
+      case "pluck": {
+        const k = i - sr / f, j = k | 0, fr = k - j;
+        s = j < 1 ? w : (L.blend ?? 0.5) * ((1 - fr) * (ks[j] + ks[j - 1]) + fr * (ks[j + 1] + ks[j])) * (L.damp ?? 0.998);
+        ks[i] = s;
+        break;
+      }
+      case "noise":
+        s = w;
+        break;
+      case "pink":
+        b0 = 0.99765 * b0 + w * 0.099046;
+        b1 = 0.963 * b1 + w * 0.2965164;
+        b2 = 0.57 * b2 + w * 1.0526913;
+        s = (b0 + b1 + b2 + w * 0.1848) * 0.25;
+        break;
+      case "brown":
+        br = (br + 0.02 * w) / 1.02;
+        s = br * 3.5;
+        break;
+      case "crunch":
+        if (phase + dt >= 1 || !i) held = w;
+        s = held;
+        break;
+      case "modal":
+        s = 0;
+        for (let j = 0; j < MR.length; j++) {
+          ph[j] = (ph[j] + dt * MR[j]) % 1;
+          s += Math.sin(TAU * ph[j]) * Math.exp(-t * MR[j] * 4 / d) / (j + 1);
+        }
+        break;
+      case "metal":
+        s = 0;
+        for (let j = 0; j < 6; j++) {
+          ph[j] = (ph[j] + dt * METAL[j]) % 1;
+          s += (ph[j] < 0.5 ? 1 : -1) + blep(ph[j], dt * METAL[j]) - blep((ph[j] + 0.5) % 1, dt * METAL[j]);
+        }
+        s /= 6;
+        break;
+      default:
+        s = Math.sin(TAU * p);
+    }
+    phase = (phase + dt) % 1;
+    const u = i / n;
+    const kt = L.kt ? (f / f0) ** L.kt : 1;
+    for (const [fn, from, to] of filters) s = fn(s, from * (to / from) ** u * kt);
+    if (fmt.length) {
+      let v = 0;
+      for (const [fn, F] of fmt) v += fn(s, F * kt);
+      s = v;
+    }
+    const e = t < a ? t / a : t < a + h ? 1 : shape < 0 ? (Math.exp(shape * (t - a - h) / d) - Math.exp(shape)) / (1 - Math.exp(shape)) : (1 - (t - a - h) / d) ** shape;
+    s *= e;
+    if (drive) s = Math.tanh(s * (1 + drive)) / Math.tanh(1 + drive);
+    out[start + i] += s * gain;
+  }
+};
+function render(sound, opts = {}) {
+  const sr = opts.sampleRate || 44100, seed = opts.seed || 0, r = rng(seed * 7919 + 17), pitch = seed ? 2 ** ((r() * 2 - 1) * (sound.vary ?? 0.4) / 12) : 1, stretch = (L) => seed && L.d ? 1 + (r() * 2 - 1) * 0.07 : 1, vf = sound.varyF ?? 0;
+  const layers = sound.layers.map((L) => [L, stretch(L), seed ? pitch * 2 ** ((r() * 2 - 1) * vf / 12) : 1, seed ? 10 ** ((r() * 2 - 1) * (sound.varyG ?? 0) / 20) : 1]);
+  let end = 0;
+  for (const [L, s] of layers) end = Math.max(end, (L.at || 0) + Math.max(L.a ?? 2e-3, 1e-3) + (L.h || 0) + (L.d ?? 0.2) * s);
+  const echo = sound.echo, verb = sound.verb;
+  const tail = (echo ? Math.min(echo[0] * Math.ceil(Math.log(1e-3) / Math.log(echo[1] || 0.01)), 1.5) : 0) + (verb ? 0.2 + verb[0] * 1.8 : 0);
+  let x = new Float32Array(Math.ceil((end + tail) * sr) + 1);
+  layers.forEach(([L, s, fv, gv], i) => layer(L, x, sr, pitch, s, rng(seed * 1009 + i * 31 + 7), fv, gv));
+  if (sound.rate || sound.bits) {
+    const hold = sound.rate ? sr / sound.rate : 1, q = sound.bits ? 2 ** (sound.bits - 1) : 0;
+    let c = 0, v = 0;
+    for (let i = 0; i < x.length; i++) {
+      if (++c >= hold || !i) c -= hold > 1 ? hold : c, v = x[i];
+      x[i] = q ? Math.round(v * q) / q : v;
+    }
+  }
+  if (echo) {
+    const D = Math.round(echo[0] * sr), w = new Float32Array(x.length);
+    let lp = 0;
+    for (let i = D; i < x.length; i++) {
+      lp += 0.5 * (x[i - D] + echo[1] * w[i - D] - lp);
+      w[i] = lp;
+    }
+    for (let i = 0; i < x.length; i++) x[i] += w[i] * echo[2];
+  }
+  if (verb) {
+    const k = sr / 44100, fb = 0.7 + verb[0] * 0.28, wet = new Float32Array(x.length);
+    for (const len of [1116, 1188, 1277, 1356]) {
+      const L = Math.round(len * k), buf = new Float32Array(L);
+      let j = 0, damp = 0;
+      for (let i = 0; i < x.length; i++) {
+        const y = buf[j];
+        damp += 0.6 * (y - damp);
+        buf[j] = x[i] + damp * fb;
+        wet[i] += y / 4;
+        j = (j + 1) % L;
+      }
+    }
+    for (const len of [556, 441]) {
+      const L = Math.round(len * k), buf = new Float32Array(L);
+      let j = 0;
+      for (let i = 0; i < x.length; i++) {
+        const y = buf[j], v = wet[i];
+        buf[j] = v + y * 0.5;
+        wet[i] = y - v;
+        j = (j + 1) % L;
+      }
+    }
+    for (let i = 0; i < x.length; i++) x[i] += wet[i] * verb[1];
+  }
+  const R = 1 - TAU * 20 / sr, g = sound.gain ?? 1;
+  let px = 0, py = 0, last = 0;
+  for (let i = 0; i < x.length; i++) {
+    py = x[i] - px + R * py;
+    px = x[i];
+    x[i] = py * g;
+    if (Math.abs(x[i]) > 3e-4) last = i;
+  }
+  if (sound.limit) {
+    const gl = new Float32Array(x.length), A = sr * 15e-4, Rl = sr * 0.05;
+    for (let i = x.length; i--; ) gl[i] = Math.min(0.84 / Math.max(Math.abs(x[i]), 1e-9), 1, i + 1 < x.length ? gl[i + 1] + 1 / A : 1);
+    for (let i = 0; i < x.length; i++) x[i] *= gl[i] = Math.min(gl[i], i ? gl[i - 1] + 1 / Rl : 1);
+  }
+  if (sound.loop) {
+    const X = Math.round(sr / 4), L = Math.round(end * sr) - 2 * X;
+    for (let i = 0; i < X; i++) x[i] = x[i] * (i / X) ** 0.75 + x[i + L] * (1 - i / X) ** 0.75;
+    return x.slice(0, L);
+  }
+  x = x.slice(0, last + 1);
+  const fade = Math.min(Math.round(sr * 5e-3), x.length);
+  for (let i = 0; i < fade; i++) x[x.length - 1 - i] *= i / fade;
+  return x;
+}
+return render;
+};
+
+// ===== 소리: 효과음은 plinkfx로 만들고, 배경음은 bgm 폴더의 음원을 튼다 =====
 const SND = (() => {
-  let ac, out, mus, noise, cur = null; const MV = 1.5, SV = .5; let lb = .25, ls = 1, sfx; // MV, SV는 배경음과 게임음을 끝까지 올렸을 때의 크기. lb, ls는 메뉴에서 고른 배경음, 게임음 크기
+  let ac, out, mus, cur = null; const MV = 1.5, SV = .5; let lb = .25, ls = 1, sfx; // MV, SV는 배경음과 게임음을 끝까지 올렸을 때의 크기. lb, ls는 메뉴에서 고른 배경음, 게임음 크기
   const init = () => { if (ac) { if (ac.state !== 'running') ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); // 귀를 찌르는 높은 소리는 깎고, 여러 소리가 겹쳐도 커지지 않게 누른다
-    out = ac.createGain(); const sh = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), cp = ac.createDynamicsCompressor(), g = ac.createGain(); sh.type = 'highshelf'; sh.frequency.value = 2200; sh.gain.value = -7; lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .5; cp.threshold.value = -20; cp.knee.value = 14; cp.ratio.value = 6; cp.attack.value = .003; cp.release.value = .16; out.connect(sh); sh.connect(lp); lp.connect(cp); cp.connect(g); g.connect(ac.destination); mus = ac.createGain(); mus.gain.value = MV * lb; mus.connect(ac.destination); sfx = g; g.gain.value = SV * ls; const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = b; ac.resume(); };
-  // 소리마다 처음 몇 밀리초는 서서히 키워 '딱' 하는 잡음을 없앤다. K=이번 소리의 크기, D=높낮이
-  let K = 1, D = 1; const env = (g, t, d, v, a) => { g.gain.setValueAtTime(.0008, t); g.gain.linearRampToValueAtTime(v * K, t + a); g.gain.exponentialRampToValueAtTime(.0008, t + Math.max(d, a + .02)); };
-  const osc = (ty, f0, f1, t, d, v, a = .004) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(f0 * D, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * D), t + d); env(g, t, d, v, a); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .04); };
-  const nz = (ft, f0, f1, t, d, v, q = 1, a = .004) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = ft; f.Q.value = q; f.frequency.setValueAtTime(f0 * D, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1 * D), t + d); env(g, t, d, v, a); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + d + .04); };
-  // 멜로디: 둥근 소리에 한 옥타브 위를 조금 섞은 종소리
-  const bell = (f, t, d, v) => { osc('triangle', f, f, t, d, v, .006); osc('sine', f * 2, f * 2, t, d * .5, v * .22, .006); };
-  const FX = {
-    tap: t => { osc('sine', 420, 300, t, .07, .15); nz('lowpass', 1400, 500, t, .03, .08); }, swing: t => nz('bandpass', 420, 1300, t, .13, .3, .9, .03), cue: t => osc('sine', 880, 1040, t, .1, .1, .012), red: t => { osc('triangle', 392, 588, t, .24, .3, .015); osc('triangle', 196, 294, t, .24, .5, .015); osc('sine', 98, 147, t, .24, .4, .015); },
-    parry: t => { for (const [f, v, d] of [[587, .34, .34], [880, .2, .26], [1318, .1, .16]]) osc('triangle', f, f * .99, t, d, v); nz('bandpass', 2300, 1500, t, .05, .2); osc('sine', 170, 60, t, .16, .7); }, block: t => { osc('triangle', 260, 150, t, .09, .32); nz('bandpass', 1100, 520, t, .09, .9, .9); osc('triangle', 520, 330, t, .08, .22); osc('sine', 140, 64, t, .11, .6); },
-    hit: t => { osc('sine', 170, 50, t, .14, .8); nz('bandpass', 1000, 380, t, .1, 1.5, .7); osc('triangle', 420, 160, t, .07, .4); }, heavy: t => { osc('sine', 130, 32, t, .36, 1); nz('bandpass', 1100, 240, t, .24, 1.7, .6); osc('triangle', 330, 90, t, .16, .55); }, weak: t => { osc('triangle', 330, 210, t, .06, .3); nz('bandpass', 900, 500, t, .06, .4); },
-    hurt: t => { osc('triangle', 330, 90, t, .24, .7); nz('bandpass', 700, 260, t, .2, 1, .7); }, kill: t => { osc('sine', 110, 28, t, .5, .95); nz('lowpass', 1500, 90, t, .4, .6); [392, 494, 587].forEach((f, i) => bell(f, t + .12 + i * .07, .2, .12)); }, coin: t => { bell(784, t, .09, .085); bell(1047, t + .07, .2, .08); }, buy: t => [392, 494, 587, 784].forEach((f, i) => bell(f, t + i * .08, .22, .12)),
-    over: t => [392, 349, 311, 262].forEach((f, i) => bell(f * .75, t + i * .2, .42, .26)), best: t => [392, 392, 494, 587, 784, 988].forEach((f, i) => bell(f, t + i * .1, .28, .125)), no: t => osc('triangle', 240, 170, t, .14, .4, .008), go: t => { nz('bandpass', 260, 1300, t, .34, .35, .8, .08); osc('triangle', 98, 220, t, .3, .35, .04); }
+    out = ac.createGain(); const sh = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), cp = ac.createDynamicsCompressor(), g = ac.createGain(); sh.type = 'highshelf'; sh.frequency.value = 2200; sh.gain.value = -7; lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .5; cp.threshold.value = -20; cp.knee.value = 14; cp.ratio.value = 6; cp.attack.value = .003; cp.release.value = .16; out.connect(sh); sh.connect(lp); lp.connect(cp); cp.connect(g); g.connect(ac.destination); mus = ac.createGain(); mus.gain.value = MV * lb; mus.connect(ac.destination); sfx = g; g.gain.value = SV * ls; ac.resume(); bake(); };
+  // 효과음은 plinkfx의 소리(src/2d-plink.js)를 게임이 뜬 뒤 따로 도는 일꾼(Worker)에서 미리 만들어 둔다. 일꾼을 못 쓰는 곳에서는 쉬는 틈에 하나씩 만든다
+  const RATE = 24000, FXB = {}, made = (n, x) => { const b = ac.createBuffer(1, x.length, RATE); b.getChannelData(0).set(x); (FXB[n] = FXB[n] || []).push(b); };
+  // 정한 길이를 넘는 꼬리는 서서히 줄여 끊는다
+  const trim = (x, r, len) => { const n = Math.min(x.length, Math.round(len * r * 24000)), f = Math.min(n, Math.round(n * .4)); x = x.slice(0, n); for (let i = 0; i < f; i++) x[n - 1 - i] *= i / f; return x; };
+  const bake = () => {
+    const J = []; for (let v = 0; v < 4; v++) for (const n in PLINK) if (v < PLINK[n][4]) J.push([n, v]);
+    const slow = () => { const render = plinkCore(), go = () => { const j = J.shift(); if (!j) return; const [n, v] = j, [d, r, , len] = PLINK[n]; made(n, trim(render(d, { sampleRate: RATE, seed: v }), r, len)); setTimeout(go, 30); }; go(); };
+    try {
+      const u = URL.createObjectURL(new Blob([`const render=(${plinkCore})(),trim=${trim},P=${JSON.stringify(PLINK)};for(const [n,v] of ${JSON.stringify(J)}){const x=trim(render(P[n][0],{sampleRate:${RATE},seed:v}),P[n][1],P[n][3]);postMessage([n,x],[x.buffer])}postMessage(0)`], { type: 'text/javascript' })), w = new Worker(u);
+      w.onmessage = e => { if (e.data) { made(...e.data); J.splice(J.findIndex(j => j[0] === e.data[0]), 1); } else { w.terminate(); URL.revokeObjectURL(u); } }; w.onerror = e => { e.preventDefault(); w.terminate(); slow(); };
+    } catch (e) { slow(); }
   };
   // 같은 소리가 바로 이어지면 점점 작게 내고 높낮이를 조금씩 바꾼다. 아주 바짝 붙은 것은 하나만 낸다
-  const LAST = {}, TIRE = { hit: 1, heavy: 1, weak: 1, swing: 1, block: 1, parry: 1, coin: 1 };
-  const play = (n, t) => { const L = LAST[n] || (LAST[n] = { t: -9, n: 0 }), gap = t - L.t; if (gap >= 0 && gap < .045) return; L.n = TIRE[n] && gap < .3 ? Math.min(4, L.n + 1) : 0; L.t = t; K = 1 - L.n * .12; D = TIRE[n] ? .95 + Math.random() * .1 : 1; FX[n](t); };
+  const LAST = {}, TIRE = { hit: 1, heavy: 1, swing: 1, block: 1, parry: 1, coin: 1 };
+  const play = (n, t) => {
+    const B = FXB[n]; if (!B) return; const L = LAST[n] || (LAST[n] = { t: -9, n: 0, v: 0 }), gap = t - L.t; if (gap >= 0 && gap < .045) return; L.n = TIRE[n] && gap < .3 ? Math.min(4, L.n + 1) : 0; L.t = t; L.v = (L.v + 1 + (Math.random() * Math.max(1, B.length - 1) | 0)) % B.length;
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = B[L.v]; s.playbackRate.value = PLINK[n][1] * (TIRE[n] ? .97 + Math.random() * .06 : 1); g.gain.value = PLINK[n][2] * (1 - L.n * .12); s.connect(g); g.connect(out); s.start(t);
+  };
   // 배경음: 종성님이 만든 다섯 곡을 장면별로 자른 것(tools/18-cut-bgm.py). LOOP=[되돌아갈 자리, 끝나는 자리](초)
   const LOOP = {"menu":[10.5,54.516],"fight":[0.0,41.00579],"fight2":[20.2,54.444],"boss":[0.0,34.844],"fever":[11.6,49.992]}, SRC = { menu: 'bgm/menu.mp3', fight: 'bgm/fight.mp3', fight2: 'bgm/fight2.mp3', boss: 'bgm/boss.mp3', fever: 'bgm/fever.mp3' }, BUF = {}; let now = null, nf = 'fight', low = 1;
   // 파일은 모두 받아 두고(RAW), 풀어 놓은 소리(BUF)는 메모리를 많이 쓰므로 지금 스테이지의 일반전 곡은 하나만 둔다
@@ -380,7 +575,7 @@ const SND = (() => {
   const HELD = {}, drop = d => { if (!now) return; const { n, s, g, t0, at } = now, t = ac.currentTime, [a, b] = LOOP[n]; let p = at + t - t0; if (p > b) p = a + (p - a) % (b - a); HELD[n] = p; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + d); s.stop(t + d + .05); now = null; };
   const tick = () => { if (!ac || ac.state !== 'running') return; ready(); if (now && now.n === cur) return; if (!cur) { drop(.5); return; } if (!BUF[cur]) return;
     const n = cur, quick = n === 'fever', back = now && now.n === 'fever' && n !== 'menu', at = back && HELD[n] || 0, t = ac.currentTime + .02, s = ac.createBufferSource(), g = ac.createGain(); drop(quick ? .15 : .6); s.buffer = BUF[n]; s.loop = true; [s.loopStart, s.loopEnd] = LOOP[n]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (quick ? .03 : back ? .5 : .25)); s.connect(g); g.connect(mus); s.start(t, at); now = { n, s, g, t0: t, at }; };
-  return { init, tick, play(n) { cur = n; }, duck(v) { v = v ? .4 : 1; if (mus && low !== v) { low = v; mus.gain.setTargetAtTime(MV * lb * v, ac.currentTime, .12); } }, hide(v) { if (ac) v ? ac.suspend() : ac.resume(); }, get state() { return { cur, now: now && now.n, ready: Object.keys(BUF), held: HELD, low }; }, stop() { cur = null; }, fx(n, dl = 0) { if (ac && ls && FX[n]) play(n, ac.currentTime + dl); }, vol(b, s) { lb = (b / 10) ** 2; ls = (s / 10) ** 2; if (ac) { mus.gain.setTargetAtTime(MV * lb * low, ac.currentTime, .03); sfx.gain.setTargetAtTime(SV * ls, ac.currentTime, .03); } } };
+  return { init, tick, play(n) { cur = n; }, duck(v) { v = v ? .4 : 1; if (mus && low !== v) { low = v; mus.gain.setTargetAtTime(MV * lb * v, ac.currentTime, .12); } }, hide(v) { if (ac) v ? ac.suspend() : ac.resume(); }, get state() { return { cur, fx: FXB, now: now && now.n, ready: Object.keys(BUF), held: HELD, low }; }, stop() { cur = null; }, fx(n, dl = 0) { if (ac && ls) play(n, ac.currentTime + dl); }, vol(b, s) { lb = (b / 10) ** 2; ls = (s / 10) ** 2; if (ac) { mus.gain.setTargetAtTime(MV * lb * low, ac.currentTime, .03); sfx.gain.setTargetAtTime(SV * ls, ac.currentTime, .03); } } };
 })();
 const buzz = p => { try { if (SAVE.vib && navigator.vibrate) navigator.vibrate(p); } catch (e) { } };
 
@@ -550,7 +745,7 @@ class Fight {
   song() { return this.st % 2 ? 'fight2' : 'fight'; } // 스테이지마다 일반전 곡이 번갈아 나온다
   enter() { SND.play(this.song()); SND.fx('go'); }
   get gy() { return Math.round(SH * .6); } get hx() { return Math.round(SW / 2 - 31 - (this.ox || 0) + this.h.x); } get ex() { return Math.round(SW / 2 + 25 + this.e.x); }
-  next() { this.w++; let id = kindOf(this.w); if (this.w > 2 && !FOE[id].boss && this.gs !== this.sn && Math.random() < GOLD) { id = 'gold'; this.gs = this.sn; } const f = FOE[id], z = this.w; this.f = f; const hp = Math.round(f.hp * TOUGH * (1 + .11 * (z - 1)) * (1 + .7 * this.sn)); this.e = { id, hp, max: hp, sh: hp, ...IDLE, x: 110, k: 'in', t: 0, f: 0, lean: 0, kb: 0, pi: 0, si: 0, poke: 0, gap: this.tut ? 1 : .7 }; this.walk = 1; this.rate = Math.max(.42, 1 - .025 * (z - 1)); this.blk = Math.max(.12, BLOCK - .003 * (z - 1)); this.prf = Math.max(.06, PERF - .0014 * (z - 1)); const st = ROAD[this.sn % ROAD.length]; if (st !== this.st) { this.st = st; this.stageName(); } if (f.boss) { this.banner = { s: f.n, t: 0, c: '#ff6a4a', b: 1 }; SND.fx('red'); } if (f.gold) { this.rate = Math.max(this.rate, .8); this.banner = { s: '황금 고블린이 나타났다!', t: 0, c: '#ffe27a' }; SND.fx('coin'); SND.fx('coin', .12); SND.fx('coin', .24); } }
+  next() { this.w++; let id = kindOf(this.w); if (this.w > 2 && !FOE[id].boss && this.gs !== this.sn && Math.random() < GOLD) { id = 'gold'; this.gs = this.sn; } const f = FOE[id], z = this.w; this.f = f; const hp = Math.round(f.hp * TOUGH * (1 + .11 * (z - 1)) * (1 + .7 * this.sn)); this.e = { id, hp, max: hp, sh: hp, ...IDLE, x: 110, k: 'in', t: 0, f: 0, lean: 0, kb: 0, pi: 0, si: 0, poke: 0, gap: this.tut ? 1 : .7 }; this.walk = 1; this.rate = Math.max(.42, 1 - .025 * (z - 1)); this.blk = Math.max(.12, BLOCK - .003 * (z - 1)); this.prf = Math.max(.06, PERF - .0014 * (z - 1)); const st = ROAD[this.sn % ROAD.length]; if (st !== this.st) { this.st = st; this.stageName(); } if (f.boss) { this.banner = { s: f.n, t: 0, c: '#ff6a4a', b: 1 }; SND.fx('boss'); } if (f.gold) { this.rate = Math.max(this.rate, .8); this.banner = { s: '황금 고블린이 나타났다!', t: 0, c: '#ffe27a' }; SND.fx('coin'); SND.fx('coin', .12); SND.fx('coin', .24); } }
   mul() { return 1 + Math.min(240, this.combo) / 60; }
   add(n) { this.score += Math.round(n * this.mul() * (1 + .15 * this.p('score'))); }
   get lvp() { let c = this.combo, l = 0; for (; l < UP.length; l++) { const n = UP[l] - 5 * this.p('fast'); if (c < n) return [l + 1, c / n, n - c]; c -= n; } return [l + 1, 1, 0]; } // [강화 단계, 다음 단계까지 찬 만큼, 남은 콤보]
@@ -559,7 +754,7 @@ class Fight {
   get maxHp() { return Math.min(HPMAX, 5 + (SAVE.me.pm.hp | 0) + this.p('heart')); }
   get crit() { return this.p('crit') * .12 + (SAVE.me.pm.crit | 0) * .02; }
   get mv() { const h = this.h; if (this.fin && h.fin) return this.fin.mv; return moreMv(MOVES[Math.min(MOVES.length, h.up || 1) - 1][Math.max(1, h.n) - 1], h.up > 2 ? this.p('multi3') : this.p('multi')); } // 지금 하는 공격 동작
-  bump(n = 1) { const lv = this.lv; this.combo += n; if (this.lv > lv) { this.lvT = 0; flash(LV[this.lv - 1][1], .3); sparks(this.hx, this.gy - 22, 24, ['#ffffff', LV[this.lv - 1][1]], 200); SND.fx('kill'); } this.maxc = Math.max(this.maxc, this.combo); this.cT = 0; }
+  bump(n = 1) { const lv = this.lv; this.combo += n; if (this.lv > lv) { this.lvT = 0; flash(LV[this.lv - 1][1], .3); sparks(this.hx, this.gy - 22, 24, ['#ffffff', LV[this.lv - 1][1]], 200); SND.fx('up'); } this.maxc = Math.max(this.maxc, this.combo); this.cT = 0; }
   // --- 조작 ---
   doGuard() { if (this.reward) return; this.press.g = 1; if (this.freeze === 'f') { this.endFev(); return; } if (this.fin) return; const h = this.h, e = this.e, atk = h.k === 'atk'; if (this.dead || h.k === 'hurt' || this.freeze === 'a' || this.freeze === 'p') return; if (this.freeze === 'r') { SND.fx('block'); this.noG = .8; return; } // 빨간 공격 연습에서는 막기가 안 통한다
     if (this.gCd > (atk ? GCUT : 0)) { if (atk) this.wantG = .3; return; } // 방금 막은 뒤라면 다시 막을 수 있게 되는 순간에 이어서 막는다
@@ -582,7 +777,7 @@ class Fight {
   pow() { return 13 * (1 + .2 * this.p('atk')) * (1 + .04 * (SAVE.me.pm.atk | 0)); }
   heal() { const m = this.maxHp; if (this.hp >= m) return; this.hl = [this.hp, time]; this.hp = this.hp + 1; float('체력 +1', this.hx + 24, this.gy - 50, 20, '#ff8a9a'); sparks(this.hx, this.gy - 22, 12, ['#ff8a9a', '#ffffff', '#ffd0d8'], 110); }
   charge(n) { if (this.fever > 0 || this.finQ || this.fin || this.tut) return; this.fev = Math.min(FEVER.need, this.fev + n); this.fevT = 0; if (this.fev >= FEVER.need) this.startFever(); }
-  startFever() { this.fev = 0; this.fevD = 0; this.fever = FEVER.time; this.banner = { s: `피버타임! 콤보 ${FEVER.mul}배`, t: 0, c: '#ffe27a' }; flash('#ffb81a', .25); wave(this.hx, this.gy - 22, 1, 170); SND.fx('best'); buzz([30, 20, 60]); if (!SAVE.fv) { this.freeze = 'f'; this.frT = 0; } }
+  startFever() { this.fev = 0; this.fevD = 0; this.fever = FEVER.time; this.banner = { s: `피버타임! 콤보 ${FEVER.mul}배`, t: 0, c: '#ffe27a' }; flash('#ffb81a', .25); wave(this.hx, this.gy - 22, 1, 170); SND.fx('up'); buzz([30, 20, 60]); if (!SAVE.fv) { this.freeze = 'f'; this.frT = 0; } }
   // 처음 피버가 됐을 때만 멈추고 설명한다. 연타하다가 못 보고 넘기지 않게 잠깐은 단추를 받지 않는다
   endFev() { if (this.frT < .9) return; SAVE.fv = 1; keep(); this.freeze = 0; if (this.e.k === 'wind') this.wind(); }
   // 피버 어택: 피버가 끝나면 적과 시간이 멈추고, 기사가 힘을 모아 피버 동안 입힌 피해만큼 한 방에 날린다
@@ -601,7 +796,7 @@ class Fight {
   hurt(d) { const e = this.e; this.bump(this.fever > 0 ? FEVER.mul : 1); if (this.fever > 0) this.fevD += Math.min(d, Math.max(0, e.hp)); e.hp -= d; if (e.hp > 0 && this.p('exec') && !this.f.boss && e.hp < e.max * .05) { e.hp = 0; float('마무리!', this.ex, this.gy - 52 * this.f.k, 24, '#ffb0a0'); } if (e.hp <= 0) this.kill(); }
   counter() { this.late = null; this.h.done = 9; const e = this.e, x = this.ex - 8, y = this.gy - 22 * this.f.k; this.perf++; this.add(80); this.redTip = 0; const d = Math.round(this.pow() * 2.4); this.hurt(d); FXS.stop = .16; wave(x, y, 1.2); flash('#fff0d0', .5); SND.fx('heavy'); SND.fx('parry'); buzz(50); debris(x, y, 22, ['#ff5a3a', '#ffd23f', '#ffffff'], 170); sparks(x, y, 18, ['#ff8a5a', '#ffffff']); float('반격!', x, y - 34, 30, '#ff8a5a'); hitNum(d, x, y - 8, 1.9, 'r'); burst(x, y, 1.25, 'b'); if (e.hp > 0) this.stun(2); }
   // 보스의 체력이 절반 아래로 내려가면 한 번 분노한다: 공격이 빨라지고 속임수가 늘지만, 쓰러뜨리면 점수와 코인을 더 준다
-  enrage() { const e = this.e, x = this.ex, y = this.gy - 24 * this.f.k; e.rage = 1; e.rt = 0; e.t = 0; e.gap = 1.25; this.rate *= .88; this.banner = { s: `${this.f.n}의 분노!`, t: 0, c: '#fff0c0', b: 1 }; flash('#8a2aff', .4); wave(x, y, 1.4, 220); wave(x, y, 1, 130); debris(x, y, 26, ['#a23aff', '#f0a0ff', '#2a1040'], 190); SND.fx('kill'); SND.fx('heavy', .1); buzz([50, 30, 80]); }
+  enrage() { const e = this.e, x = this.ex, y = this.gy - 24 * this.f.k; e.rage = 1; e.rt = 0; e.t = 0; e.gap = 1.25; this.rate *= .88; this.banner = { s: `${this.f.n}의 분노!`, t: 0, c: '#fff0c0', b: 1 }; flash('#8a2aff', .4); wave(x, y, 1.4, 220); wave(x, y, 1, 130); debris(x, y, 26, ['#a23aff', '#f0a0ff', '#2a1040'], 190); SND.fx('boss'); SND.fx('heavy', .1); buzz([50, 30, 80]); }
   dazeRate(full) { return DAZE[full ? 1 : 0] + .04 * this.p('daze') + .01 * (SAVE.me.pm.daze | 0) + DAZE[2] * (this.miss | 0); }
   // 공격을 끝까지 막으면 확률로 기절한다. 실패하면 적이 버티고 곧 다시 공격한다. 연습 때는 늘 기절한다
   tryStun(full) {
